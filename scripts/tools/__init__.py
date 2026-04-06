@@ -20,3 +20,6 @@ def execute_tool(name: str, arguments: dict) -> str:
         return TOOL_FUNCTIONS[name](**arguments)
     except Exception as e:
         return f"Error calling {name}: {e}"
+
+
+from scripts.tools import noop
