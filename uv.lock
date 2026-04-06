@@ -522,6 +522,7 @@ source = { virtual = "." }
 dependencies = [
     { name = "datasets" },
     { name = "litellm" },
+    { name = "tqdm" },
 ]
 
 [package.dev-dependencies]
@@ -536,6 +537,7 @@ dev = [
 requires-dist = [
     { name = "datasets", specifier = ">=4.8.4" },
     { name = "litellm", specifier = ">=1.83.3" },
+    { name = "tqdm", specifier = ">=4.67.3" },
 ]
 
 [package.metadata.requires-dev]
