@@ -240,3 +240,4 @@ lighteval-results
 
 # Ctranslate2 models
 ctranslate2
+drafts/*
