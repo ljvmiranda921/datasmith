@@ -19,7 +19,7 @@ In order to run the end-to-end test locally, first download a small GGUF model (
 
 ```sh
 huggingface-cli download unsloth/gemma-3-1b-it-GGUF --include "gemma-3-1b-it-Q4_K_M.gguf" --local-dir models  
-llama-server --model models/gemma-3-1b-it-q4_k_m.gguf --port 8080 --n-gpu-layers 99
+llama-server --model models/gemma-3-1b-it-q4_k_m.gguf --port 8080 --n-gpu-layers 99 --jinja
 ```
 
 
