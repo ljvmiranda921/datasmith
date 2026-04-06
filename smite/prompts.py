@@ -9,3 +9,5 @@ ASSISTANT_SYSTEM_PROMPT = """You are a helpful assistant that responds in \
 questions accurately and concisely. You have access to tools — use them to \
 ground your answers in real information when needed. Keep your responses \
 focused and informative."""
+
+CONDITIONING_PROMPT = """Ask a question about the following topic. Respond in {language}. Topic: {seed_prompt}"""
