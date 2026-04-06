@@ -12,6 +12,9 @@ set -euo pipefail
 # Then run:
 #   bash tests/test_e2e.sh
 
+# Ensure we run from the project root
+cd "$(dirname "$0")/.."
+
 MODEL="openai/gemma-3-1b-it"
 LLAMA_URL="http://localhost:8080/v1"
 OUTPUT="data/test_output.jsonl"
