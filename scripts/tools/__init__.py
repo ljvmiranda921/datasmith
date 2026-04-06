@@ -1,0 +1,22 @@
+TOOLS: list[dict] = []
+TOOL_FUNCTIONS: dict = {}
+
+
+def register(schema: dict, func):
+    """Register a tool's schema and implementation."""
+    TOOLS.append(schema)
+    TOOL_FUNCTIONS[schema["function"]["name"]] = func
+
+
+def execute_tool(name: str, arguments: dict) -> str:
+    """Look up and execute a tool by name.
+
+    RETURNS (str): the result by executing the tool.
+    """
+
+    if name not in TOOL_FUNCTIONS:
+        return f"Error: unknown tool '{name}'"
+    try:
+        return TOOL_FUNCTIONS[name](**arguments)
+    except Exception as e:
+        return f"Error calling {name}: {e}"
