@@ -7,3 +7,11 @@ Synthetic data generation has been a popular method as an alternative to collect
 However, this approach relies heavily on the parametric-knowledge of the teacher model, or the model that generates said data.
 This means that if the teacher is not trained on a target language, then the output instances will be of low quality.
 In this work, we explore how we can nudge the model to use external information (Wikipedia, the Web, some existing grammar books) with the help of tools. 
+
+## Setup & Installation
+
+Make sure that you have `uv` in your system (see [download instructions](https://docs.astral.sh/uv/getting-started/installation/)).
+To install all dependencies, run `uv sync --dev`. 
+
+
+### Test multi-turn generation on a small model
