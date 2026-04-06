@@ -1,0 +1,77 @@
+import json
+from dataclasses import dataclass, field
+
+import litellm
+
+
+@dataclass
+class ReplyResult:
+    """The result of a single agent turn."""
+
+    content: str
+    trace: list[dict] = field(default_factory=list)
+
+
+class Agent:
+    def __init__(
+        self,
+        model: str,
+        system_prompt: str,
+        tools: list[dict] | None = None,
+        reasoning: bool = False,
+    ):
+        self.model = model
+        self.tools = tools or []
+        self.reasoning = reasoning
+        self.messages = [{"role": "system", "content": system_prompt}]
+
+    async def reply(self, user_message: str, tool_executor=None) -> ReplyResult:
+        """Generate a reply given a user message
+
+        If there's a tool call, execute it and loop until we get a text response.
+        RETURNS (ReplyResult): contains the final text and a trace of all intermediate steps (thinking, tool calls, tool results).
+        """
+        self.messages.append({"role": "user", "content": user_message})
+        trace = []
+
+        while True:
+            kwargs = dict(model=self.model, messages=self.messages)
+            if self.tools:
+                kwargs["tools"] = self.tools
+            if self.reasoning:
+                kwargs["reasoning_effort"] = "medium"
+
+            response = await litellm.acompletion(**kwargs)
+            choice = response.choices[0]
+            msg = choice.message
+            msg_dict = msg.model_dump()
+
+            thinking = getattr(msg, "reasoning_content", None) or msg_dict.get("reasoning_content")  # fmt: skip
+            if thinking:
+                trace.append({"type": "thinking", "content": thinking})
+
+            self.messages.append(msg_dict)
+
+            if not msg.tool_calls:
+                trace.append({"type": "text", "content": msg.content})
+                return ReplyResult(content=msg.content, trace=trace)
+
+            for tool_call in msg.tool_calls:
+                fn_name = tool_call.function.name
+                fn_args = json.loads(tool_call.function.arguments)
+
+                trace.append({"type": "tool_call", "name": fn_name, "arguments": fn_args})  # fmt: skip
+                result = (
+                    tool_executor(fn_name, fn_args)
+                    if tool_executor
+                    else f"Error: no tool executor provided for '{fn_name}'"
+                )
+                trace.append({"type": "tool_result", "name": fn_name, "content": str(result)})  # fmt: skip
+
+                self.messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tool_call.id,
+                        "content": str(result),
+                    }
+                )
