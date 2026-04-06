@@ -5,7 +5,9 @@ import pytest
 @pytest.fixture
 def output_records():
     with open("data/test_output.jsonl") as f:
-        return [json.loads(line) for line in f]
+        records = [json.loads(line) for line in f]
+    assert len(records) > 0, "Output file is empty — pipeline likely failed"
+    return records
 
 
 def test_conversation_count(output_records):
