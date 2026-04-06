@@ -1,0 +1,9 @@
+<img src="assets/ltl_logo2.svg" height="90" align="right" />
+<img src="assets/cambridge_logo.png" height="80" align="right" />
+
+# Synthesizing Multilingual Instruction-Tuning Data with the Help of External Tools
+
+Synthetic data generation has been a popular method for filling the lack of multilingual data for training language models.
+However, this approach relies heavily on the parametric-knowledge of the teacher model, or the model that generates said data.
+This means that if the teacher is not trained on a target language, then the output instances will be of low quality.
+In this work, we explore how we can nudge the model to use external information (Wikipedia, the Web, some existing grammar books) with the help of tools. 
