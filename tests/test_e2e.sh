@@ -56,7 +56,19 @@ uv run python -m smite.generate \
     --output_path "$OUTPUT"
 echo "OK: pipeline completed"
 
-# Step 4: Verify output
+# Step 4: Print conversations
+echo ""
+echo "=== Generated Conversations ==="
+python -c "
+import json
+for line in open('$OUTPUT'):
+    r = json.loads(line)
+    print(f'\n--- Conversation {r[\"id\"]} (seed: {r[\"seed_prompt\"]}) ---')
+    for m in r['messages']:
+        print(f'  [{m[\"role\"]}]: {m[\"content\"][:200]}')
+"
+
+# Step 5: Verify output
 echo ""
 echo "Validating output..."
 uv run pytest tests/test_e2e_output.py -v
