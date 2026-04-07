@@ -51,8 +51,8 @@ def main():
         if not model_info.get("supports_reasoning", False):
             log.error(f"Model '{args.model}' does not support reasoning. Remove --reasoning or pick a different model.")  # fmt: skip
 
-    log.info(f"Loading seed prompts from {args.dataset} ({args.split}/{args.prompt_column})")  # fmt: skip
-    seed_prompts = load_seed_prompts(args.dataset, args.split, args.prompt_column, args.limit)  # fmt: skip
+    log.info(f"Loading seed prompts from {args.prompt_dataset} ({args.split}/{args.prompt_column})")  # fmt: skip
+    seed_prompts = load_seed_prompts(args.prompt_dataset, args.split, args.prompt_column, args.limit)  # fmt: skip
     log.info(f"Loaded {len(seed_prompts)} seed prompts")
 
     asyncio.run(
@@ -78,9 +78,13 @@ def main():
 def load_seed_prompts(
     dataset_name: str, split: str, column: str, limit: int | None
 ) -> list[str]:
-    """Load seed prompts from a HuggingFace dataset."""
-    ds = load_dataset(dataset_name, split=split)
-    prompts = [row[column] for row in ds]
+    """Load seed prompts from a HuggingFace dataset or a local JSONL file."""
+    if dataset_name.endswith(".jsonl"):
+        with open(dataset_name) as f:
+            prompts = [json.loads(line)[column] for line in f]
+    else:
+        ds = load_dataset(dataset_name, split=split)
+        prompts = [row[column] for row in ds]
     if limit:
         prompts = prompts[:limit]
     return prompts

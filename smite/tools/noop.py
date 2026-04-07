@@ -1,4 +1,4 @@
-from script.tools import register
+from smite.tools import register
 
 
 def noop(query: str) -> str:
@@ -9,8 +9,8 @@ register(
     schema={
         "type": "function",
         "function": {
-            "name": "my_tool",
-            "description": "Does something useful.",
+            "name": "noop",
+            "description": "An example tool",
             "parameters": {
                 "type": "object",
                 "properties": {
