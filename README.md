@@ -18,7 +18,9 @@ To install all dependencies, run `uv sync --dev`.
 In order to run the end-to-end test locally, first download a small GGUF model (e.g., [Qwen/Qwen3-1.7B-GGUF](https://huggingface.co/Qwen/Qwen3-1.7B-GGUF)) and run a llama-server:
 
 ```sh
+# Download the model
 huggingface-cli download Qwen/Qwen3-1.7B-GGUF --include "Qwen3-1.7B-Q8_0.gguf" --local-dir models  
+# Run a server
 llama-server --model models/Qwen3-1.7B-Q8_0.gguf --port 8080 --n-gpu-layers 99 --jinja --ctx-size 8192
 ```
 
