@@ -50,11 +50,12 @@ class Agent:
             if thinking:
                 trace.append({"type": "thinking", "content": thinking})
 
-            breakpoint()
             self.messages.append(msg_dict)
 
-            if not msg.tool_calls:
+            if msg.content:
                 trace.append({"type": "text", "content": msg.content})
+
+            if not msg.tool_calls:
                 return ReplyResult(content=msg.content, trace=trace)
 
             for tool_call in msg.tool_calls:
