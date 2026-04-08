@@ -52,6 +52,9 @@ class Agent:
 
             self.messages.append(msg_dict)
 
+            if len(trace) > 1:
+                breakpoint()
+
             if msg.content:
                 trace.append({"type": "text", "content": msg.content})
 
