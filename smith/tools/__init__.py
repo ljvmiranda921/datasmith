@@ -22,4 +22,4 @@ def execute_tool(name: str, arguments: dict) -> str:
         return f"Error calling {name}: {e}"
 
 
-from smite.tools import noop
+from smith.tools import noop

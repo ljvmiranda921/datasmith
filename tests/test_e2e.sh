@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# E2E test for the SMITE pipeline
+# E2E test for the SMITH pipeline
 
 # Ensure we run from the project root
 cd "$(dirname "$0")/.."
@@ -19,7 +19,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "=== SMITE E2E Test ==="
+echo "=== SMITH E2E Test ==="
 echo ""
 
 # Step 1: Check llama.cpp server is running
@@ -43,9 +43,9 @@ EOF
 echo "OK: wrote 3 seed prompts to $SEEDS"
 
 # Step 3: Run the pipeline
-echo "Running SMITE pipeline..."
+echo "Running SMITH pipeline..."
 rm -f "$OUTPUT"
-uv run python -m smite.generate \
+uv run python -m smith.generate \
     --model "$MODEL" \
     --language "Tagalog" \
     --prompt_dataset "$SEEDS" \

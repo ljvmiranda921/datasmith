@@ -9,13 +9,13 @@ from datasets import load_dataset
 from tqdm import tqdm
 import litellm
 
-from smite.agent import Agent
-from smite.prompts import (
+from smith.agent import Agent
+from smith.prompts import (
     USER_SYSTEM_PROMPT,
     ASSISTANT_SYSTEM_PROMPT,
     CONDITIONING_PROMPT,
 )
-from smite.tools import TOOLS, execute_tool
+from smith.tools import TOOLS, execute_tool
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)

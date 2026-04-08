@@ -1,4 +1,4 @@
-from smite.tools import register
+from smith.tools import register
 
 
 def noop(query: str) -> str:
