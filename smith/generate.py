@@ -17,6 +17,8 @@ from smith.prompts import (
 )
 from smith.tools import TOOLS, execute_tool
 
+litellm.suppress_debug_info = True
+logging.getLogger("LiteLLM").setLevel(logging.WARNING)
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
 
