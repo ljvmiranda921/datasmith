@@ -6,7 +6,7 @@ set -euo pipefail
 # Ensure we run from the project root
 cd "$(dirname "$0")/.."
 
-MODEL="openai/qwen3-1.7b"
+MODEL="openai/functiongemma-270m-it"
 LLAMA_URL="http://localhost:8080/v1"
 OUTPUT="data/test_output.jsonl"
 SEEDS="data/test_seeds.jsonl"
@@ -28,7 +28,7 @@ if curl -s "$LLAMA_URL/models" > /dev/null 2>&1; then
     echo "OK: llama.cpp server is running"
 else
     echo "FAIL: llama.cpp server not reachable at $LLAMA_URL"
-    echo "Start it with: llama-server --model models/Qwen3-1.7B-Q4_K_M.gguf --port 8080 --jinja --ctx-size 8192"
+    echo "Start it with: llama-server --model models/functiongemma-270m-it-Q4_K_M.gguf --port 8080 --jinja --ctx-size 8192"
     exit 1
 fi
 

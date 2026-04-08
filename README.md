@@ -10,21 +10,18 @@ In this work, we explore how we can nudge the model to use external information 
 
 ## Setup & Installation
 
-Make sure that you have `uv` in your system (see [download instructions](https://docs.astral.sh/uv/getting-started/installation/)).
-To install all dependencies, run `uv sync --dev`. 
+Make sure that you have `uv` in your system (see [download instructions](https://docs.astral.sh/uv/getting-started/installation/)). To install all dependencies, run `uv sync`. 
 
 ### Test multi-turn generation on a small model
 
-In order to run the end-to-end test locally, first download a small GGUF model (e.g., [Qwen/Qwen3-1.7B-GGUF](https://huggingface.co/Qwen/Qwen3-1.7B-GGUF)) and run a llama-server:
+In order to run the end-to-end test locally, first download a small GGUF model (e.g., [unsloth/functiongemma-270m-it-GGUF](https://huggingface.co/unsloth/functiongemma-270m-it-GGUF)) and run a llama-server:
 
 ```sh
-# Download the model
-huggingface-cli download Qwen/Qwen3-1.7B-GGUF --include "Qwen3-1.7B-Q8_0.gguf" --local-dir models  
-# Run a server
-llama-server --model models/Qwen3-1.7B-Q8_0.gguf --port 8080 --n-gpu-layers 99 --jinja --ctx-size 8192
+huggingface-cli download unsloth/functiongemma-270m-it-GGUF --include "functiongemma-270m-it-Q4_K_M.gguf" --local-dir models  
+llama-server --model models/functiongemma-270m-it-Q4_K_M.gguf --port 8080 --n-gpu-layers 99 --jinja --ctx-size 8192
 ```
 
-Then run the e2e test:
+Then on a separate terminal, run the end-to-end test:
 
 ```sh
 bash tests/test_e2e.sh

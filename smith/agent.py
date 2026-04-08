@@ -71,6 +71,7 @@ class Agent:
                 self.messages.append(
                     {
                         "role": "tool",
+                        "name": fn_name,  # FunctionGemma requires the 'name' field
                         "tool_call_id": tool_call.id,
                         "content": str(result),
                     }
