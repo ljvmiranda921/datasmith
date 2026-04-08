@@ -16,7 +16,7 @@ python -m smith.generate \
     --prompt_column "prompt" \
     --max_turns 3 \
     --batch-size 3 \
-    --reasoning \
+    --shuffle \
     --limit "$LIMIT" \
     --max-concurrency 8 \
     --output_path "$OUTPUT"
