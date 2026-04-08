@@ -1,9 +1,9 @@
 # Here's our dev-loop setup
 
-MODEL="openai/functiongemma-270m-it"
+MODEL="openai/generatormodel"
 LLAMA_URL="http://localhost:8080/v1"
 DATA="ljvmiranda921/tulu-3-sft-subsampled-english-only"
-LIMIT=50
+LIMIT=30
 OUTPUT="data/test_output.jsonl"
 
 export OPENAI_API_BASE="$LLAMA_URL"

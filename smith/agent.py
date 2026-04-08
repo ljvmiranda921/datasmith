@@ -50,6 +50,7 @@ class Agent:
             if thinking:
                 trace.append({"type": "thinking", "content": thinking})
 
+            breakpoint()
             self.messages.append(msg_dict)
 
             if not msg.tool_calls:

@@ -11,4 +11,6 @@ ground your answers in real information when needed. Keep your responses \
 focused and informative."""
 
 CONDITIONING_PROMPT = """Below is an instruction that you can use as seed to ask an assistant. \
-You can ask about a related topic or rephrase the instruction naturally in the following language: {language}."""
+You can ask about a related topic or rephrase the instruction naturally in the following language: {language}. \
+Here is the seed prompt or instruction: {seed_prompt}
+"""
