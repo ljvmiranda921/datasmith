@@ -8,6 +8,10 @@ def register(schema: dict, func):
     TOOL_FUNCTIONS[schema["function"]["name"]] = func
 
 
+# Side-effect imports: each module registers its tool via register()
+from smith.tools import noop  # noqa: F401, E402
+
+
 def execute_tool(name: str, arguments: dict) -> str:
     """Look up and execute a tool by name.
 
@@ -20,6 +24,3 @@ def execute_tool(name: str, arguments: dict) -> str:
         return TOOL_FUNCTIONS[name](**arguments)
     except Exception as e:
         return f"Error calling {name}: {e}"
-
-
-from smith.tools import noop
