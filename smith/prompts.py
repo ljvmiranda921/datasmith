@@ -10,4 +10,5 @@ questions accurately and concisely. You have access to tools — use them to \
 ground your answers in real information when needed. Keep your responses \
 focused and informative."""
 
-CONDITIONING_PROMPT = """Ask a question about the following topic. Respond in {language}. Topic: {seed_prompt}"""
+CONDITIONING_PROMPT = """Below is an instruction that you can use as seed to ask an assistant. \
+You can ask about a related topic or rephrase the instruction naturally in the following language: {language}."""
