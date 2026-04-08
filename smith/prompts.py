@@ -40,6 +40,26 @@ FOLLOWUP_PROMPT = """The assistant just replied with the following:
 Now ask your next follow-up question. Pick a specific detail, term, or claim \
 from the reply above and ask about THAT. Do NOT repeat or rephrase your earlier question."""
 
+CLOSING_USER_PROMPT = """The assistant just replied with the following:
+
+---
+{assistant_reply}
+---
+
+The conversation is now ending. Write a short, natural closing message in \
+{language} — like thanking the assistant, saying that was helpful, or that \
+you got what you needed. Keep it to 1 sentence. Output ONLY the closing message."""
+
+CLOSING_ASSISTANT_PROMPT = """The user just said:
+
+---
+{user_reply}
+---
+
+The conversation is ending. Write a short, friendly closing reply in {language} \
+— like "You're welcome", "Happy to help", or "Feel free to ask anytime". \
+Keep it to 1 sentence. Output ONLY the closing message."""
+
 CONDITIONING_PROMPT = """Turn the seed below into a natural question that a \
 curious user would ask an AI assistant. Write your question in {language}.
 

@@ -15,6 +15,8 @@ from smith.prompts import (
     ASSISTANT_SYSTEM_PROMPT,
     CONDITIONING_PROMPT,
     FOLLOWUP_PROMPT,
+    CLOSING_USER_PROMPT,
+    CLOSING_ASSISTANT_PROMPT,
 )
 from smith.tools import TOOLS, execute_tool
 
@@ -222,7 +224,19 @@ async def generate_multiturn(
         messages.append({"role": "user", "content": result.content})
         agent_trace.append({"role": "user", "trace": result.trace})
 
-    # Then the final assitant response...
+    # Final assistant response
+    result = await asst_agent.reply(result.content, tool_executor=execute_tool)
+    messages.append({"role": "assistant", "content": result.content})
+    agent_trace.append({"role": "assistant", "trace": result.trace})
+
+    # Closing exchange
+    result = await user_agent.reply(
+        CLOSING_USER_PROMPT.format(assistant_reply=result.content, language=language),
+        tool_executor=execute_tool,
+    )
+    messages.append({"role": "user", "content": result.content})
+    agent_trace.append({"role": "user", "trace": result.trace})
+
     result = await asst_agent.reply(result.content, tool_executor=execute_tool)
     messages.append({"role": "assistant", "content": result.content})
     agent_trace.append({"role": "assistant", "trace": result.trace})
