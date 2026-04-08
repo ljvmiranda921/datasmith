@@ -231,7 +231,7 @@ async def generate_multiturn(
 
     # Closing exchange
     result = await user_agent.reply(
-        CLOSING_USER_PROMPT.format(assistant_reply=result.content, language=language),
+        CLOSING_USER_PROMPT.format(language=language),
         tool_executor=execute_tool,
     )
     messages.append({"role": "user", "content": result.content})

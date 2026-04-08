@@ -40,15 +40,12 @@ FOLLOWUP_PROMPT = """The assistant just replied with the following:
 Now ask your next follow-up question. Pick a specific detail, term, or claim \
 from the reply above and ask about THAT. Do NOT repeat or rephrase your earlier question."""
 
-CLOSING_USER_PROMPT = """The assistant just replied with the following:
+CLOSING_USER_PROMPT = """The conversation is now ending. Write a short, casual \
+thank-you message in {language}. Something simple and human like "Thanks, \
+that helps a lot!" or "Got it, thanks!" or "Awesome, thank you!".
 
----
-{assistant_reply}
----
-
-The conversation is now ending. Write a short, natural closing message in \
-{language} — like thanking the assistant, saying that was helpful, or that \
-you got what you needed. Keep it to 1 sentence. Output ONLY the closing message."""
+Do NOT summarize or reference any specific topic from the conversation. \
+Just say thanks naturally. Keep it under 10 words. Output ONLY the message."""
 
 CLOSING_ASSISTANT_PROMPT = """The user just said:
 
