@@ -14,9 +14,14 @@ from smith.prompts import (
     USER_SYSTEM_PROMPT,
     ASSISTANT_SYSTEM_PROMPT,
     CONDITIONING_PROMPT,
+    FOLLOWUP_PROMPT,
+    CLOSING_USER_PROMPT,
+    CLOSING_ASSISTANT_PROMPT,
 )
 from smith.tools import TOOLS, execute_tool
 
+litellm.suppress_debug_info = True
+logging.getLogger("LiteLLM").setLevel(logging.WARNING)
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
 
@@ -27,12 +32,13 @@ def get_args():
     parser.add_argument("-m", "--model", required=True, help="LitelLM model string")
     parser.add_argument("--language", required=True, help="Target language for the conversation (e.g., German, French, Swahili, etc.)")
     parser.add_argument("--prompt_dataset", required=True, help="HuggingFace dataset name to source the prompts.")
+    parser.add_argument("--shuffle", action="store_true", default=False, help="If set, will shuffle the prompt dataset before splitting.")
     parser.add_argument("--split", default="train", help="Dataset split to use.")
     parser.add_argument("--prompt_column", default="prompt", help="Column name containing the seed prompts.")
     parser.add_argument("-l", "--limit", type=int, default=None, help="Maximum number of prompts to use.")
     parser.add_argument("--max_turns", type=int, default=10, help="Maximum number of back and forth turns per conversation.")
     parser.add_argument("--batch-size", type=int, default=64, help="Number of conversations per batch (flush to disk after each batch)")
-    parser.add_argument("-R", "--reasoning", action="store_true", help="Set thinking or reasoning on.")
+    parser.add_argument("-R", "--reasoning", action="store_true", default=False, help="Set thinking or reasoning on.")
     parser.add_argument("--max-concurrency", type=int, default=10, help="Max concurrent conversations.")
     parser.add_argument("-o", "--output_path", type=str, default="data/conversations.jsonl", help="Output JSONL file path")
     parser.add_argument("--push_to_hub", type=str, default=None, help="Optional HuggingFace Hub repo to push to (e.g. 'username/dataset-name')")
@@ -52,7 +58,7 @@ def main():
             log.error(f"Model '{args.model}' does not support reasoning. Remove --reasoning or pick a different model.")  # fmt: skip
 
     log.info(f"Loading seed prompts from {args.prompt_dataset} ({args.split}/{args.prompt_column})")  # fmt: skip
-    seed_prompts = load_seed_prompts(args.prompt_dataset, args.split, args.prompt_column, args.limit)  # fmt: skip
+    seed_prompts = load_seed_prompts(args.prompt_dataset, args.split, args.prompt_column, args.limit, args.shuffle)  # fmt: skip
     log.info(f"Loaded {len(seed_prompts)} seed prompts")
 
     asyncio.run(
@@ -76,7 +82,11 @@ def main():
 
 
 def load_seed_prompts(
-    dataset_name: str, split: str, column: str, limit: int | None
+    dataset_name: str,
+    split: str,
+    column: str,
+    limit: int | None,
+    shuffle: bool = False,
 ) -> list[str]:
     """Load seed prompts from a HuggingFace dataset or a local JSONL file."""
     if dataset_name.endswith(".jsonl"):
@@ -85,6 +95,11 @@ def load_seed_prompts(
     else:
         ds = load_dataset(dataset_name, split=split)
         prompts = [row[column] for row in ds]
+
+    if shuffle:
+        log.info("Shuffling prompt dataset before splitting")
+        random.shuffle(prompts)
+
     if limit:
         prompts = prompts[:limit]
     return prompts
@@ -202,11 +217,26 @@ async def generate_multiturn(
         messages.append({"role": "assistant", "content": result.content})
         agent_trace.append({"role": "assistant", "trace": result.trace})
 
-        result = await user_agent.reply(result.content, tool_executor=execute_tool)
+        result = await user_agent.reply(
+            FOLLOWUP_PROMPT.format(assistant_reply=result.content),
+            tool_executor=execute_tool,
+        )
         messages.append({"role": "user", "content": result.content})
         agent_trace.append({"role": "user", "trace": result.trace})
 
-    # Then the final assitant response...
+    # Final assistant response
+    result = await asst_agent.reply(result.content, tool_executor=execute_tool)
+    messages.append({"role": "assistant", "content": result.content})
+    agent_trace.append({"role": "assistant", "trace": result.trace})
+
+    # Closing exchange
+    result = await user_agent.reply(
+        CLOSING_USER_PROMPT.format(language=language),
+        tool_executor=execute_tool,
+    )
+    messages.append({"role": "user", "content": result.content})
+    agent_trace.append({"role": "user", "trace": result.trace})
+
     result = await asst_agent.reply(result.content, tool_executor=execute_tool)
     messages.append({"role": "assistant", "content": result.content})
     agent_trace.append({"role": "assistant", "trace": result.trace})

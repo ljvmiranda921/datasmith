@@ -44,7 +44,13 @@ class Agent:
             response = await litellm.acompletion(**kwargs)
             choice = response.choices[0]
             msg = choice.message
-            msg_dict = msg.model_dump()
+
+            _dump = msg.model_dump()
+            # Build msg_dict with only the fields the chat template expects (role, content, tool_calls).
+            # Fields like reasoning_content and provider_specific_fields cause Jinja errors in llama.cpp.
+            msg_dict = {"role": _dump["role"], "content": _dump.get("content") or ""}
+            if _dump.get("tool_calls"):
+                msg_dict["tool_calls"] = _dump["tool_calls"]
 
             thinking = getattr(msg, "reasoning_content", None) or msg_dict.get("reasoning_content")  # fmt: skip
             if thinking:
@@ -52,8 +58,10 @@ class Agent:
 
             self.messages.append(msg_dict)
 
-            if not msg.tool_calls:
+            if msg.content:
                 trace.append({"type": "text", "content": msg.content})
+
+            if not msg.tool_calls:
                 return ReplyResult(content=msg.content, trace=trace)
 
             for tool_call in msg.tool_calls:
