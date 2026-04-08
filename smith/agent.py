@@ -44,7 +44,8 @@ class Agent:
             response = await litellm.acompletion(**kwargs)
             choice = response.choices[0]
             msg = choice.message
-            msg_dict = msg.model_dump()
+            msg_dict = {k: v for k, v in msg.model_dump().items() if v is not None}
+            msg_dict.setdefault("content", "")
 
             thinking = getattr(msg, "reasoning_content", None) or msg_dict.get("reasoning_content")  # fmt: skip
             if thinking:
