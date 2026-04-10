@@ -55,3 +55,7 @@ Functions exposed to the agent:
     Use only when you need the actual article text, e.g., to ground generations in real in-language prose. 
     Do **not** call it if a `web_search` snippet already answers the question.
 
+### Wikipedia
+
+
+### Language Tools
