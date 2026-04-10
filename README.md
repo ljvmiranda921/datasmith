@@ -28,7 +28,7 @@ bash tests/test_e2e.sh
 
 ## Overview of Available Tools
 
-### Web
+### Web Search
 
 This tool is based on [`ddgs`](https://github.com/deedy5/ddgs). 
 Install the `web` dependency group using the following command:
