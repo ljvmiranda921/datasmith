@@ -50,19 +50,46 @@ FOLLOWUP_PROMPT = """The AI assistant in the dialogue just replied with:
 {assistant_reply}
 ---
 
-Write the next human turn. The human should react naturally to what the AI \
-just said. Options:
-- A follow-up question about a specific detail
-- A clarification request for something confusing
-- Pushback or debate on a questionable claim
-- A counter-view ("I read that..." / "But I thought...")
-- A related observation ("In my experience...")
-- A request for a concrete example
-- A shift to a related subtopic
+Write the next human turn. For THIS turn, the human should react with: \
+**{reaction_type}**
+
+{reaction_guidance}
 
 Anchor on something specific the AI said. Do NOT rephrase the human's earlier \
-question. Keep it short and natural, like a real chat message. Output ONLY the \
-human's message text."""
+question. Keep it short and natural (1-3 sentences), like a real chat message. \
+Output ONLY the human's message text."""
+
+# Pool of reaction types to force variety across turns. Sample one per follow-up.
+REACTION_TYPES = [
+    (
+        "a follow-up question about a specific detail",
+        "Pick one concrete thing the AI mentioned and ask a deeper question about that specific thing.",
+    ),
+    (
+        "a clarification request",
+        "Something the AI said was confusing or ambiguous. Ask them to clarify what they meant. Use phrasing like 'Wait, what do you mean by...' or 'I don't quite follow — could you explain...'.",
+    ),
+    (
+        "pushback or debate on a questionable claim",
+        "Challenge one of the AI's claims. You are skeptical. Use phrasing like 'But isn't that contradicted by...' or 'I'm not sure that's right because...' — be respectful but firm.",
+    ),
+    (
+        "a counter-view the human has heard elsewhere",
+        "Present a different perspective the human has heard or read somewhere. Use phrasing like 'I read that actually...' or 'But I thought...' or 'Someone once told me...' — then ask if the AI's view or this counter-view is correct.",
+    ),
+    (
+        "a related personal observation",
+        "Share something from the human's own experience or observation that relates to what the AI said, then ask if it fits. Use phrasing like 'In my experience...' or 'I've noticed that...' — then ask how it relates.",
+    ),
+    (
+        "a request for a concrete example",
+        "The AI said something abstract. Ask for a specific, real-world example to make it concrete. Use phrasing like 'Can you give me an example of...' or 'What's a real case where...'.",
+    ),
+    (
+        "a shift to a related but different subtopic",
+        "The human is curious about an adjacent topic that connects to what the AI just said, but is not the same question. Steer the conversation toward that new subtopic.",
+    ),
+]
 
 CLOSING_USER_PROMPT = """The conversation is now ending. Write a short, casual \
 thank-you message in {language}. Something simple and human like "Thanks, \
