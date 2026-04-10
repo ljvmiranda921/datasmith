@@ -23,45 +23,6 @@ from smith.prompts import (
 from smith.tools import TOOLS, execute_tool
 
 
-# Ordered list of (pattern, replacement) rules for rewriting the user agent's
-# third-person thinking ("the user wants to...") into first-person ("I want to...").
-# Longer/more specific patterns come first so they win over shorter ones.
-_PERSONALIZE_RULES = [
-    (r"\bThe user's\b", "My"),
-    (r"\bthe user's\b", "my"),
-    (r"\bThe human's\b", "My"),
-    (r"\bthe human's\b", "my"),
-    (r"\bThe user is\b", "I am"),
-    (r"\bthe user is\b", "I am"),
-    (r"\bThe human is\b", "I am"),
-    (r"\bthe human is\b", "I am"),
-    (r"\bThe user\b", "I"),
-    (r"\bthe user\b", "I"),
-    (r"\bThe human\b", "I"),
-    (r"\bthe human\b", "I"),
-]
-
-
-def personalize_thinking(text: str) -> str:
-    """Rewrite third-person references to the user/human as first-person.
-
-    The user-turn-writer model often reasons like "the user wants to know X".
-    Since that "user" IS the persona being written, rewrite to "I want to know X"
-    so the trace reads naturally as the human's own inner monologue.
-    """
-    for pattern, replacement in _PERSONALIZE_RULES:
-        text = re.sub(pattern, replacement, text)
-    return text
-
-
-def _personalize_trace(trace: list[dict]) -> list[dict]:
-    """Apply personalize_thinking to all 'thinking' entries in a trace."""
-    for entry in trace:
-        if entry.get("type") == "thinking" and isinstance(entry.get("content"), str):
-            entry["content"] = personalize_thinking(entry["content"])
-    return trace
-
-
 litellm.suppress_debug_info = True
 logging.getLogger("LiteLLM").setLevel(logging.WARNING)
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -251,7 +212,7 @@ async def generate_multiturn(
     # Initial user response
     result = await user_agent.reply(CONDITIONING_PROMPT.format(language=language, seed_prompt=seed_prompt), tool_executor=execute_tool)  # fmt: skip
     messages.append({"role": "user", "content": result.content})
-    agent_trace.append({"role": "user", "trace": _personalize_trace(result.trace)})
+    agent_trace.append({"role": "user", "trace": personalize_trace(result.trace)})
 
     # Track used reaction types so we don't repeat the same one twice in a row.
     last_reaction = None
@@ -276,7 +237,7 @@ async def generate_multiturn(
             tool_executor=execute_tool,
         )
         messages.append({"role": "user", "content": result.content})
-        agent_trace.append({"role": "user", "trace": _personalize_trace(result.trace)})
+        agent_trace.append({"role": "user", "trace": personalize_trace(result.trace)})
 
     # Final assistant response
     result = await asst_agent.reply(result.content, tool_executor=execute_tool)
@@ -289,13 +250,52 @@ async def generate_multiturn(
         tool_executor=execute_tool,
     )
     messages.append({"role": "user", "content": result.content})
-    agent_trace.append({"role": "user", "trace": _personalize_trace(result.trace)})
+    agent_trace.append({"role": "user", "trace": personalize_trace(result.trace)})
 
     result = await asst_agent.reply(result.content, tool_executor=execute_tool)
     messages.append({"role": "assistant", "content": result.content})
     agent_trace.append({"role": "assistant", "trace": result.trace})
 
     return {"messages": messages, "agent_trace": agent_trace}
+
+
+def personalize_trace(trace: list[dict]) -> list[dict]:
+    """Apply personalize_thinking to all 'thinking' entries in a trace.
+
+    The user-turn-writer model often reasons like "the user wants to know X".
+    Since that "user" IS the persona being written, rewrite to "I want to know X"
+    so the trace reads naturally as the human's own inner monologue.
+
+    We don't really need to do this, but might be useful to normalize it now in case
+    we wanna train in the future.
+    """
+    # Ordered list of (pattern, replacement) rules for rewriting the user agent's
+    # third-person thinking ("the user wants to...") into first-person ("I want to...").
+    # Longer/more specific patterns come first so they win over shorter ones.
+    _PERSONALIZE_RULES = [
+        (r"\bThe user's\b", "My"),
+        (r"\bthe user's\b", "my"),
+        (r"\bThe human's\b", "My"),
+        (r"\bthe human's\b", "my"),
+        (r"\bThe user is\b", "I am"),
+        (r"\bthe user is\b", "I am"),
+        (r"\bThe human is\b", "I am"),
+        (r"\bthe human is\b", "I am"),
+        (r"\bThe user\b", "I"),
+        (r"\bthe user\b", "I"),
+        (r"\bThe human\b", "I"),
+        (r"\bthe human\b", "I"),
+    ]
+
+    for entry in trace:
+        if entry.get("type") == "thinking":
+            text = entry["content"]
+            for pattern, replacement in _PERSONALIZE_RULES:
+                text = re.sub(pattern, replacement, text)
+
+            entry["content"] = text
+
+    return trace
 
 
 if __name__ == "__main__":
