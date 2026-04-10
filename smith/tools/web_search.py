@@ -31,9 +31,9 @@ def web_search(query: str, max_results: int = 5) -> str:
 
     blocks = []
     for res in results:
-        title = _clean(res.get("title", ""), width=200)
+        title = _clean(res.get("title", ""), width=400)
         url = res.get("href", "")
-        snippet = _clean(res.get("body", ""), width=300)
+        snippet = _clean(res.get("body", ""), width=4096)
         blocks.append(f"{title} | {url}\n{snippet}")
 
     return "\n\n".join(blocks)
@@ -98,9 +98,9 @@ def news_search(
     for r in results:
         date = r.get("date", "")
         source = r.get("source", "")
-        title = _clean(r.get("title", ""), width=200)
+        title = _clean(r.get("title", ""), width=400)
         url = r.get("url", "")
-        snippet = _clean(r.get("body", ""), width=300)
+        snippet = _clean(r.get("body", ""), width=4096)
         blocks.append(f"{date} | {source} | {title} | {url}\n{snippet}")
     return "\n\n".join(blocks)
 
@@ -136,7 +136,7 @@ register(
 )
 
 
-def read_url(url: str, max_chars: int = 4000) -> str:
+def read_url(url: str, max_chars: int = 8192) -> str:
     """Fetch the readable body of a web page (markdown)."""
     try:
         extracted = _client().extract(url=url, fmt="text_markdown")
@@ -182,9 +182,9 @@ register(
                         "type": "integer",
                         "description": (
                             "Maximum characters of body text to return "
-                            "(default 4000)."
+                            "(default 8192)."
                         ),
-                        "default": 4000,
+                        "default": 8192,
                     },
                 },
                 "required": ["url"],
