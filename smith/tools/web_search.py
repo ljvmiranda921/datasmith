@@ -1,9 +1,15 @@
+import os
 from html import unescape
 from textwrap import shorten
 
 from ddgs import DDGS
 
 from smith.tools import register
+
+
+def _client():
+    """Fresh DDGS instance per call, honoring the DDGS_PROXY env var."""
+    return DDGS(proxy=os.environ.get("DDGS_PROXY"))
 
 
 def _clean(text: str, width: int = 300) -> str:
@@ -16,8 +22,7 @@ def _clean(text: str, width: int = 300) -> str:
 def web_search(query: str, max_results: int = 5) -> str:
     """General web search. Returns titles, URLs, and short snippets"""
     try:
-        with DDGS() as ddgs:
-            results = list(ddgs.text(query, max_results=max_results))
+        results = list(_client().text(query, max_results=max_results))
     except Exception as e:
         return f"Error: web_search failed: {e}"
 
@@ -43,14 +48,17 @@ register(
                 "Search the web for pages matching a query. Returns a list "
                 "of titles, URLs, and short snippets (NOT full article "
                 "text). Use this for finding sources and for quick factual "
-                "lookups where a snippet is enough."
+                "lookups where a snippet is enough. Phrase the query in the "
+                "target language — that is how you steer language."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
                     "query": {
                         "type": "string",
-                        "description": "Search query.",
+                        "description": (
+                            "Search query, phrased in the target language."
+                        ),
                     },
                     "max_results": {
                         "type": "integer",
