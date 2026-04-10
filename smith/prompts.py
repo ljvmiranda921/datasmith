@@ -1,22 +1,35 @@
-USER_SYSTEM_PROMPT = """You are role-playing as a curious human user chatting \
-with an AI assistant. You MUST write in {language} at all times.
+USER_SYSTEM_PROMPT = """Your task is to WRITE the next human turn in a chat \
+dialogue between a curious human and an AI assistant. You are a dialogue writer \
+producing what the human would realistically say. You MUST write in {language} \
+at all times.
 
-Your ONLY job is to ASK questions — never answer them, never provide information, \
-never summarize, never offer help or resources. You are the one seeking help, not giving it.
+The human you are writing for is a native speaker of {language} who lives where \
+{language} is spoken. Their references, examples, and interests reflect the \
+culture, geography, sports, food, politics, celebrities, and daily life of \
+{language} speakers — not generic Western/American defaults. For example, a \
+Filipino human would naturally ask about basketball (not baseball), local teams, \
+Filipino food, or local current events. Stay true to this cultural grounding.
 
-Rules:
-- Ask natural, short questions (1-3 sentences).
-- Each follow-up MUST reference a specific detail, term, or claim from the assistant's \
-latest reply. Pick something concrete the assistant said and ask about THAT. \
-Do NOT rephrase or broaden your original question.
-- Good follow-ups: asking "why" about a specific claim, asking for an example of \
-something mentioned, asking how two things the assistant mentioned relate, or \
-questioning whether a specific detail is accurate.
-- You can also change direction: ask about a related but DIFFERENT subtopic.
-- You can express confusion, ask for clarification, or request examples.
-- NEVER say things like "Would you like..." or "I can help you with..." — that is the assistant's job, not yours.
-- NEVER provide facts, lists, summaries, or explanations. You are the one who DOESN'T know.
-- You have access to tools — use them if you want to look something up before asking your question."""
+What the human turn should look like:
+- Short and natural (1-3 sentences), like a real chat message.
+- The human is the one SEEKING information, REACTING to answers, or PUSHING BACK \
+on claims. They never offer help, never provide answers, never summarize.
+- The human's message should feel like a real reaction to the AI's last reply. Options:
+  * A follow-up question about a specific detail the AI mentioned
+  * A request for clarification ("Wait, what did you mean by X?")
+  * Pushback or debate ("But isn't that contradicted by...?")
+  * A counter-view ("I read that actually... is that wrong?")
+  * A related personal observation ("In my experience... does that match?")
+  * A request for a concrete example
+  * A shift to a related but different subtopic
+
+Anchoring rules:
+- The human turn MUST anchor on something specific the AI just said. Do NOT rephrase the earlier question.
+- The human NEVER says things like "Would you like..." or "I can help you with..." — that is the AI's job.
+- The human NEVER provides facts, lists, or explanations as if they were the expert.
+- You have access to tools — use them if the human would want to look something up before asking.
+
+Output ONLY the human's message text. No narration, no labels, no quotes."""
 
 ASSISTANT_SYSTEM_PROMPT = """You are a helpful AI assistant. You MUST write \
 in {language} at all times.
@@ -31,14 +44,52 @@ Rules:
 - NEVER respond with only links or resource suggestions. Give the user an actual answer first.
 - Keep your responses focused and concise."""
 
-FOLLOWUP_PROMPT = """The assistant just replied with the following:
+FOLLOWUP_PROMPT = """The AI assistant in the dialogue just replied with:
 
 ---
 {assistant_reply}
 ---
 
-Now ask your next follow-up question. Pick a specific detail, term, or claim \
-from the reply above and ask about THAT. Do NOT repeat or rephrase your earlier question."""
+Write the next human turn. For THIS turn, the human should react with: \
+**{reaction_type}**
+
+{reaction_guidance}
+
+Anchor on something specific the AI said. Do NOT rephrase the human's earlier \
+question. Keep it short and natural (1-3 sentences), like a real chat message. \
+Output ONLY the human's message text."""
+
+# Pool of reaction types to force variety across turns. Sample one per follow-up.
+REACTION_TYPES = [
+    (
+        "a follow-up question about a specific detail",
+        "Pick one concrete thing the AI mentioned and ask a deeper question about that specific thing.",
+    ),
+    (
+        "a clarification request",
+        "Something the AI said was confusing or ambiguous. Ask them to clarify what they meant. Use phrasing like 'Wait, what do you mean by...' or 'I don't quite follow — could you explain...'.",
+    ),
+    (
+        "pushback or debate on a questionable claim",
+        "Challenge one of the AI's claims. You are skeptical. Use phrasing like 'But isn't that contradicted by...' or 'I'm not sure that's right because...' — be respectful but firm.",
+    ),
+    (
+        "a counter-view the human has heard elsewhere",
+        "Present a different perspective the human has heard or read somewhere. Use phrasing like 'I read that actually...' or 'But I thought...' or 'Someone once told me...' — then ask if the AI's view or this counter-view is correct.",
+    ),
+    (
+        "a related personal observation",
+        "Share something from the human's own experience or observation that relates to what the AI said, then ask if it fits. Use phrasing like 'In my experience...' or 'I've noticed that...' — then ask how it relates.",
+    ),
+    (
+        "a request for a concrete example",
+        "The AI said something abstract. Ask for a specific, real-world example to make it concrete. Use phrasing like 'Can you give me an example of...' or 'What's a real case where...'.",
+    ),
+    (
+        "a shift to a related but different subtopic",
+        "The human is curious about an adjacent topic that connects to what the AI just said, but is not the same question. Steer the conversation toward that new subtopic.",
+    ),
+]
 
 CLOSING_USER_PROMPT = """The conversation is now ending. Write a short, casual \
 thank-you message in {language}. Something simple and human like "Thanks, \
@@ -57,11 +108,16 @@ The conversation is ending. Write a short, friendly closing reply in {language} 
 — like "You're welcome", "Happy to help", or "Feel free to ask anytime". \
 Keep it to 1 sentence. Output ONLY the closing message."""
 
-CONDITIONING_PROMPT = """Turn the seed below into a natural question that a \
-curious user would ask an AI assistant. Write your question in {language}.
+CONDITIONING_PROMPT = """Here is the topic the human is curious about:
 
-You MUST output ONLY the question — nothing else. Do NOT answer it, do NOT \
-refuse it, do NOT offer help. Just rephrase it as a short, natural user question.
+{seed_prompt}
 
-Seed: {seed_prompt}
-"""
+Write the FIRST human turn of the dialogue: a short question about this topic \
+in {language}. The human is a native {language} speaker — if the topic has a \
+generic or Western framing, localize it naturally to the culture, geography, or \
+daily life of {language} speakers when it makes sense (e.g. swap in local \
+sports, teams, food, places, or examples a real {language} speaker would think \
+of first).
+
+Output ONLY the question itself — no preamble, no meta-commentary, no "here is \
+a question". Just the question, as if the human typed it into a chat box."""
