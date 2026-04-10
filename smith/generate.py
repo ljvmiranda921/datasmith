@@ -61,6 +61,7 @@ def _personalize_trace(trace: list[dict]) -> list[dict]:
             entry["content"] = personalize_thinking(entry["content"])
     return trace
 
+
 litellm.suppress_debug_info = True
 logging.getLogger("LiteLLM").setLevel(logging.WARNING)
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
