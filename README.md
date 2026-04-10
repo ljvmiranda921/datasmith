@@ -58,4 +58,4 @@ Functions exposed to the agent:
 ### Wikipedia
 
 
-### Language Tools
+### Linguistic Tools
