@@ -28,9 +28,10 @@ bash tests/test_e2e.sh
 
 ## Overview of Available Tools
 
-### Web Search
+### 🌐 Web Search
 
-This tool is based on [`ddgs`](https://github.com/deedy5/ddgs). 
+This tool allows the agent to search the web.
+It is based on [`ddgs`](https://github.com/deedy5/ddgs). 
 Install the `web` dependency group using the following command:
 
 ```sh
@@ -55,7 +56,7 @@ Functions exposed to the agent:
     Use only when you need the actual article text, e.g., to ground generations in real in-language prose. 
     Do **not** call it if a `web_search` snippet already answers the question.
 
-### Wikipedia
+### 📚 Wikipedia
 
 
-### Linguistic Tools
+### 🈷️ Linguistic Tools
