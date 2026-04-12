@@ -26,4 +26,37 @@ Then on a separate terminal, run the end-to-end test:
 bash tests/test_e2e.sh
 ```
 
+## Overview of Available Tools
 
+### 🌐 Web Search
+
+This tool allows the agent to search the web.
+It is based on [`ddgs`](https://github.com/deedy5/ddgs). 
+Install the `web` dependency group using the following command:
+
+```sh
+uv sync --group web
+```
+
+If DDG starts rate-limiting, set `DDGS_PROXY` to route requests through a proxy:
+
+```sh
+export DDGS_PROXY=socks5h://127.0.0.1:9150
+```
+
+Functions exposed to the agent:
+
+- **`web_search(query, max_results=5)`** — general web search. 
+    Returns titles, URLs, and short snippets (not full article text). 
+    Use for finding sources and quick factual lookups where a snippet is enough. 
+- **`news_search(query, max_results=5)`** — recent news articles. 
+    Returns date, source, title, URL, and snippet. 
+    Prefer over `web_search` for time-sensitive information.
+- **`read_url(url, max_chars=8192)`** — fetch the full readable body of a page (markdown). 
+    Use only when you need the actual article text, e.g., to ground generations in real in-language prose. 
+    Do **not** call it if a `web_search` snippet already answers the question.
+
+### 📚 Wikipedia
+
+
+### 🈷️ Linguistic Tools
