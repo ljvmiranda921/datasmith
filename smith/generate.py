@@ -218,15 +218,9 @@ async def generate_multiturn(
 
     # Initial user response
     result = await user_agent.reply(CONDITIONING_PROMPT.format(language=language, seed_prompt=seed_prompt), tool_executor=execute_tool)  # fmt: skip
+    trace = _personalize_trace(result.trace) if personalize_trace else result.trace
     messages.append({"role": "user", "content": result.content})
-    agent_trace.append(
-        {
-            "role": "user",
-            "trace": (
-                _personalize_trace(result.trace) if personalize_trace else result.trace
-            ),
-        }
-    )
+    agent_trace.append({"role": "user", "trace": trace})
 
     # Track used reaction types so we don't repeat the same one twice in a row.
     last_reaction = None
@@ -250,17 +244,9 @@ async def generate_multiturn(
             ),
             tool_executor=execute_tool,
         )
+        trace = _personalize_trace(result.trace) if personalize_trace else result.trace
         messages.append({"role": "user", "content": result.content})
-        agent_trace.append(
-            {
-                "role": "user",
-                "trace": (
-                    _personalize_trace(result.trace)
-                    if personalize_trace
-                    else result.trace
-                ),
-            }
-        )
+        agent_trace.append({"role": "user", "trace": trace})
 
     # Final assistant response
     result = await asst_agent.reply(result.content, tool_executor=execute_tool)
@@ -268,19 +254,10 @@ async def generate_multiturn(
     agent_trace.append({"role": "assistant", "trace": result.trace})
 
     # Closing exchange
-    result = await user_agent.reply(
-        CLOSING_USER_PROMPT.format(language=language),
-        tool_executor=execute_tool,
-    )
+    result = await user_agent.reply(CLOSING_USER_PROMPT.format(language=language), tool_executor=execute_tool)  # fmt: skip
+    trace = _personalize_trace(result.trace) if personalize_trace else result.trace
     messages.append({"role": "user", "content": result.content})
-    agent_trace.append(
-        {
-            "role": "user",
-            "trace": (
-                _personalize_trace(result.trace) if personalize_trace else result.trace
-            ),
-        }
-    )
+    agent_trace.append({"role": "user", "trace": trace})
 
     result = await asst_agent.reply(result.content, tool_executor=execute_tool)
     messages.append({"role": "assistant", "content": result.content})
