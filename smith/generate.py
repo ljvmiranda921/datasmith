@@ -42,6 +42,7 @@ def get_args():
     parser.add_argument("--max_turns", type=int, default=10, help="Maximum number of back and forth turns per conversation.")
     parser.add_argument("--batch-size", type=int, default=64, help="Number of conversations per batch (flush to disk after each batch)")
     parser.add_argument("-R", "--reasoning", action="store_true", default=False, help="Set thinking or reasoning on.")
+    parser.add_argument("--personalize_trace", action="store_true", default=False, help="Rewrite user-agent traces from third-person to first-person.")
     parser.add_argument("--max-concurrency", type=int, default=10, help="Max concurrent conversations.")
     parser.add_argument("-o", "--output_path", type=str, default="data/conversations.jsonl", help="Output JSONL file path")
     parser.add_argument("--push_to_hub", type=str, default=None, help="Optional HuggingFace Hub repo to push to (e.g. 'username/dataset-name')")
@@ -72,6 +73,7 @@ def main():
             max_turns=args.max_turns,
             max_concurrency=args.max_concurrency,
             reasoning=args.reasoning,
+            personalize_trace=args.personalize_trace,
             batch_size=args.batch_size,
             output_path=Path(args.output_path),
         )
@@ -115,6 +117,7 @@ async def generate_batch(
     max_turns: int,
     max_concurrency: int,
     reasoning: bool,
+    personalize_trace: bool,
     batch_size: int,
     output_path: Path,
 ):
@@ -126,6 +129,7 @@ async def generate_batch(
     max_turns (int): the maximum number of turns per conversation.
     max_concurrency (int): number of semaphore objects to run.
     reasoning (bool): whether the model uses reasoning.
+    personalize_trace (bool): rewrite user-agent traces to first-person.
     batch_size (int): batch size for generation.
     output_path (Path): output path for saving the JSONL file
     """
@@ -148,6 +152,7 @@ async def generate_batch(
                         seed_prompt=prompt,
                         max_turns=max_turns,
                         reasoning=reasoning,
+                        personalize_trace=personalize_trace,
                     ),
                 )
 
@@ -179,6 +184,7 @@ async def generate_multiturn(
     seed_prompt: str,
     max_turns: int = 4,
     reasoning: bool = False,
+    personalize_trace: bool = False,
 ):
     """Generate one multi-turn conversation from a seed prompt.
 
@@ -187,6 +193,7 @@ async def generate_multiturn(
     seed_prompt (str): the seed prompts to generate conversations about.
     max_turns (int): the maximum number of turns per conversation.
     reasoning (bool): whether the model uses reasoning.
+    personalize_trace (bool): rewrite user-agent traces to first-person.
     RETURNS (dict) containing keys 'messages' (clean SFT format) and 'agent_trace' (full trace).
     """
     user_agent = Agent(
@@ -212,7 +219,14 @@ async def generate_multiturn(
     # Initial user response
     result = await user_agent.reply(CONDITIONING_PROMPT.format(language=language, seed_prompt=seed_prompt), tool_executor=execute_tool)  # fmt: skip
     messages.append({"role": "user", "content": result.content})
-    agent_trace.append({"role": "user", "trace": personalize_trace(result.trace)})
+    agent_trace.append(
+        {
+            "role": "user",
+            "trace": (
+                _personalize_trace(result.trace) if personalize_trace else result.trace
+            ),
+        }
+    )
 
     # Track used reaction types so we don't repeat the same one twice in a row.
     last_reaction = None
@@ -237,7 +251,16 @@ async def generate_multiturn(
             tool_executor=execute_tool,
         )
         messages.append({"role": "user", "content": result.content})
-        agent_trace.append({"role": "user", "trace": personalize_trace(result.trace)})
+        agent_trace.append(
+            {
+                "role": "user",
+                "trace": (
+                    _personalize_trace(result.trace)
+                    if personalize_trace
+                    else result.trace
+                ),
+            }
+        )
 
     # Final assistant response
     result = await asst_agent.reply(result.content, tool_executor=execute_tool)
@@ -250,7 +273,14 @@ async def generate_multiturn(
         tool_executor=execute_tool,
     )
     messages.append({"role": "user", "content": result.content})
-    agent_trace.append({"role": "user", "trace": personalize_trace(result.trace)})
+    agent_trace.append(
+        {
+            "role": "user",
+            "trace": (
+                _personalize_trace(result.trace) if personalize_trace else result.trace
+            ),
+        }
+    )
 
     result = await asst_agent.reply(result.content, tool_executor=execute_tool)
     messages.append({"role": "assistant", "content": result.content})
@@ -259,7 +289,7 @@ async def generate_multiturn(
     return {"messages": messages, "agent_trace": agent_trace}
 
 
-def personalize_trace(trace: list[dict]) -> list[dict]:
+def _personalize_trace(trace: list[dict]) -> list[dict]:
     """Apply personalize_thinking to all 'thinking' entries in a trace.
 
     The user-turn-writer model often reasons like "the user wants to know X".
