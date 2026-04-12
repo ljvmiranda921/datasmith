@@ -17,7 +17,7 @@ from smith.prompts import (
     CONDITIONING_PROMPT,
     FOLLOWUP_PROMPT,
     CLOSING_USER_PROMPT,
-    CLOSING_ASSISTANT_PROMPT,
+    CLOSING_ASSISTANT_PROMPT,  # noqa
     REACTION_TYPES,
 )
 from smith.tools import TOOLS, execute_tool
