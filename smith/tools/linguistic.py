@@ -9,8 +9,21 @@ _USER_AGENT = "linguistic-grounding/0.1 (research)"
 _WIKTIONARY_API = "https://en.wiktionary.org/w/api.php"
 
 
-def _strip_html(text: str) -> str:
-    return re.sub(r"<[^>]+>", "", text)
+def wiktionary_lookup(word: str, lang: str = "English") -> str:
+    try:
+        text = _find_lang_section(word, lang)
+    except Exception as e:
+        return f"Error: dictionary_lookup failed: {e}"
+
+    if text is None:
+        return (
+            f"No {lang} entry found for '{word}' on Wiktionary. "
+            f"The word may not have a {lang} section, or it may be "
+            f"spelled differently."
+        )
+
+    source = f"https://en.wiktionary.org/wiki/{word.replace(' ', '_')}"
+    return f"Word: {word}\nLanguage: {lang}\nSource: {source}\n\n{text}"
 
 
 def _find_lang_section(word: str, lang: str) -> str | None:
@@ -66,21 +79,8 @@ def _find_lang_section(word: str, lang: str) -> str | None:
     return text
 
 
-def wiktionary_lookup(word: str, lang: str = "English") -> str:
-    try:
-        text = _find_lang_section(word, lang)
-    except Exception as e:
-        return f"Error: dictionary_lookup failed: {e}"
-
-    if text is None:
-        return (
-            f"No {lang} entry found for '{word}' on Wiktionary. "
-            f"The word may not have a {lang} section, or it may be "
-            f"spelled differently."
-        )
-
-    source = f"https://en.wiktionary.org/wiki/{word.replace(' ', '_')}"
-    return f"Word: {word}\nLanguage: {lang}\nSource: {source}\n\n{text}"
+def _strip_html(text: str) -> str:
+    return re.sub(r"<[^>]+>", "", text)
 
 
 register(

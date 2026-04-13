@@ -11,25 +11,6 @@ _LANG_RE = re.compile(r"^[a-z]{2,3}(-[a-z0-9]+)?$")
 _DEFAULT_LANG = "en"
 
 
-def _normalize_lang(lang: str) -> str:
-    if not isinstance(lang, str):
-        return _DEFAULT_LANG
-    normalized = lang.strip().lower()
-    if not _LANG_RE.fullmatch(normalized):
-        return _DEFAULT_LANG
-    return normalized
-
-
-def _api_url(lang: str) -> str:
-    safe_lang = _normalize_lang(lang)
-    return f"https://{safe_lang}.wikipedia.org/w/api.php"
-
-
-def _strip_html(text: str) -> str:
-    """Remove HTML tags from MediaWiki search snippets."""
-    return re.sub(r"<[^>]+>", "", text)
-
-
 def search_wikipedia(query: str, lang: str = "en", max_results: int = 5) -> str:
     """Search Wikipedia for articles matching a query"""
     params = {
@@ -60,6 +41,25 @@ def search_wikipedia(query: str, lang: str = "en", max_results: int = 5) -> str:
         snippet = _strip_html(r.get("snippet", ""))
         blocks.append(f"{title}\n{snippet}")
     return "\n\n".join(blocks)
+
+
+def _strip_html(text: str) -> str:
+    """Remove HTML tags from MediaWiki search snippets."""
+    return re.sub(r"<[^>]+>", "", text)
+
+
+def _api_url(lang: str) -> str:
+    safe_lang = _normalize_lang(lang)
+    return f"https://{safe_lang}.wikipedia.org/w/api.php"
+
+
+def _normalize_lang(lang: str) -> str:
+    if not isinstance(lang, str):
+        return _DEFAULT_LANG
+    normalized = lang.strip().lower()
+    if not _LANG_RE.fullmatch(normalized):
+        return _DEFAULT_LANG
+    return normalized
 
 
 register(
