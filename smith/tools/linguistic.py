@@ -1,6 +1,7 @@
 import re
 import subprocess
 import sys
+import json
 from pathlib import Path
 
 import httpx
@@ -143,7 +144,6 @@ def translate_word_panlex(
         )
 
     else:
-
         # If first call, let's build in the background
         lock.parent.mkdir(parents=True, exist_ok=True)
         lock.touch()
@@ -166,4 +166,53 @@ def translate_word_panlex(
 
 
 def _load_dict(source_lang: str, target_lang: str) -> dict[str, list[str]]:
-    pass
+    """Load cached bilingual dictionary"""
+    key = (source_lang, target_lang)
+    if key not in _DICTS:
+        path = _DICT_DIR / f"{source_lang}-{target_lang}.json"
+        if not path.exists():
+            return {}
+        with path.open() as f:
+            _DICTS[key] = json.load(f)
+    return _DICTS[key]
+
+
+register(
+    schema={
+        "type": "function",
+        "function": {
+            "name": "linguistic.translate_word",
+            "description": (
+                "Translate a word from one language to another using a "
+                "bilingual dictionary. Uses ISO 639-3 language codes "
+                "(e.g., 'eng' for English, 'tgl' for Tagalog, 'swh' for "
+                "Swahili). If the dictionary for a language pair hasn't "
+                "been built yet, it will be built automatically in the "
+                "background — use linguistic.wiktionary_lookup or web.search in the "
+                "meantime."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "word": {
+                        "type": "string",
+                        "description": "The word to translate.",
+                    },
+                    "source_lang": {
+                        "type": "string",
+                        "description": "Source language ISO 639-3 code (default 'eng').",
+                        "default": "eng",
+                    },
+                    "target_lang": {
+                        "type": "string",
+                        "description": (
+                            "Target language ISO 639-3 code (e.g., 'tgl', 'swh', 'ceb', 'deu').",
+                        ),
+                    },
+                },
+                "required": ["word", "target_lang"],
+            },
+        },
+    },
+    func=translate_word_panlex,
+)
