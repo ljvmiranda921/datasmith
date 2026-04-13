@@ -35,6 +35,7 @@ dev = [
 ]
 linguistic = [
     "httpx>=0.28.1",
+    "polars>=1.39.3",
 ]
 web = [
     "ddgs[api]>=9.13.0",
