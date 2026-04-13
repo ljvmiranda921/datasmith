@@ -137,7 +137,9 @@ def fetch_wiki_page(
     if not text:
         return f"No Wikipedia article with title '{title}' on {lang}.wikipedia.org."
 
-    source = f"https://{lang}.wikipedia.org/wiki/{quote(title.replace(' ', '_'), safe='_')}"
+    source = (
+        f"https://{lang}.wikipedia.org/wiki/{quote(title.replace(' ', '_'), safe='_')}"
+    )
     total = len(text)
     if total > max_chars:
         text = text[:max_chars] + f"\n\n[...truncated, {total} chars total]"
