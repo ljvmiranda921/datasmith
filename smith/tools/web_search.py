@@ -120,7 +120,7 @@ register(
                 "properties": {
                     "query": {
                         "type": "string",
-                        "description": ("News query, phrased in the target language."),
+                        "description": "News query, phrased in the target language.",
                     },
                     "max_results": {
                         "type": "integer",
@@ -180,10 +180,7 @@ register(
                     },
                     "max_chars": {
                         "type": "integer",
-                        "description": (
-                            "Maximum characters of body text to return "
-                            "(default 8192)."
-                        ),
+                        "description": "Maximum characters of body text to return (default 8192).",
                         "default": 8192,
                     },
                 },

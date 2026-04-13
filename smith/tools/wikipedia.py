@@ -84,10 +84,7 @@ register(
                     },
                     "lang": {
                         "type": "string",
-                        "description": (
-                            "Wikipedia language edition (default 'en'). "
-                            "Examples: 'en', 'tl', 'sw', 'de', 'id'."
-                        ),
+                        "description": "Wikipedia language edition (default 'en'). Examples: 'en', 'tl', 'sw', 'de', 'id'.",
                         "default": "en",
                     },
                     "max_results": {
@@ -163,19 +160,16 @@ register(
                 "properties": {
                     "title": {
                         "type": "string",
-                        "description": ("Exact article title (from wikipedia.search)."),
+                        "description": "Exact article title (from wikipedia.search).",
                     },
                     "lang": {
                         "type": "string",
-                        "description": (
-                            "Wikipedia language edition (default 'en'). "
-                            "Must match the edition the title came from."
-                        ),
+                        "description": "Wikipedia language edition (default 'en'). Must match the edition the title came from.",
                         "default": "en",
                     },
                     "max_chars": {
                         "type": "integer",
-                        "description": ("Maximum characters to return (default 8192)."),
+                        "description": "Maximum characters to return (default 8192).",
                         "default": 8192,
                     },
                 },
