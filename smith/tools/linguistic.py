@@ -1,4 +1,6 @@
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import httpx
@@ -127,3 +129,41 @@ def translate_word_panlex(
     """Translate a word using a pre-built PanLex bilingual dictionary."""
     path = _DICT_DIR / f"{source_lang}-{target_lang}.json"
     lock = path.with_suffix(".building")
+
+    if path.exists():
+        d = _load_dict(source_lang, target_lang)
+        hits = d.get(word.lower(), [])
+        if not hits:
+            return f"No translation found for '{word}' ({source_lang} to {target_lang})."  # fmt: skip
+
+    elif lock.exists():
+        return (
+            f"Dictionary for {source_lang} to {target_lang} is still "
+            f"being built. Use linguistic.wiktionary_lookup or web.search instead."
+        )
+
+    else:
+
+        # If first call, let's build in the background
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        lock.touch()
+        subprocess.Popen(
+            [
+                sys.executable,
+                "-m",
+                "smith.utils.build_panlex_dict",
+                "--source",
+                source_lang,
+                "--target",
+                target_lang,
+            ]
+        )
+        return (
+            f"Building {source_lang} to {target_lang} dictionary (first use). "
+            f"This runs in the background. Use linguistic.wiktionary_lookup or web.search"
+            f"for now."
+        )
+
+
+def _load_dict(source_lang: str, target_lang: str) -> dict[str, list[str]]:
+    pass
