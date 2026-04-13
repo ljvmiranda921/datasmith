@@ -3,6 +3,7 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
+import polars as pl
 from datasets import load_dataset
 
 _DICT_DIR = Path("data/dicts")
@@ -27,15 +28,29 @@ def main():
 def build(source: str, target: str, output: Path):
     lock = output.with_suffix(".building")
     try:
-        ds_src = load_dataset(
-            "cointegrated/panlex-meanings", name=source, split="train"
-        )
-        ds_tgt = load_dataset(
-            "cointegrated/panlex-meanings", name=target, split="train"
+        ds_src = load_dataset("cointegrated/panlex-meanings", name=source, split="train")  # fmt: skip
+        ds_tgt = load_dataset("cointegrated/panlex-meanings", name=target, split="train")  # fmt: skip
+
+        df_src = ds_src.to_polars().select(["meaning", "txt"]).rename({"txt": "txt_src"})  # fmt: skip
+        df_tgt = ds_tgt.to_polars().select(["meaning", "txt"]).rename({"text": "txt_tgt"}) # fmt: skip
+
+        result = (
+            df_src.join(df_tgt, on="meaning")
+            .unique(subset=["txt_src", "txt_tgt"])
+            .with_columns(pl.col("txt_src").str.to_lowercase())
+            .group_by("txt_src")
+            .agg(pl.col("txt_tgt").sort())
+            .to_dict(as_series=False)
         )
 
+        dictionary = dict(zip(result["txt_src"], result["txt_tgt"]))
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with open(output, "w") as f:
+            json.dump(dictionary, f, ensure_ascii=False, indent=0)
+        print(f"Built {source} to {target}: {len(dictionary)} entries to {output}")
+
     finally:
-        pass
+        lock.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
