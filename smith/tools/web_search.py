@@ -111,7 +111,7 @@ register(
         "function": {
             "name": "web.news_search",
             "description": (
-                "Search recent news articles. Prefer this over web_search "
+                "Search recent news articles. Prefer this over web.search"
                 "when the user needs recent or time-sensitive information. "
                 "Returns date, source, title, URL, and snippet."
             ),
@@ -169,7 +169,7 @@ register(
                 "when you need the actual body of an article — e.g., to see "
                 "how something is phrased natively, or to extract a longer "
                 "passage for grounding generation. Do NOT call this if the "
-                "snippet from web_search already answers the question."
+                "snippet from web.search already answers the question."
             ),
             "parameters": {
                 "type": "object",

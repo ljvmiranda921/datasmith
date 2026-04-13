@@ -54,7 +54,7 @@ Functions exposed to the agent:
     Prefer over `web_search` for time-sensitive information.
 - **`web.read_url(url, max_chars=8192)`** — fetch the full readable body of a page (markdown). 
     Use only when you need the actual article text, e.g., to ground generations in real in-language prose. 
-    Do **not** call it if a `web_search` snippet already answers the question.
+    Do **not** call it if a `web.search` snippet already answers the question.
 
 ### 📚 Wikipedia
 
@@ -69,6 +69,8 @@ uv sync --group wikipedia
 
 Functions exposed to the agent:
 
-- **`wikipedia.search(query, lang="en", max_results=5)`** - 
+- **`wikipedia.search(query, lang="en", max_results=5)`** - search Wikipedia for articles matching a query. Returns titles and short snippets. 
+
+- **`wikipedia.fetch_page(string, lang="en", max_chars=8192)`** - fetch the full plain-text content of a Wikipedia article. Often used after `wikipedia.search` to get the actual article body for grounding.
 
 ### 🈷️ Linguistic Tools

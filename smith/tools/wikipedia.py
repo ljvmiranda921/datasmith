@@ -139,7 +139,7 @@ register(
             "name": "wikipedia.fetch_page",
             "description": (
                 "Fetch the full plain-text content of a Wikipedia article. "
-                "Use this after search_wikipedia to get the actual article "
+                "Use this after wikipedia.search to get the actual article "
                 "body for grounding. Pass the exact title from search "
                 "results. Returns clean text without HTML or navboxes."
             ),
@@ -161,7 +161,7 @@ register(
                     "max_chars": {
                         "type": "integer",
                         "description": ("Maximum characters to return (default 4000)."),
-                        "default": 4000,
+                        "default": 8192,
                     },
                 },
                 "required": ["title"],
