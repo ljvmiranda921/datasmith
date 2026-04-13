@@ -5,7 +5,6 @@ import httpx
 
 from smith.tools import register
 
-
 _TIMEOUT = 10
 _USER_AGENT = "wiki-grounding/0.1 (research)"
 
