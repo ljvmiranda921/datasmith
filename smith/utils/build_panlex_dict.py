@@ -50,8 +50,9 @@ def build(source: str, target: str, output: Path):
             json.dump(dictionary, f, ensure_ascii=False, indent=0)
 
         elapsed = time.perf_counter() - t0
+        size_kb = output.stat().st_size / 1024
         print(
-            f"Built {source} to {target}: {len(dictionary)} entries to {output} ({elapsed:.1f})"
+            f"Built {source} to {target}: {len(dictionary)} entries to {output} ({elapsed:.1f}, {size_kb:.1f} KB)"
         )
 
     finally:
