@@ -24,7 +24,7 @@ def web_search(query: str, max_results: int = 5) -> str:
     try:
         results = list(_client().text(query, max_results=max_results))
     except Exception as e:
-        return f"Error: web_search failed: {e}"
+        return f"Error: web.search failed: {e}"
 
     if not results:
         return f"No results for '{query}'."
@@ -43,7 +43,7 @@ register(
     schema={
         "type": "function",
         "function": {
-            "name": "web_search",
+            "name": "web.search",
             "description": (
                 "Search the web for pages matching a query. Returns a list "
                 "of titles, URLs, and short snippets (NOT full article "
@@ -89,7 +89,7 @@ def news_search(
             )
         )
     except Exception as e:
-        return f"Error: news_search failed: {e}"
+        return f"Error: web.news_search failed: {e}"
 
     if not results:
         return f"No news results for '{query}'."
@@ -109,9 +109,9 @@ register(
     schema={
         "type": "function",
         "function": {
-            "name": "news_search",
+            "name": "web.news_search",
             "description": (
-                "Search recent news articles. Prefer this over web_search "
+                "Search recent news articles. Prefer this over web.search "
                 "when the user needs recent or time-sensitive information. "
                 "Returns date, source, title, URL, and snippet."
             ),
@@ -163,13 +163,13 @@ register(
     schema={
         "type": "function",
         "function": {
-            "name": "read_url",
+            "name": "web.read_url",
             "description": (
                 "Fetch the full readable text of a web page. Use this ONLY "
                 "when you need the actual body of an article — e.g., to see "
                 "how something is phrased natively, or to extract a longer "
                 "passage for grounding generation. Do NOT call this if the "
-                "snippet from web_search already answers the question."
+                "snippet from web.search already answers the question."
             ),
             "parameters": {
                 "type": "object",

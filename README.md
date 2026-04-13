@@ -46,17 +46,31 @@ export DDGS_PROXY=socks5h://127.0.0.1:9150
 
 Functions exposed to the agent:
 
-- **`web_search(query, max_results=5)`** — general web search. 
+- **`web.search(query, max_results=5)`** — general web search. 
     Returns titles, URLs, and short snippets (not full article text). 
     Use for finding sources and quick factual lookups where a snippet is enough. 
-- **`news_search(query, max_results=5)`** — recent news articles. 
+- **`web.news_search(query, max_results=5)`** — recent news articles. 
     Returns date, source, title, URL, and snippet. 
-    Prefer over `web_search` for time-sensitive information.
-- **`read_url(url, max_chars=8192)`** — fetch the full readable body of a page (markdown). 
+    Prefer over `web.search` for time-sensitive information.
+- **`web.read_url(url, max_chars=8192)`** — fetch the full readable body of a page (markdown). 
     Use only when you need the actual article text, e.g., to ground generations in real in-language prose. 
-    Do **not** call it if a `web_search` snippet already answers the question.
+    Do **not** call it if a `web.search` snippet already answers the question.
 
 ### 📚 Wikipedia
 
+This tool allows the agent to retrieve Wikipedia articles.
+For this implementation, we use the Wikimedia API via HTTP requests.
+Install the `wikipedia` dependency group using the following command:
+
+
+```sh
+uv sync --group wikipedia
+```
+
+Functions exposed to the agent:
+
+- **`wikipedia.search(query, lang="en", max_results=5)`** - search Wikipedia for articles matching a query. Returns titles and short snippets. 
+
+- **`wikipedia.fetch_page(title, lang="en", max_chars=8192)`** - fetch the full plain-text content of a Wikipedia article. Often used after `wikipedia.search` to get the actual article body for grounding.
 
 ### 🈷️ Linguistic Tools

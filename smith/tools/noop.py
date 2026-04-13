@@ -10,7 +10,7 @@ register(
         "type": "function",
         "function": {
             "name": "noop",
-            "description": "An example tool",
+            "description": "An example tool for testing. Not really useful.",
             "parameters": {
                 "type": "object",
                 "properties": {
