@@ -7,10 +7,22 @@ from smith.tools import register
 
 _TIMEOUT = 10
 _USER_AGENT = "wiki-grounding/0.1 (research)"
+_LANG_RE = re.compile(r"^[a-z]{2,3}(-[a-z0-9]+)?$")
+_DEFAULT_LANG = "en"
+
+
+def _normalize_lang(lang: str) -> str:
+    if not isinstance(lang, str):
+        return _DEFAULT_LANG
+    normalized = lang.strip().lower()
+    if not _LANG_RE.fullmatch(normalized):
+        return _DEFAULT_LANG
+    return normalized
 
 
 def _api_url(lang: str) -> str:
-    return f"https://{lang}.wikipedia.org/w/api.php"
+    safe_lang = _normalize_lang(lang)
+    return f"https://{safe_lang}.wikipedia.org/w/api.php"
 
 
 def _strip_html(text: str) -> str:
