@@ -69,6 +69,6 @@ uv sync --group wikipedia
 
 Functions exposed to the agent:
 
-- 
+- **`wikipedia.search(query, lang="en", max_results=5)`** - 
 
 ### 🈷️ Linguistic Tools
