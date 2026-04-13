@@ -17,7 +17,7 @@ def _strip_html(text: str) -> str:
     return re.sub(r"<[^>]+>", "", text)
 
 
-def search_wikipedia(query: str, lang: str = "en", max_results: int = 5):
+def search_wikipedia(query: str, lang: str = "en", max_results: int = 5) -> str:
     """Search Wikipedia for articles matching a query"""
     params = {
         "action": "query",
