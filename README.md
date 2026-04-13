@@ -59,7 +59,7 @@ Functions exposed to the agent:
 ### 📚 Wikipedia
 
 This tool allows the agent to retrieve Wikipedia articles.
-For this implementation, we use the WikiMedia API via http requests.
+For this implementation, we use the Wikimedia API via HTTP requests.
 Install the `wikipedia` dependency group using the following command:
 
 
