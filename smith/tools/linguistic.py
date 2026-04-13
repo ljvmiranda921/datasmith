@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 
 import httpx
 
@@ -10,6 +11,7 @@ _WIKTIONARY_API = "https://en.wiktionary.org/w/api.php"
 
 
 def wiktionary_lookup(word: str, lang: str = "English") -> str:
+    """Look up a word on Wiktionary for a specific language."""
     try:
         text = _find_lang_section(word, lang)
     except Exception as e:
@@ -114,3 +116,14 @@ register(
     },
     func=wiktionary_lookup,
 )
+
+_DICTS: dict[tuple[str, str], dict[str, list[str]]] = {}
+_DICT_DIR = Path("data/dicts")
+
+
+def translate_word_panlex(
+    word: str, source_lang: str = "eng", target_lang: str = "tgl"
+) -> str:
+    """Translate a word using a pre-built PanLex bilingual dictionary."""
+    path = _DICT_DIR / f"{source_lang}-{target_lang}.json"
+    lock = path.with_suffix(".building")
