@@ -51,7 +51,7 @@ Functions exposed to the agent:
     Use for finding sources and quick factual lookups where a snippet is enough. 
 - **`web.news_search(query, max_results=5)`** — recent news articles. 
     Returns date, source, title, URL, and snippet. 
-    Prefer over `web_search` for time-sensitive information.
+    Prefer over `web.search` for time-sensitive information.
 - **`web.read_url(url, max_chars=8192)`** — fetch the full readable body of a page (markdown). 
     Use only when you need the actual article text, e.g., to ground generations in real in-language prose. 
     Do **not** call it if a `web.search` snippet already answers the question.
