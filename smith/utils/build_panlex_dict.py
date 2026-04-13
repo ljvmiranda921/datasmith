@@ -33,7 +33,7 @@ def build(source: str, target: str, output: Path):
         ds_tgt = load_dataset("cointegrated/panlex-meanings", name=target, split="train")  # fmt: skip
 
         df_src = ds_src.to_polars().select(["meaning", "txt"]).rename({"txt": "txt_src"})  # fmt: skip
-        df_tgt = ds_tgt.to_polars().select(["meaning", "txt"]).rename({"text": "txt_tgt"}) # fmt: skip
+        df_tgt = ds_tgt.to_polars().select(["meaning", "txt"]).rename({"txt": "txt_tgt"}) # fmt: skip
 
         result = (
             df_src.join(df_tgt, on="meaning")
