@@ -22,7 +22,7 @@ def get_args():
 def main():
     args = get_args()
     for target in args.target:
-        pass
+        build(args.source, target, args.output_dir / f"{args.source}-{target}.json")
 
 
 def build(source: str, target: str, output: Path):
