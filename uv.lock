@@ -572,6 +572,9 @@ dev = [
 web = [
     { name = "ddgs", extra = ["api"] },
 ]
+wikipedia = [
+    { name = "httpx" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -589,6 +592,7 @@ dev = [
     { name = "ruff", specifier = ">=0.15.9" },
 ]
 web = [{ name = "ddgs", extras = ["api"], specifier = ">=9.13.0" }]
+wikipedia = [{ name = "httpx", specifier = ">=0.28.1" }]
 
 [[package]]
 name = "h11"
