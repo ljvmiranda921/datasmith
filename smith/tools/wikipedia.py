@@ -160,7 +160,7 @@ register(
                     },
                     "max_chars": {
                         "type": "integer",
-                        "description": ("Maximum characters to return (default 4000)."),
+                        "description": ("Maximum characters to return (default 8192)."),
                         "default": 8192,
                     },
                 },
