@@ -33,6 +33,9 @@ dev = [
     "pytest>=9.0.2",
     "ruff>=0.15.9",
 ]
+linguistic = [
+    "httpx>=0.28.1",
+]
 web = [
     "ddgs[api]>=9.13.0",
 ]

@@ -569,6 +569,9 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
+linguistic = [
+    { name = "httpx" },
+]
 web = [
     { name = "ddgs", extra = ["api"] },
 ]
@@ -591,6 +594,7 @@ dev = [
     { name = "pytest", specifier = ">=9.0.2" },
     { name = "ruff", specifier = ">=0.15.9" },
 ]
+linguistic = [{ name = "httpx", specifier = ">=0.28.1" }]
 web = [{ name = "ddgs", extras = ["api"], specifier = ">=9.13.0" }]
 wikipedia = [{ name = "httpx", specifier = ">=0.28.1" }]
 
