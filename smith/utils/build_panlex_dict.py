@@ -1,6 +1,6 @@
 import argparse
 import json
-from collections import defaultdict
+import time
 from pathlib import Path
 
 import polars as pl
@@ -27,6 +27,7 @@ def main():
 
 def build(source: str, target: str, output: Path):
     lock = output.with_suffix(".building")
+    t0 = time.perf_counter()
     try:
         ds_src = load_dataset("cointegrated/panlex-meanings", name=source, split="train")  # fmt: skip
         ds_tgt = load_dataset("cointegrated/panlex-meanings", name=target, split="train")  # fmt: skip
@@ -47,7 +48,11 @@ def build(source: str, target: str, output: Path):
         output.parent.mkdir(parents=True, exist_ok=True)
         with open(output, "w") as f:
             json.dump(dictionary, f, ensure_ascii=False, indent=0)
-        print(f"Built {source} to {target}: {len(dictionary)} entries to {output}")
+
+        elapsed = time.perf_counter() - t0
+        print(
+            f"Built {source} to {target}: {len(dictionary)} entries to {output} ({elapsed:.1f})"
+        )
 
     finally:
         lock.unlink(missing_ok=True)
