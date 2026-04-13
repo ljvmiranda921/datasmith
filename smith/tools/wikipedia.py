@@ -161,7 +161,7 @@ register(
                 "properties": {
                     "title": {
                         "type": "string",
-                        "description": ("Exact article title (from search_wikipedia)."),
+                        "description": ("Exact article title (from wikipedia.search)."),
                     },
                     "lang": {
                         "type": "string",
