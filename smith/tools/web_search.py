@@ -24,7 +24,7 @@ def web_search(query: str, max_results: int = 5) -> str:
     try:
         results = list(_client().text(query, max_results=max_results))
     except Exception as e:
-        return f"Error: web_search failed: {e}"
+        return f"Error: web.search failed: {e}"
 
     if not results:
         return f"No results for '{query}'."
@@ -89,7 +89,7 @@ def news_search(
             )
         )
     except Exception as e:
-        return f"Error: news_search failed: {e}"
+        return f"Error: web.news_search failed: {e}"
 
     if not results:
         return f"No news results for '{query}'."

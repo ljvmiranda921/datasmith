@@ -36,7 +36,7 @@ def search_wikipedia(query: str, lang: str = "en", max_results: int = 5):
         resp.raise_for_status()
         results = resp.json().get("query", {}).get("search", [])
     except Exception as e:
-        return f"Error: search_wikipedia failed: {e}"
+        return f"Error: wikipedia.search failed: {e}"
 
     if not results:
         return f"No Wikipedia articles found for '{query}' on {lang}.wikipedia.org."
@@ -57,7 +57,7 @@ register(
             "description": (
                 "Search Wikipedia for articles matching a query. Returns "
                 "titles and short snippets. Use this to find the right "
-                "article before calling fetch_wiki_page. By default "
+                "article before calling wikipedia.fetch_page. By default "
                 "searches English Wikipedia (best coverage); set lang to "
                 "search a specific language edition for local phrasing or "
                 "culturally-specific content."
@@ -114,7 +114,7 @@ def fetch_wiki_page(
         resp.raise_for_status()
         pages = resp.json().get("query", {}).get("pages", {})
     except Exception as e:
-        return f"Error: fetch_wiki_page failed: {e}"
+        return f"Error: wikipedia.fetch_page failed: {e}"
 
     page = next(iter(pages.values()))
     if page.get("pageid") is None or "missing" in page:
