@@ -111,7 +111,7 @@ register(
         "function": {
             "name": "web.news_search",
             "description": (
-                "Search recent news articles. Prefer this over web.search"
+                "Search recent news articles. Prefer this over web.search "
                 "when the user needs recent or time-sensitive information. "
                 "Returns date, source, title, URL, and snippet."
             ),
