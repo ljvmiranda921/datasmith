@@ -43,7 +43,7 @@ register(
     schema={
         "type": "function",
         "function": {
-            "name": "web_search",
+            "name": "web.search",
             "description": (
                 "Search the web for pages matching a query. Returns a list "
                 "of titles, URLs, and short snippets (NOT full article "
@@ -109,7 +109,7 @@ register(
     schema={
         "type": "function",
         "function": {
-            "name": "news_search",
+            "name": "web.news_search",
             "description": (
                 "Search recent news articles. Prefer this over web_search "
                 "when the user needs recent or time-sensitive information. "
@@ -163,7 +163,7 @@ register(
     schema={
         "type": "function",
         "function": {
-            "name": "read_url",
+            "name": "web.read_url",
             "description": (
                 "Fetch the full readable text of a web page. Use this ONLY "
                 "when you need the actual body of an article — e.g., to see "

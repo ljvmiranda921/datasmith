@@ -53,7 +53,7 @@ register(
     schema={
         "type": "function",
         "function": {
-            "name": "search_wikipedia",
+            "name": "wikipedia.search",
             "description": (
                 "Search Wikipedia for articles matching a query. Returns "
                 "titles and short snippets. Use this to find the right "
@@ -136,7 +136,7 @@ register(
     schema={
         "type": "function",
         "function": {
-            "name": "fetch_wiki_page",
+            "name": "wikipedia.fetch_page",
             "description": (
                 "Fetch the full plain-text content of a Wikipedia article. "
                 "Use this after search_wikipedia to get the actual article "
