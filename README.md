@@ -28,6 +28,8 @@ bash tests/test_e2e.sh
 
 ## Overview of Available Tools
 
+You can check which tools are working via the command: `python -m smith.status_check`
+
 ### 🌐 Web Search
 
 This tool allows the agent to search the web.
