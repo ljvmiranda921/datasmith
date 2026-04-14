@@ -18,6 +18,9 @@ def translate_text(text: str, source_lang: str = "en", target_lang: str = "tl") 
             "Set SMITH_TRANSLATION_MODEL and SMITH_TRANSLATION_API_BASE."
         )
 
+    if not text.strip():
+        return ""
+
     try:
         kwargs = {
             "model": model,
@@ -85,4 +88,75 @@ register(
         },
     },
     func=translate_text,
+)
+
+
+def consult_multilingual_lm(query: str, lang: str = "English") -> str:
+    """Ask a strong expert multilingual LM for help with the target language"""
+    model = os.environ.get("SMITH_MULTILINGUAL_MODEL")
+    api_base = os.environ.get("SMITH_MULTILINGUAL_API_BASE")
+    if not model:
+        return (
+            "Error: expert_lm.consult_multilingual_lm is not configured. "
+            "Set SMITH_MULTILINGUAL_MODEL and SMITH_MULTILINGUAL_API_BASE."
+        )
+
+    if not query.strip():
+        return ""
+
+    try:
+        kwargs = {
+            "model": model,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": (
+                        f"You are a language expert fluent in {lang}. "
+                        f"Respond in {lang} unless asked otherwise. "
+                        f"Be concise and direct."
+                    ),
+                },
+                {"role": "user", "content": query},
+            ],
+            "temperature": 0.3,
+        }
+        if api_base:
+            kwargs["api_base"] = api_base
+        response = litellm.completion(**kwargs)
+        answer = response.choices[0].message.content.strip()
+    except Exception as e:
+        return f"Error: expert_lm.consult_multilingual_lm failed: {e}"
+
+    return f"Expert response ({lang}):\n\n{answer}"
+
+
+register(
+    schema={
+        "type": "function",
+        "function": {
+            "name": "expert_lm.consult_multilingual_lm",
+            "description": (
+                "Ask a strong multilingual language model for help. Use "
+                "this to verify phrasing, check grammar, suggest idioms, "
+                "or get a second opinion on generated text in the target "
+                "language. The model responds in the specified language."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "description": "Your question or instruction (can be in English or the target language).",
+                    },
+                    "lang": {
+                        "type": "string",
+                        "description": "Target language for the response (e.g., 'Tagalog', 'Swahili', 'German') Default: 'English'.",
+                        "default": "English",
+                    },
+                },
+                "required": ["query"],
+            },
+        },
+    },
+    func=consult_multilingual_lm,
 )
