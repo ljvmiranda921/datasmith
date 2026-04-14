@@ -9,7 +9,7 @@ import httpx
 from smith.tools import register
 
 _TIMEOUT = 10
-_USER_AGENT = "linguistic-grounding/0.1 (research)"
+_USER_AGENT = "smith-grounding/0.1 (https://github.com/ljvmiranda921; research)"
 _WIKTIONARY_API = "https://en.wiktionary.org/w/api.php"
 
 
@@ -136,6 +136,8 @@ def translate_word_panlex(
         hits = d.get(word.lower(), [])
         if not hits:
             return f"No translation found for '{word}' ({source_lang} to {target_lang})."  # fmt: skip
+        lines = "\n".join(f"- {t}" for t in hits)
+        return f"Translations of '{word}' ({source_lang} to {target_lang}):\n{lines}"
 
     elif lock.exists():
         return (

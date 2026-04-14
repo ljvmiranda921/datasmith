@@ -12,6 +12,7 @@ def register(schema: dict, func):
 from smith.tools import noop  # noqa: F401, E402
 from smith.tools import web_search  # noqa: F401, E402
 from smith.tools import wikipedia  # noqa: F401, E402
+from smith.tools import linguistic  # noqa: F401, E402
 
 
 def execute_tool(name: str, arguments: dict) -> str:
