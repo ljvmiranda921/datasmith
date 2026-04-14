@@ -74,3 +74,34 @@ Functions exposed to the agent:
 - **`wikipedia.fetch_page(title, lang="en", max_chars=8192)`** - fetch the full plain-text content of a Wikipedia article. Often used after `wikipedia.search` to get the actual article body for grounding.
 
 ### 🈷️ Linguistic Tools
+
+Tools for word-level linguistic resources: definitions, morphology, and cross-lingual translation.
+Install the `linguistic` dependency group using the following command:
+
+```sh
+uv sync --group linguistic
+```
+
+Functions exposed to the agent:
+
+- **`linguistic.dictionary_lookup(word, lang="English")`** — look up a word on Wiktionary for definitions, part of speech, example sentences, and morphology.
+    Searches English Wiktionary (`en.wiktionary.org`), which has entries for all languages.
+    Set `lang` to the full language name as it appears on Wiktionary (e.g., `"Tagalog"`, `"Swahili"`, `"German"`).
+
+- **`linguistic.translate_word(word, source_lang="eng", target_lang)`** — translate a word using a pre-built bilingual dictionary from [PanLex](https://huggingface.co/datasets/cointegrated/panlex-meanings).
+    Uses ISO 639-3 language codes (e.g., `"eng"`, `"tgl"`, `"swh"`).
+    If the dictionary for a language pair hasn't been built yet, it will be built automatically in the background on first call.
+
+#### Pre-building PanLex dictionaries
+
+Dictionaries are built automatically on first use, but you can pre-build them for known target languages:
+
+```sh
+# Single language pair
+python -m smith.tools.build_dict --source eng --target tgl
+
+# Multiple targets at once
+python -m smith.tools.build_dict --source eng --target tgl swh ceb deu ind zsm ilo hil war bcl
+```
+
+Built dictionaries are saved to `data/dicts/` and reused across runs.
