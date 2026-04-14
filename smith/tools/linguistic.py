@@ -136,6 +136,8 @@ def translate_word_panlex(
         hits = d.get(word.lower(), [])
         if not hits:
             return f"No translation found for '{word}' ({source_lang} to {target_lang})."  # fmt: skip
+        lines = "\n".join(f"- {t}" for t in hits)
+        return f"Translations of '{word}' ({source_lang} to {target_lang}):\n{lines}"
 
     elif lock.exists():
         return (
