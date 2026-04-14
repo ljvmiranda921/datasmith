@@ -6,7 +6,7 @@ import httpx
 from smith.tools import register
 
 _TIMEOUT = 10
-_USER_AGENT = "wiki-grounding/0.1 (research)"
+_USER_AGENT = "smith-grounding/0.1 (https://github.com/ljvmiranda921; research)"
 _LANG_RE = re.compile(r"^[a-z]{2,3}(-[a-z0-9]+)?$")
 _DEFAULT_LANG = "en"
 
