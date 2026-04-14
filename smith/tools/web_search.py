@@ -7,18 +7,6 @@ from ddgs import DDGS
 from smith.tools import register
 
 
-def _client():
-    """Fresh DDGS instance per call, honoring the DDGS_PROXY env var."""
-    return DDGS(proxy=os.environ.get("DDGS_PROXY"))
-
-
-def _clean(text: str, width: int = 300) -> str:
-    """Strip HTML entities, collapse whitespace, and truncate."""
-    text = unescape(text)
-    text = " ".join(text.split())
-    return shorten(text, width=width, placeholder="...")
-
-
 def web_search(query: str, max_results: int = 5) -> str:
     """General web search. Returns titles, URLs, and short snippets"""
     try:
@@ -37,6 +25,18 @@ def web_search(query: str, max_results: int = 5) -> str:
         blocks.append(f"{title} | {url}\n{snippet}")
 
     return "\n\n".join(blocks)
+
+
+def _client():
+    """Fresh DDGS instance per call, honoring the DDGS_PROXY env var."""
+    return DDGS(proxy=os.environ.get("DDGS_PROXY"))
+
+
+def _clean(text: str, width: int = 300) -> str:
+    """Strip HTML entities, collapse whitespace, and truncate."""
+    text = unescape(text)
+    text = " ".join(text.split())
+    return shorten(text, width=width, placeholder="...")
 
 
 register(
@@ -120,7 +120,7 @@ register(
                 "properties": {
                     "query": {
                         "type": "string",
-                        "description": ("News query, phrased in the target language."),
+                        "description": "News query, phrased in the target language.",
                     },
                     "max_results": {
                         "type": "integer",
@@ -180,10 +180,7 @@ register(
                     },
                     "max_chars": {
                         "type": "integer",
-                        "description": (
-                            "Maximum characters of body text to return "
-                            "(default 8192)."
-                        ),
+                        "description": "Maximum characters of body text to return (default 8192).",
                         "default": 8192,
                     },
                 },

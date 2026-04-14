@@ -216,7 +216,6 @@ __marimo__/
 .streamlit/secrets.toml
 .vscode/*
 outputs/*
-data/*
 .DS_Store
 unsloth_compiled_cache/
 models/*
@@ -242,3 +241,4 @@ lighteval-results
 ctranslate2
 drafts/*
 .claude
+outputs/*
