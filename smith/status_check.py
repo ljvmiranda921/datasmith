@@ -31,10 +31,11 @@ def main():
 
     df = pl.DataFrame(rows)
     print()
-    print(df.to_pandas().to_markdown(index=False, tablefmt="simple"))
+    with pl.Config(fmt_str_lengths=200, tbl_width_chars=200):
+        print(df)
     print()
 
-    passed = df.filter(pl.col("status") == "✓").height
+    passed = df.filter(pl.col("status") == "OK").height
     total = df.height
     print(f"{passed}/{total} tools operational")
     print()
@@ -49,11 +50,11 @@ def check_tool(name, func):
         elapsed = time.perf_counter() - t0
     except Exception as e:
         elapsed = time.perf_counter() - t0
-        return False, elapsed, str(e)[:80]
+        return False, elapsed, str(e)
 
     first_line = result.split("\n")[0]
     if first_line.startswith("Error:") or first_line.startswith("Error calling"):
-        return False, elapsed, first_line[:80]
+        return False, elapsed, first_line
 
     return True, elapsed, ""
 
