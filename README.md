@@ -107,3 +107,47 @@ python -m smith.tools.build_dict --source eng --target tgl swh ceb deu ind zsm i
 ```
 
 Built dictionaries are saved to `data/dicts/` and reused across runs.
+
+### 🤖 Expert LM
+
+Tools that call dedicated expert language models for translation and multilingual consultation.
+These require a running vLLM instance. Install the `expert-lm` dependency group:
+
+```sh
+uv sync --group expert-lm
+```
+
+#### Launching the models
+
+Use the provided launcher scripts to start the models via vLLM Docker:
+
+```sh
+# Translation model (default: TranslateGemma 27B on port 8081)
+bash smith/utils/launch_translate_lm.sh
+
+# Multilingual LM (default: Gemma 3 27B IT on port 8082)
+bash smith/utils/launch_multilingual_lm.sh
+
+# Custom model / port
+bash smith/utils/launch_translate_lm.sh <hf-model-id> <port>
+bash smith/utils/launch_multilingual_lm.sh <hf-model-id> <port>
+```
+
+Then set the env vars so the tools can connect:
+
+```sh
+export SMITH_TRANSLATION_MODEL=openai/translategemma
+export SMITH_TRANSLATION_API_BASE=http://localhost:8081/v1
+
+export SMITH_MULTILINGUAL_MODEL=openai/multilingual-lm
+export SMITH_MULTILINGUAL_API_BASE=http://localhost:8082/v1
+```
+
+#### Functions exposed to the agent
+
+- **`expert_lm.translate_text(text, source_lang="en", target_lang)`** — translate a passage of text using a dedicated translation model.
+    Uses the TranslateGemma prompt format (`<<<source>>>en<<<target>>>tl<<<text>>>...`).
+    `source_lang` and `target_lang` must be ISO 639-1 Alpha-2 language codes (e.g., `"en"`, `"tl"`, `"sw"`).
+
+- **`expert_lm.consult_multilingual_lm(query, lang="English")`** — ask a strong multilingual LM for help.
+    Use for verifying phrasing, checking grammar, suggesting idioms, or getting a second opinion on generated text.

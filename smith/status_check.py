@@ -11,6 +11,8 @@ _TEST_ARGS = {
     "wikipedia.fetch_page": {"title": "Earth", "max_chars": 256},
     "linguistic.wiktionary_lookup": {"word": "hello"},
     "linguistic.translate_word": {"word": "hello", "target_lang": "tgl"},
+    "expert_lm.translate_text": {"text": "Hello", "target_lang": "tl"},
+    "expert_lm.consult_multilingual_lm": {"query": "How do you say hello?", "lang": "Tagalog"},  # fmt: skip
 }
 
 
