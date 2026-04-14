@@ -30,14 +30,22 @@ def main():
         )
 
     df = pl.DataFrame(rows)
+
+    df_display = df.with_columns(pl.col("error").str.slice(0, 60).alias("error"))
     print()
-    with pl.Config(fmt_str_lengths=200, tbl_width_chars=200):
-        print(df)
+    print(df_display.to_pandas().to_markdown(index=False, tablefmt="simple"))
     print()
 
     passed = df.filter(pl.col("status") == "OK").height
     total = df.height
     print(f"{passed}/{total} tools operational")
+
+    errors = df.filter(pl.col("status") == "ERR")
+    if errors.height > 0:
+        print()
+        print("Error details:")
+        for row in errors.iter_rows(named=True):
+            print(f"  [{row['tool']}] {row['error']}")
     print()
 
 
