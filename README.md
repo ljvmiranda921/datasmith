@@ -48,15 +48,11 @@ export DDGS_PROXY=socks5h://127.0.0.1:9150
 
 Functions exposed to the agent:
 
-- **`web.search(query, max_results=5)`** — general web search. 
-    Returns titles, URLs, and short snippets (not full article text). 
-    Use for finding sources and quick factual lookups where a snippet is enough. 
-- **`web.news_search(query, max_results=5)`** — recent news articles. 
-    Returns date, source, title, URL, and snippet. 
-    Prefer over `web.search` for time-sensitive information.
-- **`web.read_url(url, max_chars=8192)`** — fetch the full readable body of a page (markdown). 
-    Use only when you need the actual article text, e.g., to ground generations in real in-language prose. 
-    Do **not** call it if a `web.search` snippet already answers the question.
+| Function | Description |
+|----------|-------------|
+| `web.search(query, max_results=5)` | General web search. Returns titles, URLs, and short snippets. Use for finding sources and quick factual lookups where a snippet is enough. |
+| `web.news_search(query, max_results=5)` | Recent news articles. Returns date, source, title, URL, and snippet. Prefer over `web.search` for time-sensitive information. |
+| `web.read_url(url, max_chars=8192)` | Fetch the full readable body of a page (markdown). Use only when you need the actual article text. Do **not** call it if a `web.search` snippet already answers the question. |
 
 ### 📚 Wikipedia
 
@@ -71,9 +67,10 @@ uv sync --group wikipedia
 
 Functions exposed to the agent:
 
-- **`wikipedia.search(query, lang="en", max_results=5)`** - search Wikipedia for articles matching a query. Returns titles and short snippets. 
-
-- **`wikipedia.fetch_page(title, lang="en", max_chars=8192)`** - fetch the full plain-text content of a Wikipedia article. Often used after `wikipedia.search` to get the actual article body for grounding.
+| Function | Description |
+|----------|-------------|
+| `wikipedia.search(query, lang="en", max_results=5)` | Search Wikipedia for articles matching a query. Returns titles and short snippets. |
+| `wikipedia.fetch_page(title, lang="en", max_chars=8192)` | Fetch the full plain-text content of a Wikipedia article. Often used after `wikipedia.search` to get the actual article body for grounding. |
 
 ### 🈷️ Linguistic Tools
 
@@ -86,13 +83,10 @@ uv sync --group linguistic
 
 Functions exposed to the agent:
 
-- **`linguistic.dictionary_lookup(word, lang="English")`** — look up a word on Wiktionary for definitions, part of speech, example sentences, and morphology.
-    Searches English Wiktionary (`en.wiktionary.org`), which has entries for all languages.
-    Set `lang` to the full language name as it appears on Wiktionary (e.g., `"Tagalog"`, `"Swahili"`, `"German"`).
-
-- **`linguistic.translate_word(word, source_lang="eng", target_lang)`** — translate a word using a pre-built bilingual dictionary from [PanLex](https://huggingface.co/datasets/cointegrated/panlex-meanings).
-    Uses ISO 639-3 language codes (e.g., `"eng"`, `"tgl"`, `"swh"`).
-    If the dictionary for a language pair hasn't been built yet, it will be built automatically in the background on first call.
+| Function | Description |
+|----------|-------------|
+| `linguistic.dictionary_lookup(word, lang="English")` | Look up a word on Wiktionary for definitions, part of speech, example sentences, and morphology. Searches English Wiktionary (`en.wiktionary.org`), which has entries for all languages. Set `lang` to the full language name as it appears on Wiktionary (e.g., `"Tagalog"`, `"Swahili"`, `"German"`). |
+| `linguistic.translate_word(word, source_lang="eng", target_lang)` | Translate a word using a pre-built bilingual dictionary from [PanLex](https://huggingface.co/datasets/cointegrated/panlex-meanings). Uses ISO 639-3 language codes (e.g., `"eng"`, `"tgl"`, `"swh"`). If the dictionary hasn't been built yet, it will be built automatically in the background on first call. |
 
 #### Pre-building PanLex dictionaries
 
@@ -143,11 +137,9 @@ export SMITH_MULTILINGUAL_MODEL=openai/multilingual-lm
 export SMITH_MULTILINGUAL_API_BASE=http://localhost:8082/v1
 ```
 
-#### Functions exposed to the agent
+Functions exposed to the agent
 
-- **`expert_lm.translate_text(text, source_lang="en", target_lang)`** — translate a passage of text using a dedicated translation model.
-    Uses the TranslateGemma prompt format (`<<<source>>>en<<<target>>>tl<<<text>>>...`).
-    `source_lang` and `target_lang` must be ISO 639-1 Alpha-2 language codes (e.g., `"en"`, `"tl"`, `"sw"`).
-
-- **`expert_lm.consult_multilingual_lm(query, lang="English")`** — ask a strong multilingual LM for help.
-    Use for verifying phrasing, checking grammar, suggesting idioms, or getting a second opinion on generated text.
+| Function | Description |
+|----------|-------------|
+| `expert_lm.translate_text(text, source_lang="en", target_lang)` | Translate a passage of text using a dedicated translation model. Uses the TranslateGemma prompt format (`<<<source>>>en<<<target>>>tl<<<text>>>...`). `source_lang` and `target_lang` must be ISO 639-1 Alpha-2 language codes (e.g., `"en"`, `"tl"`, `"sw"`). |
+| `expert_lm.consult_multilingual_lm(query, lang="English")` | Ask a strong multilingual LM for help. Use for verifying phrasing, checking grammar, suggesting idioms, or getting a second opinion on generated text. |
