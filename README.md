@@ -105,10 +105,10 @@ Built dictionaries are saved to `data/dicts/` and reused across runs.
 ### 🤖 Expert LM
 
 Tools that call dedicated expert language models for translation and multilingual consultation.
-These require a running vLLM instance. Install the `expert-lm` dependency group:
+These require a running vLLM instance. Install the `expert` dependency group:
 
 ```sh
-uv sync --group expert-lm
+uv sync --group expert
 ```
 
 #### Launching the models
@@ -141,5 +141,6 @@ Functions exposed to the agent
 
 | Function | Description |
 |----------|-------------|
-| `expert_lm.translate_text(text, source_lang="en", target_lang)` | Translate a passage of text using a dedicated translation model. Uses the TranslateGemma prompt format (`<<<source>>>en<<<target>>>tl<<<text>>>...`). `source_lang` and `target_lang` must be ISO 639-1 Alpha-2 language codes (e.g., `"en"`, `"tl"`, `"sw"`). |
-| `expert_lm.consult_multilingual_lm(query, lang="English")` | Ask a strong multilingual LM for help. Use for verifying phrasing, checking grammar, suggesting idioms, or getting a second opinion on generated text. |
+| `expert.translate_text(text, source_lang="en", target_lang)` | Translate a passage of text using a dedicated translation model. Uses the TranslateGemma prompt format (`<<<source>>>en<<<target>>>tl<<<text>>>...`). `source_lang` and `target_lang` must be ISO 639-1 Alpha-2 language codes (e.g., `"en"`, `"tl"`, `"sw"`). |
+| `expert.consult_multilingual_lm(query, lang="English")` | Ask a strong multilingual LM for help. Use for verifying phrasing, checking grammar, suggesting idioms, or getting a second opinion on generated text. |
+| `expert.language_id(text, top_k=1)` | Identify the language of a text passage using [GlotLID](https://github.com/cisnlp/GlotLID). Returns an ISO 639-3 code with script (e.g., `tgl_Latn`, `ceb_Latn`) and confidence score. Use to verify generated text is in the target language. |
