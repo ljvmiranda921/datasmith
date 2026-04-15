@@ -105,7 +105,7 @@ Built dictionaries are saved to `data/dicts/` and reused across runs.
 ### 🤖 Expert LM
 
 Tools that call dedicated expert language models for translation and multilingual consultation.
-These require a running vLLM instance. Install the `expert-lm` dependency group:
+These require a running vLLM instance. Install the `expert` dependency group:
 
 ```sh
 uv sync --group expert
