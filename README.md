@@ -87,6 +87,8 @@ Functions exposed to the agent:
 |----------|-------------|
 | `linguistic.dictionary_lookup(word, lang="English")` | Look up a word on Wiktionary for definitions, part of speech, example sentences, and morphology. Searches English Wiktionary (`en.wiktionary.org`), which has entries for all languages. Set `lang` to the full language name as it appears on Wiktionary (e.g., `"Tagalog"`, `"Swahili"`, `"German"`). |
 | `linguistic.translate_word(word, source_lang="eng", target_lang)` | Translate a word using a pre-built bilingual dictionary from [PanLex](https://huggingface.co/datasets/cointegrated/panlex-meanings). Uses ISO 639-3 language codes (e.g., `"eng"`, `"tgl"`, `"swh"`). If the dictionary hasn't been built yet, it will be built automatically in the background on first call. |
+| `linguistic.search_grammar(query, lang="tgl", max_results=3)` | Search a pre-indexed grammar reference book for information about the target language. Returns matching passages with page numbers. Use for morphology, syntax, verb conjugation, sentence patterns, etc. Uses BM25 (via [`bm25s`](https://github.com/xhluca/bm25s)) over chunks extracted from a PDF. |
+| `linguistic.read_grammar_page(lang="tgl", page)` | Read a specific page from a grammar index. Use after `search_grammar` to read surrounding context for a relevant passage. |
 
 #### Pre-building PanLex dictionaries
 
@@ -101,6 +103,19 @@ python -m smith.tools.build_dict --source eng --target tgl swh ceb deu ind zsm i
 ```
 
 Built dictionaries are saved to `data/dicts/` and reused across runs.
+
+#### Building the grammar index
+
+Grammar tools require a pre-built index per language. Build it from a PDF:
+
+```sh
+python -m smith.utils.build_grammar_index \
+    --pdf path/to/tagalog-grammar.pdf \
+    --lang tgl \
+    --source "Tagalog Structures (Ramos, 1971)"
+```
+
+One page = one chunk. Running the command again with another PDF for the same `--lang` appends to the existing index. Built indexes are saved to `data/grammars/{lang}.json`.
 
 ### 🤖 Expert LM
 

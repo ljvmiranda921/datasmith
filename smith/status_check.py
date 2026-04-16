@@ -3,7 +3,7 @@ import time
 import polars as pl
 
 _TEST_ARGS = {
-    "noop": {"query": "test"},
+    # "noop": {"query": "test"},
     "web.search": {"query": "test", "max_results": 1},
     "web.news_search": {"query": "test", "max_results": 1},
     "web.read_url": {"url": "https://example.com", "max_chars": 256},
@@ -14,6 +14,8 @@ _TEST_ARGS = {
     "expert.translate_text": {"text": "Hello", "target_lang": "tl"},
     "expert.consult_multilingual_lm": {"query": "How do you say hello?", "lang": "Tagalog"},  # fmt: skip
     "expert.language_id": {"text": "Kumusta ka na? Magandang umaga."},
+    "linguistic.search_grammar": {"query": "verb conjugation", "lang": "tgl"},
+    "linguistic.read_grammar_page": {"lang": "tgl", "page": 1},
 }
 
 
@@ -28,13 +30,15 @@ def main():
                 "tool": name,
                 "status": "OK" if ok else "ERR",
                 "time": f"{elapsed:.1f}s",
-                "error": msg,
+                "return statement": msg,
             }
         )
 
     df = pl.DataFrame(rows)
 
-    df_display = df.with_columns(pl.col("error").str.slice(0, 60).alias("error"))
+    df_display = df.with_columns(
+        pl.col("return statement").str.slice(0, 60).alias("return statement")
+    )
     print()
     print(df_display.to_pandas().to_markdown(index=False, tablefmt="simple"))
     print()
@@ -48,12 +52,12 @@ def main():
         print()
         print("Error details:")
         for row in errors.iter_rows(named=True):
-            print(f"  [{row['tool']}] {row['error']}")
+            print(f"  [{row['tool']}] {row['return statement']}")
     print()
 
 
 def check_tool(name, func):
-    """Call a tool with test args and return (ok, elapsed, message)."""
+    """Call a tool with test args and return (ok, elapsed, return_value)."""
     args = _TEST_ARGS.get(name, {})
     t0 = time.perf_counter()
     try:
@@ -65,9 +69,9 @@ def check_tool(name, func):
 
     first_line = result.split("\n")[0]
     if first_line.startswith("Error:") or first_line.startswith("Error calling"):
-        return False, elapsed, first_line
+        return False, elapsed, result
 
-    return True, elapsed, ""
+    return True, elapsed, result
 
 
 if __name__ == "__main__":
