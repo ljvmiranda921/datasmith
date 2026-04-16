@@ -21,3 +21,23 @@ def search_grammar(query: str, lang: str = "tgl", max_results: int = 3) -> str:
         return ""
 
     bm25 = _get_bm25(lang, index)
+    tokenized_query = query.lower().split()
+    scores = bm25.get_scores(tokenized_query)
+
+    ranked = sorted(enumerate(scores), key=lambda x: x[1], reverse=True)
+    top = ranked[:max_results]
+
+    results = []
+    for idx, score in top:
+        if score <= 0:
+            continue
+        chunk = index[idx]
+        header = f"[p.{chunk['page']}]"
+        if chunk.get("source"):
+            header += f" {chunk['source']}"
+        results.append(f"{header}\n{chunk['text'][:2000]}")
+
+    if not results:
+        return f"No grammar results found for '{query}' in {lang}."
+
+    return "\n\n---\n\n".join(results)
