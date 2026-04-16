@@ -39,6 +39,7 @@ expert = [
     "huggingface-hub>=1.9.0",
 ]
 linguistic = [
+    "bm25s>=0.3.3",
     "httpx>=0.28.1",
     "polars>=1.39.3",
     "pymupdf>=1.27.2.2",

@@ -199,6 +199,18 @@ wheels = [
 ]
 
 [[package]]
+name = "bm25s"
+version = "0.3.3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/3b/95/cac19492f8bcf1ea0f4c98ff20fcb939d46166a1ea25fbf63d9e1c2f1101/bm25s-0.3.3.tar.gz", hash = "sha256:c2567435da193ea8bf8801c471ae972cfc8f4415002f2e024f4c55d0fbc0f12f", size = 74949, upload-time = "2026-03-27T02:53:37.043Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d2/53/24a9092eb41d68010159303ddf6e6796b47da1a6feb1bf3934eab27f6947/bm25s-0.3.3-py3-none-any.whl", hash = "sha256:03941f4e2a3610cbbaefa614c22d0e164a53c1e3201a4330cba45081260fd934", size = 70065, upload-time = "2026-03-27T02:53:35.397Z" },
+]
+
+[[package]]
 name = "certifi"
 version = "2026.2.25"
 source = { registry = "https://pypi.org/simple" }
@@ -596,6 +608,7 @@ expert = [
     { name = "huggingface-hub" },
 ]
 linguistic = [
+    { name = "bm25s" },
     { name = "httpx" },
     { name = "polars" },
     { name = "pymupdf" },
@@ -628,6 +641,7 @@ expert = [
     { name = "huggingface-hub", specifier = ">=1.9.0" },
 ]
 linguistic = [
+    { name = "bm25s", specifier = ">=0.3.3" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "polars", specifier = ">=1.39.3" },
     { name = "pymupdf", specifier = ">=1.27.2.2" },

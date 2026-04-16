@@ -14,6 +14,8 @@ _TEST_ARGS = {
     "expert.translate_text": {"text": "Hello", "target_lang": "tl"},
     "expert.consult_multilingual_lm": {"query": "How do you say hello?", "lang": "Tagalog"},  # fmt: skip
     "expert.language_id": {"text": "Kumusta ka na? Magandang umaga."},
+    "linguistic.search_grammar": {"query": "verb conjugation", "lang": "tgl"},
+    "linguistic.read_grammar_page": {"lang": "tgl", "page": 1},
 }
 
 
