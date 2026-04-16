@@ -41,6 +41,7 @@ expert = [
 linguistic = [
     "httpx>=0.28.1",
     "polars>=1.39.3",
+    "pymupdf>=1.27.2.2",
 ]
 web = [
     "ddgs[api]>=9.13.0",
