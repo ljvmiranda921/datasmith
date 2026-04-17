@@ -3,7 +3,7 @@ import time
 import polars as pl
 
 _TEST_ARGS = {
-    # "noop": {"query": "test"},
+    "noop": {"query": "test"},
     "web.search": {"query": "test", "max_results": 1},
     "web.news_search": {"query": "test", "max_results": 1},
     "web.read_url": {"url": "https://example.com", "max_chars": 256},

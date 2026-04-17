@@ -14,7 +14,7 @@ def search_grammar(query: str, lang: str = "tgl", max_results: int = 3) -> str:
     index = _load_index(lang)
     if index is None:
         return (
-            f"No grammar index found for '{lang}'. "
+            f"Error: No grammar index found for '{lang}'. "
             f"Build one with: python -m smith.utils.build_grammar_index --pdf <path> --lang {lang}"
         )
 
@@ -45,7 +45,7 @@ def read_grammar_page(lang: str = "tgl", page: int = 1) -> str:
     """Read a specific page from the grammar index."""
     index = _load_index(lang)
     if index is None:
-        return f"No grammar index found for '{lang}'."
+        return f"Error: No grammar index found for '{lang}'."
 
     matches = [c for c in index if c["page"] == page]
     if not matches:
