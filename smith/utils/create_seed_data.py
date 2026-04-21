@@ -29,15 +29,9 @@ def main():
     model = get_fasttext_model()
     print("Loading Dolci...")
     dolci = load_dolci(langid_model=model)
-    print(f"\t{len(dolci)} rows")
-
     print("Loading Nemotron...")
     nemotron = load_nemotron()
-    print(f"\t{len(nemotron)} rows")
-
     combined = pd.concat([dolci, nemotron], ignore_index=True)
-    print(f"Combined: {len(combined)} rows")
-
     ds = Dataset.from_pandas(combined)
     ds.push_to_hub(args.hub_repo, private=args.private)
     print(f"Pushed to {args.hub_repo}")
