@@ -242,3 +242,4 @@ ctranslate2
 drafts/*
 .claude
 outputs/*
+data/gsd-seed-english
