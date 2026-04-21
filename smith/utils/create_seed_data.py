@@ -32,7 +32,15 @@ def main():
     print("Loading Nemotron...")
     nemotron = load_nemotron()
     combined = pd.concat([dolci, nemotron], ignore_index=True)
+
+    print("Saving to disk...")
     ds = Dataset.from_pandas(combined)
+    ds.save_to_disk("data/gsd-seed-english")
+
+    # Free memory before upload
+    del combined, dolci, nemotron
+
+    print("Pushing to hub...")
     ds.push_to_hub(args.hub_repo, private=args.private)
     print(f"Pushed to {args.hub_repo}")
 
