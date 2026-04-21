@@ -1,10 +1,11 @@
 import argparse
 import json
+from pathlib import Path
 
 import fasttext
 import pandas as pd
-from datasets import Dataset, load_dataset
-from huggingface_hub import hf_hub_download
+from datasets import load_dataset
+from huggingface_hub import HfApi, hf_hub_download
 from tqdm import tqdm
 
 DOLCI_DOMAINS = ["Chat", "Math", "Other", "Science", "Multilingual"]
@@ -12,6 +13,8 @@ NEMOTRON_CATEGORY_MAP = {
     "chat": "Chat",
     "instruction_following": "Precise IF",
 }
+OUTPUT_DIR = Path("data/gsd-seed-english")
+COLUMNS = ["source", "source_id", "prompt", "source_dataset", "domain"]
 
 
 def get_args():
@@ -25,23 +28,33 @@ def get_args():
 
 def main():
     args = get_args()
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     model = get_fasttext_model()
+
     print("Loading Dolci...")
     dolci = load_dolci(langid_model=model)
+    dolci_path = OUTPUT_DIR / "dolci.parquet"
+    dolci.to_parquet(dolci_path)
+    print(f"\t{len(dolci)} rows -> {dolci_path}")
+    del dolci
+
     print("Loading Nemotron...")
     nemotron = load_nemotron()
-    combined = pd.concat([dolci, nemotron], ignore_index=True)
+    nemotron_path = OUTPUT_DIR / "nemotron.parquet"
+    nemotron.to_parquet(nemotron_path)
+    print(f"\t{len(nemotron)} rows -> {nemotron_path}")
+    del nemotron
 
-    print("Saving to disk...")
-    ds = Dataset.from_pandas(combined)
-    ds.save_to_disk("data/gsd-seed-english")
-
-    # Free memory before upload
-    del combined, dolci, nemotron
-
-    print("Pushing to hub...")
-    ds.push_to_hub(args.hub_repo, private=args.private)
+    print("Uploading to hub...")
+    api = HfApi()
+    api.create_repo(args.hub_repo, repo_type="dataset", private=args.private, exist_ok=True)
+    api.upload_folder(
+        folder_path=str(OUTPUT_DIR),
+        repo_id=args.hub_repo,
+        repo_type="dataset",
+        path_in_repo="data",
+    )
     print(f"Pushed to {args.hub_repo}")
 
 
@@ -71,7 +84,7 @@ def load_dolci(langid_model) -> pd.DataFrame:
     dolci["source"] = "allenai/Dolci-Instruct-SFT"
     dolci["source_id"] = dolci["id"]
     dolci["prompt"] = dolci["messages"].apply(lambda m: m[0]["content"])
-    return dolci[["source", "source_id", "prompt", "source_dataset", "domain"]]
+    return dolci[COLUMNS]
 
 
 def load_nemotron() -> pd.DataFrame:
@@ -87,7 +100,7 @@ def load_nemotron() -> pd.DataFrame:
     )
     nemotron["source_dataset"] = "Nemotron-v1"
     nemotron["domain"] = nemotron["capability_target"].map(NEMOTRON_CATEGORY_MAP)
-    return nemotron[["source", "source_id", "prompt", "source_dataset", "domain"]]
+    return nemotron[COLUMNS]
 
 
 if __name__ == "__main__":
