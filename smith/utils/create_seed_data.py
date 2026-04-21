@@ -36,14 +36,14 @@ def main():
     dolci = load_dolci(langid_model=model)
     dolci_path = OUTPUT_DIR / "dolci.parquet"
     dolci.to_parquet(dolci_path)
-    print(f"\t{len(dolci)} rows -> {dolci_path}")
+    print(f"\t{len(dolci)} rows")
     del dolci
 
     print("Loading Nemotron...")
     nemotron = load_nemotron()
     nemotron_path = OUTPUT_DIR / "nemotron.parquet"
     nemotron.to_parquet(nemotron_path)
-    print(f"\t{len(nemotron)} rows -> {nemotron_path}")
+    print(f"\t{len(nemotron)} rows")
     del nemotron
 
     print("Uploading to hub...")
@@ -78,7 +78,7 @@ def load_dolci(langid_model) -> pd.DataFrame:
 
     df["prompt"] = df["messages"].apply(lambda m: m[0]["content"])
     df["language"] = df["prompt"].apply(lambda t: detect_language(langid_model, t))
-    df = df[df["language"] == "en"].reset_index(drop=True)
+    df = df[df["language"].str.startswith("eng")].reset_index(drop=True)
 
     dolci = df[["id", "messages", "source_dataset", "domain"]].copy()
     dolci["source"] = "allenai/Dolci-Instruct-SFT"
