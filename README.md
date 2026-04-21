@@ -8,7 +8,7 @@ This means that if the teacher is not trained on a target language, then the out
 In this work, we explore how we can nudge the model to use external information (Wikipedia, the Web, some existing grammar books) with the help of tools. 
 
 <p align="center">
-<img src="/assets/smith_framework" alt="SMITH Framework" width="700" style="display: block; margin: 0 auto;"/>
+<img src="/assets/smith_framework.png" alt="SMITH Framework" width="700" style="display: block; margin: 0 auto;"/>
 <br/>
 <i>Overview of the SMITH Framework.</i>
 </p>
