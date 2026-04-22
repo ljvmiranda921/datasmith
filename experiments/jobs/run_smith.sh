@@ -15,7 +15,7 @@ python -m smith.generate \
     --language "Tagalog" \
     --prompt_dataset "$DATA" \
     --prompt_column "prompt" \
-    --max_turns 3 \
+    --max_turns 8 \
     --batch-size 1 \
     --shuffle \
     --limit "$LIMIT" \
