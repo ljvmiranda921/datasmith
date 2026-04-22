@@ -12,7 +12,7 @@ export OPENAI_API_KEY="dummy"
 
 python -m smith.generate \
     --model "$MODEL" \
-    --language "Filipino" \
+    --language "Tagalog" \
     --prompt_dataset "$DATA" \
     --prompt_column "prompt" \
     --max_turns 3 \

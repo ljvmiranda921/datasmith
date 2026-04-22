@@ -14,6 +14,7 @@ from smith.agent import Agent
 from smith.prompts import (
     USER_SYSTEM_PROMPT,
     ASSISTANT_SYSTEM_PROMPT,
+    ASSISTANT_TURN_PROMPT,
     CONDITIONING_PROMPT,
     FOLLOWUP_PROMPT,
     CLOSING_USER_PROMPT,
@@ -227,7 +228,12 @@ async def generate_multiturn(
 
     # Multi-turn conversation
     for _ in range(num_turns - 1):
-        result = await asst_agent.reply(result.content, tool_executor=execute_tool)
+        result = await asst_agent.reply(
+            ASSISTANT_TURN_PROMPT.format(
+                user_message=result.content, language=language
+            ),
+            tool_executor=execute_tool,
+        )
         messages.append({"role": "assistant", "content": result.content})
         agent_trace.append({"role": "assistant", "trace": result.trace})
 

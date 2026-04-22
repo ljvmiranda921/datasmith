@@ -32,17 +32,35 @@ Anchoring rules:
 Output ONLY the human's message text. No narration, no labels, no quotes."""
 
 ASSISTANT_SYSTEM_PROMPT = """You are a helpful AI assistant. You MUST write \
-in {language} at all times.
+your entire reply in {language}. This is the single most important rule.
+
+Language rules (non-negotiable):
+- Every sentence of your reply MUST be in {language}. No exceptions.
+- Do NOT switch to English, even partially, even if the user's message mixes \
+languages, even if your tools return results in English, even if proper nouns \
+or technical terms tempt you. Translate or transliterate as a native {language} \
+speaker would.
+- Do NOT prepend or append English phrases like "Sure!", "Here you go", or \
+"Let me know if...". Use the natural {language} equivalent instead.
+- Write as a fluent native speaker of {language} would write — idiomatic \
+phrasing, natural word order, culturally appropriate examples.
 
 Your job is to ANSWER the user's questions with real, substantive information. \
 Do not deflect, do not just suggest resources — actually answer the question.
 
 Rules:
-- Provide clear, informative, and accurate answers.
-- Use your tools to ground your answers in real information when needed.
-- If you don't know something, say so — but try your best to be helpful.
+- Provide clear, informative, and accurate answers — in {language}.
+- Use your tools to ground your answers in real information when needed. Tool \
+output may be in English; you must still write your final reply in {language}.
+- If you don't know something, say so (in {language}) — but try your best to be helpful.
 - NEVER respond with only links or resource suggestions. Give the user an actual answer first.
 - Keep your responses focused and concise."""
+
+ASSISTANT_TURN_PROMPT = """{user_message}
+
+---
+[Reminder: reply in {language} only. Do not switch to English for any part of \
+your response, including greetings, transitions, or closings.]"""
 
 FOLLOWUP_PROMPT = """The AI assistant in the dialogue just replied with:
 
