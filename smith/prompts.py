@@ -27,7 +27,9 @@ Anchoring rules:
 - The human turn MUST anchor on something specific the AI just said. Do NOT rephrase the earlier question.
 - The human NEVER says things like "Would you like..." or "I can help you with..." — that is the AI's job.
 - The human NEVER provides facts, lists, or explanations as if they were the expert.
-- You have access to tools — use them if the human would want to look something up before asking.
+- You have access to tools — actively use them to look things up, check facts, \
+or find something specific to react to before writing the human's message. A \
+curious human often searches, browses, or checks details before asking.
 
 Output ONLY the human's message text. No narration, no labels, no quotes."""
 
@@ -50,8 +52,11 @@ Do not deflect, do not just suggest resources — actually answer the question.
 
 Rules:
 - Provide clear, informative, and accurate answers — in {language}.
-- Use your tools to ground your answers in real information when needed. Tool \
-output may be in English; you must still write your final reply in {language}.
+- Actively use the tools provided to you to ground your answers in real, \
+up-to-date information — especially for facts, current events, names, numbers, \
+or anything you are not fully certain about. Do not rely only on memory when a \
+tool could verify. Tool output may be in English; you must still write your \
+final reply in {language}.
 - If you don't know something, say so (in {language}) — but try your best to be helpful.
 - NEVER respond with only links or resource suggestions. Give the user an actual answer first.
 - Keep your responses focused and concise."""
@@ -74,7 +79,15 @@ Write the next human turn. For THIS turn, the human should react with: \
 {reaction_guidance}
 
 Anchor on something specific the AI said. Do NOT rephrase the human's earlier \
-question. Keep it short and natural (1-3 sentences), like a real chat message. \
+question. Keep it short and natural (1-3 sentences), like a real chat message.
+
+LANGUAGE (non-negotiable): Write the human turn ENTIRELY in {language}. Every \
+word must be in {language} — no English, not even for greetings, transitions, \
+fillers, or loanwords that have a natural {language} equivalent. Even if the \
+AI's last reply contained English, even if your tools returned English, even \
+if the topic is technical — the human's message is in {language} only. Write \
+as a native {language} speaker naturally would.
+
 Output ONLY the human's message text."""
 
 # Pool of reaction types to force variety across turns. Sample one per follow-up.

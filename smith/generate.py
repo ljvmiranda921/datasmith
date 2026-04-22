@@ -6,23 +6,22 @@ import random
 import re
 from pathlib import Path
 
+import litellm
 from datasets import load_dataset
 from tqdm import tqdm
-import litellm
 
 from smith.agent import Agent
+from smith.prompts import CLOSING_ASSISTANT_PROMPT  # noqa
 from smith.prompts import (
-    USER_SYSTEM_PROMPT,
     ASSISTANT_SYSTEM_PROMPT,
     ASSISTANT_TURN_PROMPT,
+    CLOSING_USER_PROMPT,
     CONDITIONING_PROMPT,
     FOLLOWUP_PROMPT,
-    CLOSING_USER_PROMPT,
-    CLOSING_ASSISTANT_PROMPT,  # noqa
     REACTION_TYPES,
+    USER_SYSTEM_PROMPT,
 )
 from smith.tools import TOOLS, execute_tool
-
 
 litellm.suppress_debug_info = True
 logging.getLogger("LiteLLM").setLevel(logging.WARNING)
@@ -247,6 +246,7 @@ async def generate_multiturn(
                 assistant_reply=result.content,
                 reaction_type=reaction_type,
                 reaction_guidance=reaction_guidance,
+                language=language,
             ),
             tool_executor=execute_tool,
         )
