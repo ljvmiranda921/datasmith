@@ -1,6 +1,7 @@
 import json
-import bm25s
 from pathlib import Path
+
+import bm25s
 
 from smith.tools import register
 
