@@ -288,6 +288,8 @@ def _personalize_trace(trace: list[dict]) -> list[dict]:
         (r"\bthe user is\b", "I am"),
         (r"\bThe human is\b", "I am"),
         (r"\bthe human is\b", "I am"),
+        (r"\bThe user wants\b", "I want"),
+        (r"\bthe user wants\b", "I want"),
         (r"\bThe user\b", "I"),
         (r"\bthe user\b", "I"),
         (r"\bThe human\b", "I"),
