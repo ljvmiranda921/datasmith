@@ -2,7 +2,8 @@
 
 MODEL="openai/generatormodel"
 LLAMA_URL="http://localhost:8080/v1"
-DATA="ljvmiranda921/tulu-3-sft-subsampled-english-only"
+# DATA="ljvmiranda921/tulu-3-sft-subsampled-english-only"
+DATA="ljvmiranda921/gsd-seed-english"
 LIMIT=30
 OUTPUT="data/test_output.jsonl"
 
