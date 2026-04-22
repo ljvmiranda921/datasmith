@@ -7,6 +7,12 @@ However, this approach relies heavily on the parametric-knowledge of the teacher
 This means that if the teacher is not trained on a target language, then the output instances will be of low quality.
 In this work, we explore how we can nudge the model to use external information (Wikipedia, the Web, some existing grammar books) with the help of tools. 
 
+<p align="center">
+<img src="/assets/smith_framework.png" alt="SMITH Framework" width="900" style="display: block; margin: 0 auto;"/>
+<br/>
+<i>Overview of the SMITH Framework.</i>
+</p>
+
 ## Setup & Installation
 
 Make sure that you have `uv` in your system (see [download instructions](https://docs.astral.sh/uv/getting-started/installation/)). To install all dependencies, run `uv sync`. 
