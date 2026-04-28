@@ -183,7 +183,7 @@ async def generate_batch(
         with open(output_path, "a") as f:
             for r in results:
                 if isinstance(r, Exception):
-                    log.exception(f"Failed: {r}")
+                    log.error("Failed due to exception", exc_info=r)
                     continue
                 idx, prompt, conv = r
                 record = {
