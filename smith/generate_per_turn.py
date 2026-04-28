@@ -194,7 +194,7 @@ async def generate_multiturn(
 
     # Let's just generate random num_turns, it's kinda hard to detect whether
     # the conversation has ended.
-    num_turns = random.randint(2, max_turns)
+    num_turns = random.randrange(2, max_turns + 1, 2)
 
     messages = []
     agent_trace = []

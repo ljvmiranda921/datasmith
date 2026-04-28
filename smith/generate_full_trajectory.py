@@ -71,7 +71,7 @@ def get_args():
     parser.add_argument("--prompt_column", default="prompt", help="Column name containing the seed prompts.")
     parser.add_argument("-l", "--limit", type=int, default=None, help="Maximum number of prompts to use.")
     parser.add_argument("--max_turns", type=int, default=10, help="Maximum number of back and forth turns per conversation.")
-    parser.add_argument("--batch-size", type=int, default=64, help="Number of conversations per batch (flush to disk after each batch)")
+    parser.add_argument("--batch_size", type=int, default=64, help="Number of conversations per batch (flush to disk after each batch)")
     parser.add_argument("-R", "--reasoning", action="store_true", default=False, help="Set thinking or reasoning on.")
     parser.add_argument("--use_structured_response", action="store_true", default=False, help="Use the OpenAI-style response_format=json_schema constraint. NOTE: this combination (tools + response_format) crashes on llama.cpp.")
     parser.add_argument("--parse_max_retries", type=int, default=1, help="How many retries to do if the LM's output is not valid JSON.")
@@ -238,7 +238,7 @@ async def generate_one_trajectory(
         ),
     )
 
-    num_turns = random.randint(2, max_turns)
+    num_turns = random.randrange(2, max_turns + 1, 2)
 
     result = await agent.reply(
         FULL_TRAJECTORY_PROMPT.format(
