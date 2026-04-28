@@ -12,9 +12,9 @@ from pydantic import BaseModel
 from tqdm import tqdm
 
 from smith.agent import Agent
-from smith.generate_per_turn import load_seed_prompts
 from smith.prompts import FULL_TRAJECTORY_PROMPT, FULL_TRAJECTORY_SYSTEM_PROMPT
 from smith.tools import TOOLS, execute_tool
+from smith.utils.dataloader import load_seed_prompts
 
 litellm.suppress_debug_info = True
 logging.getLogger("LiteLLM").setLevel(logging.WARNING)

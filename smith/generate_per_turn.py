@@ -22,6 +22,7 @@ from smith.prompts import (
     USER_SYSTEM_PROMPT,
 )
 from smith.tools import TOOLS, execute_tool
+from smith.utils.dataloader import load_seed_prompts
 
 litellm.suppress_debug_info = True
 logging.getLogger("LiteLLM").setLevel(logging.WARNING)
@@ -84,30 +85,6 @@ def main():
         ds = load_dataset("json", data_files=str(args.output), split="train")
         ds.push_to_hub(args.push_to_hub)
         log.info(f"Pushed to https://huggingface.co/datasets/{args.push_to_hub}")
-
-
-def load_seed_prompts(
-    dataset_name: str,
-    split: str,
-    column: str,
-    limit: int | None,
-    shuffle: bool = False,
-) -> list[str]:
-    """Load seed prompts from a HuggingFace dataset or a local JSONL file."""
-    if dataset_name.endswith(".jsonl"):
-        with open(dataset_name) as f:
-            prompts = [json.loads(line)[column] for line in f]
-    else:
-        ds = load_dataset(dataset_name, split=split)
-        prompts = [row[column] for row in ds]
-
-    if shuffle:
-        log.info("Shuffling prompt dataset before splitting")
-        random.shuffle(prompts)
-
-    if limit:
-        prompts = prompts[:limit]
-    return prompts
 
 
 async def generate_batch(
