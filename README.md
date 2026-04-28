@@ -75,8 +75,8 @@ Functions exposed to the agent:
 
 | Function | Description |
 |----------|-------------|
-| `wikipedia.search(query, lang="en", max_results=5)` | Search Wikipedia for articles matching a query. Returns titles and short snippets. |
-| `wikipedia.fetch_page(title, lang="en", max_chars=8192)` | Fetch the full plain-text content of a Wikipedia article. Often used after `wikipedia.search` to get the actual article body for grounding. |
+| `wikipedia.search(query, max_results=5)` | Search Wikipedia for articles matching a query. Returns titles and short snippets. The agent is instructed to phrase the `query` in English even when the surrounding dialogue is being generated in another language. |
+| `wikipedia.fetch_page(title, max_chars=8192)` | Fetch the full plain-text content of a Wikipedia article. Used after `wikipedia.search` to get the actual article body for grounding; pass the exact title returned by search. |
 
 ### 🈷️ Linguistic Tools
 

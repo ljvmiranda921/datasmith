@@ -8,7 +8,7 @@ from typing import Literal
 
 import litellm
 from datasets import load_dataset
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 from tqdm import tqdm
 
 from smith.agent import Agent
@@ -17,7 +17,6 @@ from smith.tools import TOOLS, execute_tool
 from smith.utils.dataloader import load_seed_prompts
 
 litellm.suppress_debug_info = True
-logging.getLogger("LiteLLM").setLevel(logging.WARNING)
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
 
@@ -29,6 +28,34 @@ class Message(BaseModel):
 
 class Conversation(BaseModel):
     messages: list[Message]
+
+
+CONVERSATION_RESPONSE_FORMAT = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "Conversation",
+        "strict": True,
+        "schema": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "messages": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "properties": {
+                            "role": {"type": "string", "enum": ["user", "assistant"]},
+                            "content": {"type": "string"},
+                        },
+                        "required": ["role", "content"],
+                    },
+                }
+            },
+            "required": ["messages"],
+        },
+    },
+}
 
 
 def get_args():
@@ -46,6 +73,8 @@ def get_args():
     parser.add_argument("--max_turns", type=int, default=10, help="Maximum number of back and forth turns per conversation.")
     parser.add_argument("--batch-size", type=int, default=64, help="Number of conversations per batch (flush to disk after each batch)")
     parser.add_argument("-R", "--reasoning", action="store_true", default=False, help="Set thinking or reasoning on.")
+    parser.add_argument("--use_structured_response", action="store_true", default=False, help="Use the OpenAI-style response_format=json_schema constraint. NOTE: this combination (tools + response_format) crashes on llama.cpp.")
+    parser.add_argument("--parse_max_retries", type=int, default=1, help="How many retries to do if the LM's output is not valid JSON.")
     parser.add_argument("--max-concurrency", type=int, default=10, help="Max concurrent conversations.")
     parser.add_argument("-o", "--output_path", type=str, default="data/conversations.jsonl", help="Output JSONL file path")
     parser.add_argument("--push_to_hub", type=str, default=None, help="Optional HuggingFace Hub repo to push to (e.g. 'username/dataset-name')")
@@ -58,8 +87,10 @@ def main():
 
     if not litellm.supports_function_calling(model=args.model):
         log.error(f"Model '{args.model}' does not support function calling.")
-    if not litellm.supports_response_schema(model=args.model):
-        log.error(f"Model '{args.model}' does not support structured output (response_format). Pick a different model.")  # fmt: skip
+    if args.use_structured_response:
+        log.warning("--use_structured_response is ON: this combines `tools` with `response_format=json_schema`, which crashes llama.cpp builds. Use only against real APIs (OpenAI/Anthropic/Gemini).")  # fmt: skip
+        if not litellm.supports_response_schema(model=args.model):
+            log.error(f"Model '{args.model}' does not support structured output (response_format). Pick a different model.")  # fmt: skip
     if args.reasoning:
         model_info = litellm.get_model_info(model=args.model)
         if not model_info.get("supports_reasoning", False):
@@ -77,6 +108,8 @@ def main():
             max_turns=args.max_turns,
             max_concurrency=args.max_concurrency,
             reasoning=args.reasoning,
+            use_structured_response=args.use_structured_response,
+            parse_max_retries=args.parse_max_retries,
             batch_size=args.batch_size,
             output_path=Path(args.output_path),
         )
@@ -96,6 +129,8 @@ async def generate_batch(
     max_turns: int,
     max_concurrency: int,
     reasoning: bool,
+    use_structured_response: bool,
+    parse_max_retries: int,
     batch_size: int,
     output_path: Path,
 ):
@@ -111,6 +146,10 @@ async def generate_batch(
     max_turns (int): the upper bound on number of turns per conversation.
     max_concurrency (int): number of semaphore objects to run.
     reasoning (bool): whether the model uses reasoning.
+    use_structured_response (bool): pass response_format=json_schema (does
+        not work on llama.cpp; see drafts/11-*.md).
+    parse_max_retries (int): how many corrective retries to attempt if the
+        final reply is not valid JSON. Total attempts = 1 + parse_max_retries.
     batch_size (int): batch size for generation.
     output_path (Path): output path for saving the JSONL file
     """
@@ -133,6 +172,8 @@ async def generate_batch(
                         seed_prompt=prompt,
                         max_turns=max_turns,
                         reasoning=reasoning,
+                        use_structured_response=use_structured_response,
+                        parse_max_retries=parse_max_retries,
                     ),
                 )
 
@@ -164,6 +205,8 @@ async def generate_one_trajectory(
     seed_prompt: str,
     max_turns: int = 4,
     reasoning: bool = False,
+    use_structured_response: bool = False,
+    parse_max_retries: int = 1,
 ):
     """Generate one full multi-turn conversation in a single LM session.
 
@@ -178,6 +221,11 @@ async def generate_one_trajectory(
     seed_prompt (str): the seed prompt to generate a conversation about.
     max_turns (int): the upper bound on number of turns per conversation.
     reasoning (bool): whether the model uses reasoning.
+    use_structured_response (bool): if True, constrain the LM with
+        ``response_format=json_schema``. If False (default), rely on the
+        prompt to elicit JSON and parse with corrective retries.
+    parse_max_retries (int): number of corrective retries on parse failure.
+        Total attempts = 1 + parse_max_retries.
     RETURNS (dict) containing keys 'messages' (clean SFT format) and 'agent_trace' (full trace).
     """
     agent = Agent(
@@ -185,7 +233,9 @@ async def generate_one_trajectory(
         system_prompt=FULL_TRAJECTORY_SYSTEM_PROMPT.format(language=language),
         tools=TOOLS,
         reasoning=reasoning,
-        response_format=Conversation,
+        response_format=(
+            CONVERSATION_RESPONSE_FORMAT if use_structured_response else None
+        ),
     )
 
     num_turns = random.randint(2, max_turns)
@@ -199,10 +249,37 @@ async def generate_one_trajectory(
         tool_executor=execute_tool,
     )
 
-    conversation = Conversation.model_validate_json(result.content)
+    conversation = await _parse_conversation_with_retry(
+        agent, result.content, max_retries=parse_max_retries
+    )
     messages = [{"role": m.role, "content": m.content} for m in conversation.messages]
 
     return {"messages": messages, "agent_trace": result.trace}
+
+
+async def _parse_conversation_with_retry(
+    agent: Agent, content: str, max_retries: int = 1
+) -> Conversation:
+    """Parse the LM output as a Conversation; on failure, ask up to ``max_retries``
+    corrective follow-ups, each feeding back the parse error. Total attempts =
+    1 + max_retries. Re-raises the last parse error if all attempts fail.
+    """
+    for attempt in range(max_retries + 1):
+        try:
+            return Conversation.model_validate_json(content)
+        except (ValidationError, json.JSONDecodeError) as err:
+            if attempt == max_retries:
+                raise
+            log.warning(f"Parse failed on attempt {attempt + 1}/{max_retries + 1} ({type(err).__name__}); retrying with corrective follow-up.")  # fmt: skip
+            retry = await agent.reply(
+                f"Your previous reply was not valid JSON matching the required schema. "
+                f"Parse error: {err}\n\n"
+                f"Reply ONLY with a single JSON object of the shape "
+                f'{{"messages": [{{"role": "user"|"assistant", "content": "..."}}, ...]}} '
+                f"— no prose, no markdown fences.",
+                tool_executor=execute_tool,
+            )
+            content = retry.content
 
 
 if __name__ == "__main__":

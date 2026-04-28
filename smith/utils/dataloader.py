@@ -1,9 +1,8 @@
 import json
-import random
 import logging
+import random
 
 from datasets import load_dataset
-
 
 log = logging.getLogger(__name__)
 

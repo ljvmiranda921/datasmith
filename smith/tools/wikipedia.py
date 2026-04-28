@@ -68,24 +68,20 @@ register(
         "function": {
             "name": "wikipedia.search",
             "description": (
-                "Search Wikipedia for articles matching a query. Returns "
-                "titles and short snippets. Use this to find the right "
-                "article before calling wikipedia.fetch_page. By default "
-                "searches English Wikipedia (best coverage); set lang to "
-                "search a specific language edition for local phrasing or "
-                "culturally-specific content."
+                "Search English Wikipedia for articles matching a query. "
+                "Returns titles and short snippets. Use this to find the "
+                "right article before calling wikipedia.fetch_page. The "
+                "query MUST be in English — even if you are writing the "
+                "final dialogue in another language, phrase the search "
+                "terms in English (English Wikipedia has the broadest "
+                "coverage and the index is tuned for English keywords)."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
                     "query": {
                         "type": "string",
-                        "description": "Search query.",
-                    },
-                    "lang": {
-                        "type": "string",
-                        "description": "Wikipedia language edition (default 'en'). Examples: 'en', 'tl', 'sw', 'de', 'id'.",
-                        "default": "en",
+                        "description": "Search query, in English.",
                     },
                     "max_results": {
                         "type": "integer",
@@ -150,22 +146,19 @@ register(
         "function": {
             "name": "wikipedia.fetch_page",
             "description": (
-                "Fetch the full plain-text content of a Wikipedia article. "
-                "Use this after wikipedia.search to get the actual article "
-                "body for grounding. Pass the exact title from search "
-                "results. Returns clean text without HTML or navboxes."
+                "Fetch the full plain-text content of an English Wikipedia "
+                "article. Use this after wikipedia.search to get the actual "
+                "article body for grounding. Pass the exact title from "
+                "search results — titles must be in English (as they appear "
+                "on en.wikipedia.org). Returns clean text without HTML or "
+                "navboxes."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
                     "title": {
                         "type": "string",
-                        "description": "Exact article title (from wikipedia.search).",
-                    },
-                    "lang": {
-                        "type": "string",
-                        "description": "Wikipedia language edition (default 'en'). Must match the edition the title came from.",
-                        "default": "en",
+                        "description": "Exact English-Wikipedia article title (from wikipedia.search).",
                     },
                     "max_chars": {
                         "type": "integer",

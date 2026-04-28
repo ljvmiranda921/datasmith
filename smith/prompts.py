@@ -202,12 +202,24 @@ information grounded in what the tools returned. Do not deflect, do not just \
 suggest resources, do not respond with only links. Keep replies focused and \
 concise.
 
-OUTPUT FORMAT:
-- Your final output MUST conform to the structured schema you are given \
-(a Conversation with a list of Messages, each having role ∈ {{"user", "assistant"}} \
-and content). No prose before or after the structured output."""
+OUTPUT FORMAT (strict):
+- Your final reply MUST be a single JSON object and NOTHING else.
+- No prose, no commentary, no markdown code fences, no leading/trailing text.
+- The JSON object MUST match exactly this shape:
+  {{
+    "messages": [
+      {{"role": "user", "content": "<text in {language}>"}},
+      {{"role": "assistant", "content": "<text in {language}>"}},
+      ...
+    ]
+  }}
+- Allowed values for "role" are "user" and "assistant" only.
+- Messages MUST strictly alternate, starting with "user".
+- The "content" of every message is a non-empty string in {language}."""
 
-FULL_TRAJECTORY_PROMPT = """Seed topic for the dialogue:
+FULL_TRAJECTORY_PROMPT = """Seed topic for the dialogue (use this ONLY as \
+inspiration for what the human is curious about — do NOT copy or echo it \
+verbatim into any message):
 
 {seed_prompt}
 
@@ -215,7 +227,18 @@ Generate a complete dialogue with EXACTLY {num_turns} messages total \
 (alternating user/assistant, starting with the user). The dialogue must be \
 entirely in {language}.
 
+The FIRST user turn must be a fresh, natural chat-style question in \
+{language}, written from the human's point of view — short (1-3 sentences), \
+localized to a native {language} speaker's culture and references where it \
+makes sense. It must NOT be a translation, paraphrase, or recitation of the \
+seed prompt above; treat the seed only as a hint about the topic the human \
+is curious about.
+
 Before writing the dialogue, use your tools to research the topic — search, \
 look things up, gather concrete facts that the assistant can ground its \
-answers in. Reason between tool calls. Once you have enough information, emit \
-the full dialogue as the structured Conversation output."""
+answers in. Reason between tool calls. Once you have enough information, \
+emit the dialogue.
+
+REMINDER: your final reply MUST be a single JSON object with a top-level \
+"messages" array, exactly {num_turns} entries long, alternating user/assistant. \
+No prose, no markdown fences, no preamble — just the JSON."""
