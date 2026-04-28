@@ -10,7 +10,7 @@ OUTPUT="outputs/test_output.jsonl"
 export OPENAI_API_BASE="$LLAMA_URL"
 export OPENAI_API_KEY="dummy"
 
-python -m smith.generate \
+python -m smith.generate_per_turn \
     --model "$MODEL" \
     --language "Tagalog" \
     --prompt_dataset "$DATA" \

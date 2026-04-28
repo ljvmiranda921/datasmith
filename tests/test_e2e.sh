@@ -45,7 +45,7 @@ echo "OK: wrote 3 seed prompts to $SEEDS"
 # Step 3: Run the pipeline
 echo "Running SMITH pipeline..."
 rm -f "$OUTPUT"
-uv run python -m smith.generate \
+uv run python -m smith.generate_per_turn \
     --model "$MODEL" \
     --language "Tagalog" \
     --prompt_dataset "$SEEDS" \

@@ -123,6 +123,9 @@ async def generate_batch(
 ):
     """Generate conversations in batches, flushing to JSONL after each batch.
 
+    Conversations are synthesized one turn at a time: each turn is a separate
+    LM call, alternating between the user-agent and the assistant-agent.
+
     model (str): model name.
     language (str): the target language to generate conversations.
     seed_prompts (list[str]): the seed prompts to generate conversations about.
@@ -186,7 +189,10 @@ async def generate_multiturn(
     reasoning: bool = False,
     personalize_trace: bool = False,
 ):
-    """Generate one multi-turn conversation from a seed prompt.
+    """Generate one multi-turn conversation from a seed prompt, one turn per LM call.
+
+    Each turn (user or assistant) is produced by a separate call to the LM.
+    The conversation is built up iteratively until ``num_turns`` is reached.
 
     model (str): model name.
     language (str): the target language to generate conversations.
