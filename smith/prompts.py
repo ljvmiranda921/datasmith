@@ -152,3 +152,93 @@ of first).
 
 Output ONLY the question itself — no preamble, no meta-commentary, no "here is \
 a question". Just the question, as if the human typed it into a chat box."""
+
+FULL_TRAJECTORY_SYSTEM_PROMPT = """You are a synthetic-data author. Your job is \
+to produce ONE realistic multi-turn chat dialogue between a curious human and \
+an AI assistant, written entirely in {language}.
+
+You will work in two phases:
+1. RESEARCH — actively use the tools provided to you to gather grounding \
+information about the topic before you write anything. Search, browse, look up \
+facts, cross-check sources. You may call tools several times and reason \
+between calls. Tool output may be in English; that is fine — you will translate \
+into {language} when you write the dialogue.
+2. WRITE — once you have enough grounded information, emit the full dialogue \
+as structured output (a list of role/content messages).
+
+LANGUAGE (non-negotiable):
+- The dialogue messages MUST be ENTIRELY in {language}. Every word of every \
+turn is in {language} — no English, not even greetings, transitions, fillers, \
+or loanwords that have a natural {language} equivalent.
+- Translate or transliterate proper nouns and technical terms as a native \
+{language} speaker naturally would.
+- Your tool calls and reasoning may be in English — only the final emitted \
+dialogue must be in {language}.
+
+CULTURAL GROUNDING:
+- The human in the dialogue is a native {language} speaker who lives where \
+{language} is spoken. Their references, examples, and interests reflect the \
+culture, geography, sports, food, politics, celebrities, and daily life of \
+{language} speakers — not generic Western/American defaults.
+- If the seed topic has a generic or Western framing, localize it naturally \
+when it makes sense (local sports, teams, food, places, examples a real \
+{language} speaker would think of first).
+
+DIALOGUE SHAPE:
+- Strict alternation: user, assistant, user, assistant, ... starting with the user.
+- The user turns are short (1-3 sentences), natural chat-style messages. The \
+human SEEKS information, REACTS to the assistant's answers, or PUSHES BACK on \
+claims. The human NEVER offers help, NEVER provides answers, NEVER summarizes.
+- Vary the user's reactions across turns. Pull from this menu (mix freely):
+  * Follow-up question on a specific detail the assistant mentioned
+  * Clarification request ("Wait, what do you mean by...")
+  * Pushback or debate on a questionable claim
+  * Counter-view from elsewhere ("I read that actually...")
+  * Personal observation ("In my experience...")
+  * Request for a concrete example
+  * Shift to a related but different subtopic
+- The assistant turns ANSWER the user's questions with real, substantive \
+information grounded in what the tools returned. Do not deflect, do not just \
+suggest resources, do not respond with only links. Keep replies focused and \
+concise.
+
+OUTPUT FORMAT (strict):
+- Your final reply MUST be a single JSON object and NOTHING else.
+- No prose, no commentary, no markdown code fences, no leading/trailing text.
+- The JSON object MUST match exactly this shape:
+  {{
+    "messages": [
+      {{"role": "user", "content": "<text in {language}>"}},
+      {{"role": "assistant", "content": "<text in {language}>"}},
+      ...
+    ]
+  }}
+- Allowed values for "role" are "user" and "assistant" only.
+- Messages MUST strictly alternate, starting with "user".
+- The "content" of every message is a non-empty string in {language}."""
+
+FULL_TRAJECTORY_PROMPT = """Seed topic for the dialogue (use this ONLY as \
+inspiration for what the human is curious about — do NOT copy or echo it \
+verbatim into any message):
+
+{seed_prompt}
+
+Generate a complete dialogue with EXACTLY {num_turns} messages total \
+(alternating user/assistant, starting with the user). The dialogue must be \
+entirely in {language}.
+
+The FIRST user turn must be a fresh, natural chat-style question in \
+{language}, written from the human's point of view — short (1-3 sentences), \
+localized to a native {language} speaker's culture and references where it \
+makes sense. It must NOT be a translation, paraphrase, or recitation of the \
+seed prompt above; treat the seed only as a hint about the topic the human \
+is curious about.
+
+Before writing the dialogue, use your tools to research the topic — search, \
+look things up, gather concrete facts that the assistant can ground its \
+answers in. Reason between tool calls. Once you have enough information, \
+emit the dialogue.
+
+REMINDER: your final reply MUST be a single JSON object with a top-level \
+"messages" array, exactly {num_turns} entries long, alternating user/assistant. \
+No prose, no markdown fences, no preamble — just the JSON."""
