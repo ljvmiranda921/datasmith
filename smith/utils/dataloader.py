@@ -26,6 +26,6 @@ def load_seed_prompts(
         log.info("Shuffling prompt dataset before splitting")
         random.shuffle(prompts)
 
-    if limit:
+    if limit is not None:
         prompts = prompts[:limit]
     return prompts
