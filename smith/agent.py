@@ -19,10 +19,12 @@ class Agent:
         system_prompt: str,
         tools: list[dict] | None = None,
         reasoning: bool = False,
+        response_format=None,
     ):
         self.model = model
         self.tools = tools or []
         self.reasoning = reasoning
+        self.response_format = response_format
         self.messages = [{"role": "system", "content": system_prompt}]
 
     async def reply(self, user_message: str, tool_executor=None) -> ReplyResult:
@@ -40,6 +42,8 @@ class Agent:
                 kwargs["tools"] = self.tools
             if self.reasoning:
                 kwargs["reasoning_effort"] = "medium"
+            if self.response_format is not None:
+                kwargs["response_format"] = self.response_format
 
             response = await litellm.acompletion(**kwargs)
             choice = response.choices[0]
