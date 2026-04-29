@@ -16,3 +16,9 @@ sbatch [--array=...] slurm_submit.wilkes-csd3 jobs/<job_script> [args...]
 # Isambard AI Cluster
 sbatch [--array=...] slurm_submit.isambard jobs/<job_script> [args...]
 ```
+
+## Serving a vLLM server on Isambard
+
+```sh
+sbatch experiments/isambard_serve_vllm_single.sh
+```
