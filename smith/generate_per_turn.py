@@ -45,6 +45,7 @@ def get_args():
     parser.add_argument("--max_turns", type=int, default=10, help="Maximum number of back and forth turns per conversation.")
     parser.add_argument("--batch_size", type=int, default=64, help="Number of conversations per batch (flush to disk after each batch)")
     parser.add_argument("-R", "--reasoning", action="store_true", default=False, help="Set thinking or reasoning on.")
+    parser.add_argument("--sequential_tool_calls", action="store_true", default=False, help="Disable parallel tool calls. Required for models that only support one tool call per turn (e.g. Llama 3.3 / 4 on Azure Foundry).")
     parser.add_argument("--personalize_trace", action="store_true", default=False, help="Rewrite user-agent traces from third-person to first-person.")
     parser.add_argument("--max-concurrency", type=int, default=10, help="Max concurrent conversations.")
     parser.add_argument("-o", "--output_path", type=str, default="data/conversations.jsonl", help="Output JSONL file path")
@@ -55,15 +56,6 @@ def get_args():
 
 def main():
     args = get_args()
-
-    # Do model validation early on to avoid errors in the middle of generation
-    if not litellm.supports_function_calling(model=args.model):
-        log.error(f"Model '{args.model}' does not support function calling.")
-    if args.reasoning:
-        model_info = litellm.get_model_info(model=args.model)
-        if not model_info.get("supports_reasoning", False):
-            log.error(f"Model '{args.model}' does not support reasoning. Remove --reasoning or pick a different model.")  # fmt: skip
-
     log.info(f"Loading seed prompts from {args.prompt_dataset} ({args.split}/{args.prompt_column})")  # fmt: skip
     seed_prompts = load_seed_prompts(args.prompt_dataset, args.split, args.prompt_column, args.limit, args.shuffle)  # fmt: skip
     log.info(f"Loaded {len(seed_prompts)} seed prompts")
@@ -79,6 +71,7 @@ def main():
             personalize_trace=args.personalize_trace,
             batch_size=args.batch_size,
             output_path=Path(args.output_path),
+            sequential_tool_calls=args.sequential_tool_calls,
         )
     )
 
@@ -99,6 +92,7 @@ async def generate_batch(
     personalize_trace: bool,
     batch_size: int,
     output_path: Path,
+    sequential_tool_calls: bool = False,
 ):
     """Generate conversations in batches, flushing to JSONL after each batch.
 
@@ -135,6 +129,7 @@ async def generate_batch(
                         max_turns=max_turns,
                         reasoning=reasoning,
                         personalize_trace=personalize_trace,
+                        sequential_tool_calls=sequential_tool_calls,
                     ),
                 )
 
@@ -167,6 +162,7 @@ async def generate_multiturn(
     max_turns: int = 4,
     reasoning: bool = False,
     personalize_trace: bool = False,
+    sequential_tool_calls: bool = False,
 ):
     """Generate one multi-turn conversation from a seed prompt, one turn per LM call.
 
@@ -186,12 +182,14 @@ async def generate_multiturn(
         system_prompt=USER_SYSTEM_PROMPT.format(language=language),
         tools=TOOLS,
         reasoning=reasoning,
+        parallel_tool_calls=not sequential_tool_calls,
     )
     asst_agent = Agent(
         model=model,
         system_prompt=ASSISTANT_SYSTEM_PROMPT.format(language=language),
         tools=TOOLS,
         reasoning=reasoning,
+        parallel_tool_calls=not sequential_tool_calls,
     )
 
     # Let's just generate random num_turns, it's kinda hard to detect whether

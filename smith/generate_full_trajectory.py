@@ -75,6 +75,7 @@ def get_args():
     parser.add_argument("--max_turns", type=int, default=10, help="Maximum number of back and forth turns per conversation.")
     parser.add_argument("--batch_size", type=int, default=64, help="Number of conversations per batch (flush to disk after each batch)")
     parser.add_argument("-R", "--reasoning", action="store_true", default=False, help="Set thinking or reasoning on.")
+    parser.add_argument("--sequential_tool_calls", action="store_true", default=False, help="Disable parallel tool calls. Required for models that only support one tool call per turn (e.g. Llama 3.3 / 4 on Azure Foundry).")
     parser.add_argument("--use_structured_response", action="store_true", default=False, help="Use the OpenAI-style response_format=json_schema constraint. NOTE: this combination (tools + response_format) crashes on llama.cpp.")
     parser.add_argument("--parse_max_retries", type=int, default=1, help="How many retries to do if the LM's output is not valid JSON.")
     parser.add_argument("--max-concurrency", type=int, default=10, help="Max concurrent conversations.")
@@ -87,16 +88,10 @@ def get_args():
 def main():
     args = get_args()
 
-    if not litellm.supports_function_calling(model=args.model):
-        log.error(f"Model '{args.model}' does not support function calling.")
     if args.use_structured_response:
         log.warning("--use_structured_response is ON: this combines `tools` with `response_format=json_schema`, which crashes llama.cpp builds. Use only against real APIs (OpenAI/Anthropic/Gemini).")  # fmt: skip
         if not litellm.supports_response_schema(model=args.model):
             log.error(f"Model '{args.model}' does not support structured output (response_format). Pick a different model.")  # fmt: skip
-    if args.reasoning:
-        model_info = litellm.get_model_info(model=args.model)
-        if not model_info.get("supports_reasoning", False):
-            log.error(f"Model '{args.model}' does not support reasoning. Remove --reasoning or pick a different model.")  # fmt: skip
 
     log.info(f"Loading seed prompts from {args.prompt_dataset} ({args.split}/{args.prompt_column})")  # fmt: skip
     seed_prompts = load_seed_prompts(args.prompt_dataset, args.split, args.prompt_column, args.limit, args.shuffle)  # fmt: skip
@@ -114,6 +109,7 @@ def main():
             parse_max_retries=args.parse_max_retries,
             batch_size=args.batch_size,
             output_path=Path(args.output_path),
+            sequential_tool_calls=args.sequential_tool_calls,
         )
     )
 
@@ -135,6 +131,7 @@ async def generate_batch(
     parse_max_retries: int,
     batch_size: int,
     output_path: Path,
+    sequential_tool_calls: bool = False,
 ):
     """Generate conversations in batches, flushing to JSONL after each batch.
 
@@ -176,6 +173,7 @@ async def generate_batch(
                         reasoning=reasoning,
                         use_structured_response=use_structured_response,
                         parse_max_retries=parse_max_retries,
+                        sequential_tool_calls=sequential_tool_calls,
                     ),
                 )
 
@@ -209,6 +207,7 @@ async def generate_one_trajectory(
     reasoning: bool = False,
     use_structured_response: bool = False,
     parse_max_retries: int = 1,
+    sequential_tool_calls: bool = False,
 ):
     """Generate one full multi-turn conversation in a single LM session.
 
@@ -238,6 +237,7 @@ async def generate_one_trajectory(
         response_format=(
             CONVERSATION_RESPONSE_FORMAT if use_structured_response else None
         ),
+        parallel_tool_calls=not sequential_tool_calls,
     )
 
     num_turns = random.randrange(2, max_turns + 1, 2)

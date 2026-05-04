@@ -20,11 +20,13 @@ class Agent:
         tools: list[dict] | None = None,
         reasoning: bool = False,
         response_format=None,
+        parallel_tool_calls: bool = True,
     ):
         self.model = model
         self.tools = tools or []
         self.reasoning = reasoning
         self.response_format = response_format
+        self.parallel_tool_calls = parallel_tool_calls
         self.messages = [{"role": "system", "content": system_prompt}]
 
     async def reply(self, user_message: str, tool_executor=None) -> ReplyResult:
@@ -40,6 +42,8 @@ class Agent:
             kwargs = dict(model=self.model, messages=self.messages)
             if self.tools:
                 kwargs["tools"] = self.tools
+                if not self.parallel_tool_calls:
+                    kwargs["parallel_tool_calls"] = False
             if self.reasoning:
                 kwargs["reasoning_effort"] = "medium"
             if self.response_format is not None:

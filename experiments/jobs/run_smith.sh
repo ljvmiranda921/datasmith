@@ -7,7 +7,8 @@ OUTPUT="outputs/test_output.jsonl"
 
 # export OPENAI_API_BASE="$LLAMA_URL"
 # export OPENAI_API_BASE="https://ljvm2-edge-llm-resource.services.ai.azure.com/api/projects/ljvm2-edge-llm/openai/v1/responses"
-MODEL="openai/gpt-5.4-mini"
+# MODEL="openai/gpt-5.4-mini"
+MODEL="openai/Llama-3.3-70B-Instruct"
 # LLAMA_URL="http://localhost:8080/v1"
 
 # python -m smith.generate_per_turn \
