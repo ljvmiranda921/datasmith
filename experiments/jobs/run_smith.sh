@@ -11,7 +11,7 @@ MODEL="openai/gpt-5.4-mini"
 # LLAMA_URL="http://localhost:8080/v1"
 
 # python -m smith.generate_per_turn \
-python -m smith.generate_full_trajectory \
+python -m smith.generate_per_turn \
     --model "$MODEL" \
     --language "Tagalog" \
     --prompt_dataset "$DATA" \
