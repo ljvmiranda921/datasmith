@@ -92,7 +92,7 @@ register(
     schema={
         "type": "function",
         "function": {
-            "name": "linguistic.wiktionary_lookup",
+            "name": "linguistic_wiktionary_lookup",
             "description": (
                 "Look up a word on Wiktionary to get its definition, part "
                 "of speech, example sentences, and morphology in a specific "
@@ -142,7 +142,7 @@ def translate_word_panlex(
     elif lock.exists():
         return (
             f"Dictionary for {source_lang} to {target_lang} is still "
-            f"being built. Use linguistic.wiktionary_lookup or web.search instead."
+            f"being built. Use linguistic_wiktionary_lookup or web_search instead."
         )
 
     else:
@@ -162,7 +162,7 @@ def translate_word_panlex(
         )
         return (
             f"Building {source_lang} to {target_lang} dictionary (first use). "
-            f"This runs in the background. Use linguistic.wiktionary_lookup or web.search"
+            f"This runs in the background. Use linguistic_wiktionary_lookup or web_search"
             f"for now."
         )
 
@@ -183,14 +183,14 @@ register(
     schema={
         "type": "function",
         "function": {
-            "name": "linguistic.translate_word",
+            "name": "linguistic_translate_word",
             "description": (
                 "Translate a word from one language to another using a "
                 "bilingual dictionary. Uses ISO 639-3 language codes "
                 "(e.g., 'eng' for English, 'tgl' for Tagalog, 'swh' for "
                 "Swahili). If the dictionary for a language pair hasn't "
                 "been built yet, it will be built automatically in the "
-                "background — use linguistic.wiktionary_lookup or web.search in the "
+                "background — use linguistic_wiktionary_lookup or web_search in the "
                 "meantime."
             ),
             "parameters": {

@@ -9,8 +9,8 @@ Two independent connections need configuring:
 | Connection | Used by | Env vars |
 | --- | --- | --- |
 | Main agent | [smith/agent.py](smith/agent.py) via `litellm.acompletion` | `OPENAI_API_BASE`, `OPENAI_API_KEY` (+ `--model` CLI arg) |
-| `expert.translate_text` | [smith/tools/expert.py:14](smith/tools/expert.py#L14) | `SMITH_TRANSLATION_MODEL`, `SMITH_TRANSLATION_API_BASE` |
-| `expert.consult_multilingual_lm` | [smith/tools/expert.py:98](smith/tools/expert.py#L98) | `SMITH_MULTILINGUAL_MODEL`, `SMITH_MULTILINGUAL_API_BASE` |
+| `expert_translate_text` | [smith/tools/expert.py:14](smith/tools/expert.py#L14) | `SMITH_TRANSLATION_MODEL`, `SMITH_TRANSLATION_API_BASE` |
+| `expert_consult_multilingual_lm` | [smith/tools/expert.py:98](smith/tools/expert.py#L98) | `SMITH_MULTILINGUAL_MODEL`, `SMITH_MULTILINGUAL_API_BASE` |
 
 Notes:
 

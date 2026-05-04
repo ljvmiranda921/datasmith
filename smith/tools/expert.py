@@ -18,7 +18,7 @@ def translate_text(text: str, source_lang: str = "en", target_lang: str = "tl") 
 
     if not model:
         return (
-            "Error: expert.translate_text is not configured. "
+            "Error: expert_translate_text is not configured. "
             "Set SMITH_TRANSLATION_MODEL and SMITH_TRANSLATION_API_BASE."
         )
 
@@ -45,7 +45,7 @@ def translate_text(text: str, source_lang: str = "en", target_lang: str = "tl") 
         response = litellm.completion(**kwargs)
         translated = response.choices[0].message.content.strip()
     except Exception as e:
-        return f"Error: expert.translate_text failed: {e}"
+        return f"Error: expert_translate_text failed: {e}"
 
     return f"Translation ({source_lang} to {target_lang}):\n\n{translated}"
 
@@ -54,12 +54,12 @@ register(
     schema={
         "type": "function",
         "function": {
-            "name": "expert.translate_text",
+            "name": "expert_translate_text",
             "description": (
                 "Translate a passage of text from one language to another "
                 "using a dedicated translation model. Use this for "
                 "sentence or paragraph-level translation — for single "
-                "word lookups, use linguistic.translate_word instead. "
+                "word lookups, use linguistic_translate_word instead. "
                 "Also useful for back-translation to verify meaning. "
                 "IMPORTANT: source_lang and target_lang must be ISO "
                 "639-1 Alpha-2 codes (e.g., 'en', 'tl', 'sw'), not "
@@ -101,7 +101,7 @@ def consult_multilingual_lm(query: str, lang: str = "English") -> str:
     api_base = os.environ.get("SMITH_MULTILINGUAL_API_BASE")
     if not model:
         return (
-            "Error: expert.consult_multilingual_lm is not configured. "
+            "Error: expert_consult_multilingual_lm is not configured. "
             "Set SMITH_MULTILINGUAL_MODEL and SMITH_MULTILINGUAL_API_BASE."
         )
 
@@ -129,7 +129,7 @@ def consult_multilingual_lm(query: str, lang: str = "English") -> str:
         response = litellm.completion(**kwargs)
         answer = response.choices[0].message.content.strip()
     except Exception as e:
-        return f"Error: expert.consult_multilingual_lm failed: {e}"
+        return f"Error: expert_consult_multilingual_lm failed: {e}"
 
     return f"Expert response ({lang}):\n\n{answer}"
 
@@ -138,7 +138,7 @@ register(
     schema={
         "type": "function",
         "function": {
-            "name": "expert.consult_multilingual_lm",
+            "name": "expert_consult_multilingual_lm",
             "description": (
                 "Ask a strong multilingual language model for help. Use "
                 "this to verify phrasing, check grammar, suggest idioms, "
@@ -210,7 +210,7 @@ register(
     schema={
         "type": "function",
         "function": {
-            "name": "expert.language_id",
+            "name": "expert_language_id",
             "description": (
                 "Identify the language of a text passage. "
                 "Returns an ISO 639-3 code with script "

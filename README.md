@@ -56,9 +56,9 @@ Functions exposed to the agent:
 
 | Function | Description |
 |----------|-------------|
-| `web.search(query, max_results=5)` | General web search. Returns titles, URLs, and short snippets. Use for finding sources and quick factual lookups where a snippet is enough. |
-| `web.news_search(query, max_results=5)` | Recent news articles. Returns date, source, title, URL, and snippet. Prefer over `web.search` for time-sensitive information. |
-| `web.read_url(url, max_chars=8192)` | Fetch the full readable body of a page (markdown). Use only when you need the actual article text. Do **not** call it if a `web.search` snippet already answers the question. |
+| `web_search(query, max_results=5)` | General web search. Returns titles, URLs, and short snippets. Use for finding sources and quick factual lookups where a snippet is enough. |
+| `web_news_search(query, max_results=5)` | Recent news articles. Returns date, source, title, URL, and snippet. Prefer over `web_search` for time-sensitive information. |
+| `web_read_url(url, max_chars=8192)` | Fetch the full readable body of a page (markdown). Use only when you need the actual article text. Do **not** call it if a `web_search` snippet already answers the question. |
 
 ### 📚 Wikipedia
 
@@ -75,8 +75,8 @@ Functions exposed to the agent:
 
 | Function | Description |
 |----------|-------------|
-| `wikipedia.search(query, max_results=5)` | Search Wikipedia for articles matching a query. Returns titles and short snippets. The agent is instructed to phrase the `query` in English even when the surrounding dialogue is being generated in another language. |
-| `wikipedia.fetch_page(title, max_chars=8192)` | Fetch the full plain-text content of a Wikipedia article. Used after `wikipedia.search` to get the actual article body for grounding; pass the exact title returned by search. |
+| `wikipedia_search(query, max_results=5)` | Search Wikipedia for articles matching a query. Returns titles and short snippets. The agent is instructed to phrase the `query` in English even when the surrounding dialogue is being generated in another language. |
+| `wikipedia_fetch_page(title, max_chars=8192)` | Fetch the full plain-text content of a Wikipedia article. Used after `wikipedia_search` to get the actual article body for grounding; pass the exact title returned by search. |
 
 ### 🈷️ Linguistic Tools
 
@@ -91,10 +91,10 @@ Functions exposed to the agent:
 
 | Function | Description |
 |----------|-------------|
-| `linguistic.dictionary_lookup(word, lang="English")` | Look up a word on Wiktionary for definitions, part of speech, example sentences, and morphology. Searches English Wiktionary (`en.wiktionary.org`), which has entries for all languages. Set `lang` to the full language name as it appears on Wiktionary (e.g., `"Tagalog"`, `"Swahili"`, `"German"`). |
-| `linguistic.translate_word(word, source_lang="eng", target_lang)` | Translate a word using a pre-built bilingual dictionary from [PanLex](https://huggingface.co/datasets/cointegrated/panlex-meanings). Uses ISO 639-3 language codes (e.g., `"eng"`, `"tgl"`, `"swh"`). If the dictionary hasn't been built yet, it will be built automatically in the background on first call. |
-| `linguistic.search_grammar(query, lang="tgl", max_results=3)` | Search a pre-indexed grammar reference book for information about the target language. Returns matching passages with page numbers. Use for morphology, syntax, verb conjugation, sentence patterns, etc. Uses BM25 (via [`bm25s`](https://github.com/xhluca/bm25s)) over chunks extracted from a PDF. |
-| `linguistic.read_grammar_page(lang="tgl", page)` | Read a specific page from a grammar index. Use after `search_grammar` to read surrounding context for a relevant passage. |
+| `linguistic_wiktionary_lookup(word, lang="English")` | Look up a word on Wiktionary for definitions, part of speech, example sentences, and morphology. Searches English Wiktionary (`en.wiktionary.org`), which has entries for all languages. Set `lang` to the full language name as it appears on Wiktionary (e.g., `"Tagalog"`, `"Swahili"`, `"German"`). |
+| `linguistic_translate_word(word, source_lang="eng", target_lang)` | Translate a word using a pre-built bilingual dictionary from [PanLex](https://huggingface.co/datasets/cointegrated/panlex-meanings). Uses ISO 639-3 language codes (e.g., `"eng"`, `"tgl"`, `"swh"`). If the dictionary hasn't been built yet, it will be built automatically in the background on first call. |
+| `linguistic_search_grammar(query, lang="tgl", max_results=3)` | Search a pre-indexed grammar reference book for information about the target language. Returns matching passages with page numbers. Use for morphology, syntax, verb conjugation, sentence patterns, etc. Uses BM25 (via [`bm25s`](https://github.com/xhluca/bm25s)) over chunks extracted from a PDF. |
+| `linguistic_read_grammar_page(lang="tgl", page)` | Read a specific page from a grammar index. Use after `linguistic_search_grammar` to read surrounding context for a relevant passage. |
 
 #### Pre-building PanLex dictionaries
 
@@ -162,6 +162,6 @@ Functions exposed to the agent
 
 | Function | Description |
 |----------|-------------|
-| `expert.translate_text(text, source_lang="en", target_lang)` | Translate a passage of text using a dedicated translation model. Uses the TranslateGemma prompt format (`<<<source>>>en<<<target>>>tl<<<text>>>...`). `source_lang` and `target_lang` must be ISO 639-1 Alpha-2 language codes (e.g., `"en"`, `"tl"`, `"sw"`). |
-| `expert.consult_multilingual_lm(query, lang="English")` | Ask a strong multilingual LM for help. Use for verifying phrasing, checking grammar, suggesting idioms, or getting a second opinion on generated text. |
-| `expert.language_id(text, top_k=1)` | Identify the language of a text passage using [GlotLID](https://github.com/cisnlp/GlotLID). Returns an ISO 639-3 code with script (e.g., `tgl_Latn`, `ceb_Latn`) and confidence score. Use to verify generated text is in the target language. |
+| `expert_translate_text(text, source_lang="en", target_lang)` | Translate a passage of text using a dedicated translation model. Uses the TranslateGemma prompt format (`<<<source>>>en<<<target>>>tl<<<text>>>...`). `source_lang` and `target_lang` must be ISO 639-1 Alpha-2 language codes (e.g., `"en"`, `"tl"`, `"sw"`). |
+| `expert_consult_multilingual_lm(query, lang="English")` | Ask a strong multilingual LM for help. Use for verifying phrasing, checking grammar, suggesting idioms, or getting a second opinion on generated text. |
+| `expert_language_id(text, top_k=1)` | Identify the language of a text passage using [GlotLID](https://github.com/cisnlp/GlotLID). Returns an ISO 639-3 code with script (e.g., `tgl_Latn`, `ceb_Latn`) and confidence score. Use to verify generated text is in the target language. |
