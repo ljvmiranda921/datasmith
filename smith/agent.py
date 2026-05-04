@@ -1,7 +1,10 @@
 import json
+import logging
 from dataclasses import dataclass, field
 
 import litellm
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -49,7 +52,18 @@ class Agent:
             if self.response_format is not None:
                 kwargs["response_format"] = self.response_format
 
-            response = await litellm.acompletion(**kwargs)
+            # When things error out, just show what the error is all about...
+            try:
+                response = await litellm.acompletion(**kwargs)
+            except Exception as e:
+                log.error("acompletion failed: %r", e)
+                log.error(
+                    "request kwargs: %s", json.dumps(kwargs, default=str, indent=2)
+                )
+                body = getattr(getattr(e, "response", None), "text", None)
+                if body:
+                    log.error("response body: %s", body)
+                raise
             choice = response.choices[0]
             msg = choice.message
 
