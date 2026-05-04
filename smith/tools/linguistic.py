@@ -207,9 +207,7 @@ register(
                     },
                     "target_lang": {
                         "type": "string",
-                        "description": (
-                            "Target language ISO 639-3 code (e.g., 'tgl', 'swh', 'ceb', 'deu').",
-                        ),
+                        "description": "Target language ISO 639-3 code (e.g., 'tgl', 'swh', 'ceb', 'deu').",
                     },
                 },
                 "required": ["word", "target_lang"],
