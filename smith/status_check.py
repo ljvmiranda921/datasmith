@@ -4,18 +4,18 @@ import polars as pl
 
 _TEST_ARGS = {
     "noop": {"query": "test"},
-    "web.search": {"query": "test", "max_results": 1},
-    "web.news_search": {"query": "test", "max_results": 1},
-    "web.read_url": {"url": "https://example.com", "max_chars": 256},
-    "wikipedia.search": {"query": "test", "max_results": 1},
-    "wikipedia.fetch_page": {"title": "Earth", "max_chars": 256},
-    "linguistic.wiktionary_lookup": {"word": "hello"},
-    "linguistic.translate_word": {"word": "hello", "target_lang": "tgl"},
-    "expert.translate_text": {"text": "Hello", "target_lang": "tl"},
-    "expert.consult_multilingual_lm": {"query": "How do you say hello?", "lang": "Tagalog"},  # fmt: skip
-    "expert.language_id": {"text": "Kumusta ka na? Magandang umaga."},
-    "linguistic.search_grammar": {"query": "verb conjugation", "lang": "tgl"},
-    "linguistic.read_grammar_page": {"lang": "tgl", "page": 1},
+    "web_search": {"query": "test", "max_results": 1},
+    "web_news_search": {"query": "test", "max_results": 1},
+    "web_read_url": {"url": "https://example.com", "max_chars": 256},
+    "wikipedia_search": {"query": "test", "max_results": 1},
+    "wikipedia_fetch_page": {"title": "Earth", "max_chars": 256},
+    "linguistic_wiktionary_lookup": {"word": "hello"},
+    "linguistic_translate_word": {"word": "hello", "target_lang": "tgl"},
+    "expert_translate_text": {"text": "Hello", "target_lang": "tl"},
+    "expert_consult_multilingual_lm": {"query": "How do you say hello?", "lang": "Tagalog"},  # fmt: skip
+    "expert_language_id": {"text": "Kumusta ka na? Magandang umaga."},
+    "linguistic_search_grammar": {"query": "verb conjugation", "lang": "tgl"},
+    "linguistic_read_grammar_page": {"lang": "tgl", "page": 1},
 }
 
 

@@ -1,23 +1,27 @@
 # Here's our dev-loop setup
 
-MODEL="local/generator-model"
-LLAMA_URL="http://localhost:8080/v1"
 # DATA="ljvmiranda921/tulu-3-sft-subsampled-english-only"
 DATA="ljvmiranda921/gsd-seed-english"
 LIMIT=3
 OUTPUT="outputs/test_output.jsonl"
 
-export OPENAI_API_BASE="$LLAMA_URL"
-export OPENAI_API_KEY="dummy"
+# export OPENAI_API_BASE="$LLAMA_URL"
+# export OPENAI_API_BASE="https://ljvm2-edge-llm-resource.services.ai.azure.com/api/projects/ljvm2-edge-llm/openai/v1/responses"
+# MODEL="openai/gpt-5.4-mini"
+# MODEL="openai/DeepSeek-V3.2-Speciale"
+# MODEL="Llama-4-Maverick-17B-128E-Instruct-FP8"
+MODEL="openai/Kimi-K2.5"
+# MODEL="openai/Llama-3.3-70B-Instruct"
+# LLAMA_URL="http://localhost:8080/v1"
 
 # python -m smith.generate_per_turn \
-python -m smith.generate_full_trajectory \
+python -m smith.generate_per_turn \
     --model "$MODEL" \
-    --language "English" \
+    --language "Tagalog" \
     --prompt_dataset "$DATA" \
     --prompt_column "prompt" \
     --max_turns 8 \
-    --batch-size 1 \
+    --batch_size 1 \
     --shuffle \
     --limit "$LIMIT" \
     --max-concurrency 1 \

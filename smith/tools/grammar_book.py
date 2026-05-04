@@ -86,7 +86,7 @@ register(
     schema={
         "type": "function",
         "function": {
-            "name": "linguistic.search_grammar",
+            "name": "linguistic_search_grammar",
             "description": (
                 "Search a grammar reference book for information "
                 "about the target language. Returns matching "
@@ -122,7 +122,7 @@ register(
     schema={
         "type": "function",
         "function": {
-            "name": "linguistic.read_grammar_page",
+            "name": "linguistic_read_grammar_page",
             "description": (
                 "Read a specific page from a grammar reference "
                 "book. Use after search_grammar to read "

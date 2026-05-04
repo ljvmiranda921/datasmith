@@ -30,7 +30,7 @@ def search_wikipedia(query: str, lang: str = "en", max_results: int = 5) -> str:
         resp.raise_for_status()
         results = resp.json().get("query", {}).get("search", [])
     except Exception as e:
-        return f"Error: wikipedia.search failed: {e}"
+        return f"Error: wikipedia_search failed: {e}"
 
     if not results:
         return f"No Wikipedia articles found for '{query}' on {lang}.wikipedia.org."
@@ -66,11 +66,11 @@ register(
     schema={
         "type": "function",
         "function": {
-            "name": "wikipedia.search",
+            "name": "wikipedia_search",
             "description": (
                 "Search English Wikipedia for articles matching a query. "
                 "Returns titles and short snippets. Use this to find the "
-                "right article before calling wikipedia.fetch_page. The "
+                "right article before calling wikipedia_fetch_page. The "
                 "query MUST be in English — even if you are writing the "
                 "final dialogue in another language, phrase the search "
                 "terms in English (English Wikipedia has the broadest "
@@ -120,7 +120,7 @@ def fetch_wiki_page(
         resp.raise_for_status()
         pages = resp.json().get("query", {}).get("pages", {})
     except Exception as e:
-        return f"Error: wikipedia.fetch_page failed: {e}"
+        return f"Error: wikipedia_fetch_page failed: {e}"
 
     page = next(iter(pages.values()))
     if page.get("pageid") is None or "missing" in page:
@@ -144,10 +144,10 @@ register(
     schema={
         "type": "function",
         "function": {
-            "name": "wikipedia.fetch_page",
+            "name": "wikipedia_fetch_page",
             "description": (
                 "Fetch the full plain-text content of an English Wikipedia "
-                "article. Use this after wikipedia.search to get the actual "
+                "article. Use this after wikipedia_search to get the actual "
                 "article body for grounding. Pass the exact title from "
                 "search results — titles must be in English (as they appear "
                 "on en.wikipedia.org). Returns clean text without HTML or "
@@ -158,7 +158,7 @@ register(
                 "properties": {
                     "title": {
                         "type": "string",
-                        "description": "Exact English-Wikipedia article title (from wikipedia.search).",
+                        "description": "Exact English-Wikipedia article title (from wikipedia_search).",
                     },
                     "max_chars": {
                         "type": "integer",
