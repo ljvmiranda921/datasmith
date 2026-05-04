@@ -8,6 +8,7 @@ from typing import Literal
 
 import litellm
 from datasets import load_dataset
+from dotenv import load_dotenv
 from pydantic import BaseModel, ValidationError
 from tqdm import tqdm
 
@@ -16,6 +17,7 @@ from smith.prompts import FULL_TRAJECTORY_PROMPT, FULL_TRAJECTORY_SYSTEM_PROMPT
 from smith.tools import TOOLS, execute_tool
 from smith.utils.dataloader import load_seed_prompts
 
+load_dotenv()
 litellm.suppress_debug_info = True
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import litellm
 from datasets import load_dataset
+from dotenv import load_dotenv
 from tqdm import tqdm
 
 from smith.agent import Agent
@@ -24,6 +25,7 @@ from smith.prompts import (
 from smith.tools import TOOLS, execute_tool
 from smith.utils.dataloader import load_seed_prompts
 
+load_dotenv()
 litellm.suppress_debug_info = True
 logging.getLogger("LiteLLM").setLevel(logging.WARNING)
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
