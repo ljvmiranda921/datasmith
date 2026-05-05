@@ -27,5 +27,5 @@ docker run -itd --name "${CONTAINER_NAME}" \
 
 echo "Container '${CONTAINER_NAME}' started."
 echo "Set these env vars to connect:"
-echo "  export SMITH_TRANSLATION_MODEL=openai/translategemma"
-echo "  export SMITH_TRANSLATION_API_BASE=http://localhost:${PORT}/v1"
+echo "export SMITH_TRANSLATION_MODEL=openai/translategemma"
+echo "export SMITH_TRANSLATION_API_BASE=http://localhost:${PORT}/v1"

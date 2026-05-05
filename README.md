@@ -139,13 +139,6 @@ Use the provided launcher scripts to start the models via vLLM Docker:
 ```sh
 # Translation model (default: TranslateGemma 27B on port 8081)
 bash smith/utils/launch_translate_lm.sh
-
-# Multilingual LM (default: Gemma 3 27B IT on port 8082)
-bash smith/utils/launch_multilingual_lm.sh
-
-# Custom model / port
-bash smith/utils/launch_translate_lm.sh <hf-model-id> <port>
-bash smith/utils/launch_multilingual_lm.sh <hf-model-id> <port>
 ```
 
 Then set the env vars so the tools can connect:
@@ -153,9 +146,6 @@ Then set the env vars so the tools can connect:
 ```sh
 export SMITH_TRANSLATION_MODEL=openai/translategemma
 export SMITH_TRANSLATION_API_BASE=http://localhost:8081/v1
-
-export SMITH_MULTILINGUAL_MODEL=openai/multilingual-lm
-export SMITH_MULTILINGUAL_API_BASE=http://localhost:8082/v1
 ```
 
 Functions exposed to the agent

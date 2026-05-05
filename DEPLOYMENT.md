@@ -72,14 +72,6 @@ export SMITH_TRANSLATION_MODEL=openai/translategemma
 export SMITH_TRANSLATION_API_BASE=http://localhost:8081/v1
 ```
 
-Multilingual expert ([smith/utils/launch_multilingual_lm.sh](smith/utils/launch_multilingual_lm.sh)):
-
-```sh
-bash smith/utils/launch_multilingual_lm.sh                    # default: google/gemma-3-27b-it on :8082
-export SMITH_MULTILINGUAL_MODEL=openai/multilingual-lm
-export SMITH_MULTILINGUAL_API_BASE=http://localhost:8082/v1
-```
-
 Main agent on a third vLLM container — launch your own:
 
 ```sh
