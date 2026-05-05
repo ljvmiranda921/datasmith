@@ -243,3 +243,4 @@ drafts/*
 .claude
 outputs/*
 data/gsd-seed-english
+grammar_books/
