@@ -81,7 +81,7 @@ def get_args():
     parser.add_argument("--max-concurrency", type=int, default=10, help="Max concurrent conversations.")
     parser.add_argument("-o", "--output_path", type=str, default="data/conversations.jsonl", help="Output JSONL file path")
     parser.add_argument("--push_to_hub", type=str, default=None, help="Optional HuggingFace Hub repo to push to (e.g. 'username/dataset-name')")
-    parser.add_argument("--push_to_hub_config", type=str, default=None, help="Optional config name (subset) under the target repo, e.g. 'tagalog'. Defaults to the repo's 'default' config.")
+    parser.add_argument("--hf_config", type=str, default=None, help="Optional config name (subset) under the target repo, e.g. 'tagalog'. Defaults to the repo's 'default' config.")
     parser.add_argument("--append", action="store_true", default=False, help="When pushing to Hub, merge with existing rows in the target config and dedupe by 'id' (newer wins). No-op when --push_to_hub is unset.")
     # fmt: on
     return parser.parse_args()
@@ -119,7 +119,7 @@ def main():
         push_jsonl_to_hub(
             jsonl_path=Path(args.output_path),
             repo_id=args.push_to_hub,
-            config_name=args.push_to_hub_config or "default",
+            config_name=args.hf_config or "default",
             append=args.append,
         )
 
