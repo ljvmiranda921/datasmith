@@ -1,26 +1,30 @@
-# Here's our dev-loop setup
+# Submit as a SLURM array to fan out across languages, e.g.:
+#   sbatch --array=0-11 experiments/slurm_submit.ltl experiments/jobs/run_smith.sh
+# Each task picks one entry from LANGUAGES via $SLURM_ARRAY_TASK_ID.
 
-# DATA="ljvmiranda921/tulu-3-sft-subsampled-english-only"
+MODEL="openai/Kimi-K2.5"
+MAX_TURNS=8
+BATCH_SIZE=1
+MAX_CONCURRENCY=1
+LIMIT=1000
+OUTPUT_HF_DATASET="ljvmiranda921/gsd-smith-all"
+
+LANGUAGES=("Arabic" "German" "French" "Spanish" "Japanese" "Czech" "Indonesian" "Tagalog" "Cebuano" "Swahili" "Yoruba" "Kikuyu")
+LANGUAGE="${LANGUAGES[${SLURM_ARRAY_TASK_ID:-0}]}"
+
 DATA="ljvmiranda921/gsd-seed-english"
-LIMIT=3
-OUTPUT="outputs/test_output.jsonl"
+OUTPUT="outputs/smith-${LANGUAGE}.jsonl"
 
-# export OPENAI_API_BASE="$LLAMA_URL"
-# export OPENAI_API_BASE="https://ljvm2-edge-llm-resource.services.ai.azure.com/api/projects/ljvm2-edge-llm/openai/v1/responses"
-# MODEL="openai/gpt-5.4-mini"  # no agent trace
-MODEL="openai/Kimi-K2.5"  # best so far and can reason...
-# MODEL="openai/Mistral-Large-3"  # i dunno takes some time. maybe try generate full trajectory? still too long
-# LLAMA_URL="http://localhost:8080/v1"
-
-# python -m smith.generate_per_turn \
 python -m smith.generate_full_trajectory \
     --model "$MODEL" \
-    --language "Tagalog" \
+    --language "$LANGUAGE" \
     --prompt_dataset "$DATA" \
     --prompt_column "prompt" \
-    --max_turns 8 \
-    --batch_size 1 \
+    --max_turns "$MAX_TURNS" \
+    --batch_size "$BATCH_SIZE" \
     --shuffle \
     --limit "$LIMIT" \
-    --max-concurrency 1 \
-    --output_path "$OUTPUT"
+    --max-concurrency "$MAX_CONCURRENCY" \
+    --output_path "$OUTPUT" \
+    --push_to_hub "$OUTPUT_HF_DATASET" \
+    --push_to_hub_config "$LANGUAGE"

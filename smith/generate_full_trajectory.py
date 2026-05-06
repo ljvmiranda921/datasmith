@@ -82,6 +82,7 @@ def get_args():
     parser.add_argument("--max-concurrency", type=int, default=10, help="Max concurrent conversations.")
     parser.add_argument("-o", "--output_path", type=str, default="data/conversations.jsonl", help="Output JSONL file path")
     parser.add_argument("--push_to_hub", type=str, default=None, help="Optional HuggingFace Hub repo to push to (e.g. 'username/dataset-name')")
+    parser.add_argument("--push_to_hub_config", type=str, default=None, help="Optional config name (subset) under the target repo, e.g. 'tagalog'. Defaults to the repo's 'default' config.")
     # fmt: on
     return parser.parse_args()
 
@@ -115,9 +116,12 @@ def main():
     )
 
     if args.push_to_hub:
-        log.info(f"Pushing to HuggingFace Hub: {args.push_to_hub}")
+        target = args.push_to_hub
+        if args.push_to_hub_config:
+            target = f"{target} (config={args.push_to_hub_config})"
+        log.info(f"Pushing to HuggingFace Hub: {target}")
         ds = load_dataset("json", data_files=str(args.output_path), split="train")
-        ds.push_to_hub(args.push_to_hub)
+        ds.push_to_hub(args.push_to_hub, config_name=args.push_to_hub_config or "default")
         log.info(f"Pushed to https://huggingface.co/datasets/{args.push_to_hub}")
 
 
