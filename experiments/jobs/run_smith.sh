@@ -1,6 +1,5 @@
-# Submit as a SLURM array to fan out across languages, e.g.:
+# Usage:
 #   sbatch --array=0-11 experiments/slurm_submit.ltl experiments/jobs/run_smith.sh
-# Each task picks one entry from LANGUAGES via $SLURM_ARRAY_TASK_ID.
 
 MODEL="openai/Kimi-K2.5"
 MAX_TURNS=8
