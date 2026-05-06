@@ -244,3 +244,4 @@ drafts/*
 outputs/*
 data/gsd-seed-english
 grammar_books/
+logs/
