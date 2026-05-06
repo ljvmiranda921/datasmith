@@ -26,4 +26,5 @@ python -m smith.generate_full_trajectory \
     --max-concurrency "$MAX_CONCURRENCY" \
     --output_path "$OUTPUT" \
     --push_to_hub "$OUTPUT_HF_DATASET" \
-    --push_to_hub_config "$LANGUAGE"
+    --push_to_hub_config "$LANGUAGE" \
+    --append
