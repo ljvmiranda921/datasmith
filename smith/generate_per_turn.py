@@ -1,5 +1,6 @@
 import argparse
 import asyncio
+import hashlib
 import json
 import logging
 import random
@@ -85,7 +86,7 @@ def main():
 async def generate_batch(
     model: str,
     language: str,
-    seed_prompts: list[str],
+    seed_prompts: list[dict],
     max_turns: int,
     max_concurrency: int,
     reasoning: bool,
@@ -101,7 +102,8 @@ async def generate_batch(
 
     model (str): model name.
     language (str): the target language to generate conversations.
-    seed_prompts (list[str]): the seed prompts to generate conversations about.
+    seed_prompts (list[dict]): the seed prompt entries (with ``prompt`` and
+        optional ``source_id``).
     max_turns (int): the maximum number of turns per conversation.
     max_concurrency (int): number of semaphore objects to run.
     reasoning (bool): whether the model uses reasoning.
@@ -117,15 +119,14 @@ async def generate_batch(
     for batch_start in range(0, total, batch_size):
         batch = seed_prompts[batch_start : batch_start + batch_size]
 
-        async def _run(idx, prompt):
+        async def _run(entry):
             async with semaphore:
                 return (
-                    idx,
-                    prompt,
+                    entry,
                     await generate_multiturn(
                         model=model,
                         language=language,
-                        seed_prompt=prompt,
+                        seed_prompt=entry["prompt"],
                         max_turns=max_turns,
                         reasoning=reasoning,
                         personalize_trace=personalize_trace,
@@ -133,7 +134,7 @@ async def generate_batch(
                     ),
                 )
 
-        tasks = [_run(batch_start + i, p) for i, p in enumerate(batch)]
+        tasks = [_run(e) for e in batch]
         results = await asyncio.gather(*tasks, return_exceptions=True)
 
         with open(output_path, "a") as f:
@@ -141,15 +142,19 @@ async def generate_batch(
                 if isinstance(r, Exception):
                     log.exception(f"Failed: {r}")
                     continue
-                idx, prompt, conv = r
+                entry, conv = r
                 record = {
-                    "id": idx,
-                    "seed_prompt": prompt,
+                    "id": hashlib.sha256(
+                        f"{entry['prompt']}|{model}".encode()
+                    ).hexdigest(),
+                    "seed_prompt": entry["prompt"],
                     "language": language,
                     "model": model,
                     "messages": conv["messages"],
                     "agent_trace": conv["agent_trace"],
                 }
+                if "source_id" in entry:
+                    record["source_id"] = entry["source_id"]
                 f.write(json.dumps(record, ensure_ascii=False) + "\n")
         pbar.update(len(batch))
     pbar.close()

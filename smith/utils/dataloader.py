@@ -13,14 +13,26 @@ def load_seed_prompts(
     column: str,
     limit: int | None,
     shuffle: bool = False,
-) -> list[str]:
-    """Load seed prompts from a HuggingFace dataset or a local JSONL file."""
+) -> list[dict]:
+    """Load seed prompts from a HuggingFace dataset or a local JSONL file.
+
+    Returns a list of dicts with key ``prompt``, plus ``source_id`` when the
+    source dataset has that column.
+    """
     if dataset_name.endswith(".jsonl"):
         with open(dataset_name) as f:
-            prompts = [json.loads(line)[column] for line in f]
+            rows = [json.loads(line) for line in f]
+        prompts = [
+            {"prompt": r[column], **({"source_id": r["source_id"]} if "source_id" in r else {})}
+            for r in rows
+        ]
     else:
         ds = load_dataset(dataset_name, split=split)
-        prompts = [row[column] for row in ds]
+        has_source_id = "source_id" in ds.column_names
+        prompts = [
+            {"prompt": r[column], **({"source_id": r["source_id"]} if has_source_id else {})}
+            for r in ds
+        ]
 
     if shuffle:
         log.info("Shuffling prompt dataset before splitting")
