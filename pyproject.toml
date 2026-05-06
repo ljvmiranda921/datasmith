@@ -51,3 +51,6 @@ web = [
 wikipedia = [
     "httpx>=0.28.1",
 ]
+tdb = [
+    "flask>=3.0.0",
+]
