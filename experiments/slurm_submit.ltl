@@ -1,0 +1,26 @@
+#!/bin/bash
+#SBATCH --job-name=ltl-job
+#SBATCH --output=gpu-%j.log
+#SBATCH --nodelist=ltl-gpu04
+
+hostname
+nvidia-smi --list-gpus
+
+# Get job script from arguments
+JOB_SCRIPT=$1
+shift
+
+if [ -z "$JOB_SCRIPT" ]; then
+    echo "Error: No job script specified"
+    echo "Usage: sbatch slurm_submit.ltl <job_script> [args...]"
+    exit 1
+fi
+
+if [ ! -f "$JOB_SCRIPT" ]; then
+    echo "Error: Job script '$JOB_SCRIPT' not found"
+    exit 1
+fi
+
+source .venv/bin/activate
+# Execute the job script with remaining arguments
+bash "$JOB_SCRIPT" "$@"
