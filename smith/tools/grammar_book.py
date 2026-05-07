@@ -91,14 +91,18 @@ register(
                 "Search a grammar reference book for information "
                 "about the target language. Returns matching "
                 "passages with page numbers. Use for morphology, "
-                "syntax, verb conjugation, sentence patterns, etc."
+                "syntax, verb conjugation, sentence patterns, etc. "
+                "The index is BM25 (lexical), so use short keyword-style "
+                "queries that share vocabulary with the book — not natural-"
+                "language questions. Stop words and conversational phrasing "
+                "hurt recall."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
                     "query": {
                         "type": "string",
-                        "description": "Search query (e.g., 'verb conjugation past tense', 'pronoun system').",
+                        "description": "Keyword-style query targeting terms likely to appear in a grammar book (e.g., 'verb conjugation past tense', 'pronoun system', 'reduplication aspect'). Avoid full-sentence questions.",
                     },
                     "lang": {
                         "type": "string",

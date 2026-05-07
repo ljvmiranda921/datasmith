@@ -48,8 +48,10 @@ register(
                 "Search the web for pages matching a query. Returns a list "
                 "of titles, URLs, and short snippets (NOT full article "
                 "text). Use this for finding sources and for quick factual "
-                "lookups where a snippet is enough. Phrase the query in the "
-                "target language — that is how you steer language."
+                "lookups where a snippet is enough. Phrase the query in "
+                "English for better recall — most of the web is indexed in "
+                "English and English queries tend to surface higher-quality "
+                "sources."
             ),
             "parameters": {
                 "type": "object",
@@ -57,7 +59,7 @@ register(
                     "query": {
                         "type": "string",
                         "description": (
-                            "Search query, phrased in the target language."
+                            "Search query, phrased in English."
                         ),
                     },
                     "max_results": {
