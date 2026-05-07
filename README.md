@@ -15,7 +15,7 @@ In this work, we explore how we can nudge the model to use external information 
 
 ## Setup & Installation
 
-Make sure that you have `uv` in your system (see [download instructions](https://docs.astral.sh/uv/getting-started/installation/)). To install all dependencies, run `uv sync`. 
+Make sure that you have `uv` in your system (see [download instructions](https://docs.astral.sh/uv/getting-started/installation/)). To install the base dependencies, run `uv sync`. To install every dependency group at once (web, wikipedia, linguistic, expert, tdb), run `uv sync --all-groups`.
 
 ### Test multi-turn generation on a small model
 
