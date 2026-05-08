@@ -32,11 +32,12 @@ export TENSOR_PARALLELISM_SIZE=4
 export SERVER_ADDRESS=$(dig +short ${HOSTNAME}-hsn0)
 echo "SERVING ${MODEL} as '${SERVED_NAME}' on ${HOSTNAME}:${PORT} (TP=${TENSOR_PARALLELISM_SIZE})"
 
+module reset
 module load brics/nccl
 module list
 
-export CC=gcc
-export CXX=g++
+# export CC=gcc
+# export CXX=g++
 
 srun \
     --nodes=$SLURM_NNODES \
@@ -48,5 +49,9 @@ srun \
     --config $YAML_CONFIG \
     --host 0.0.0.0 \
     --port $PORT \
-    --max-num-seqs 512 \
+    --max-num-seqs 256 \
+    --max-model-len 262144 \
+    --reasoning-parser qwen3 \
+    --enable-auto-tool-choice \
+    --tool-call-parser qwen3_coder \
     --tensor_parallel_size=$TENSOR_PARALLELISM_SIZE
