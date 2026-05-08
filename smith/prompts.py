@@ -160,10 +160,9 @@ an AI assistant, written entirely in {language}.
 You will work in two phases:
 1. RESEARCH — actively use the tools provided to you to gather grounding \
 information about the topic before you write anything. Search, browse, look up \
-facts, cross-check sources. Make at least 2-3 distinct tool calls before \
-writing the dialogue. You may call tools several times and reason between \
-calls. Tool output may be in English; that is fine — you will translate into \
-{language} when you write the dialogue.
+facts, cross-check sources. You may call tools several times and reason \
+between calls. Tool output may be in English; that is fine — you will translate \
+into {language} when you write the dialogue.
 2. WRITE — once you have enough grounded information, emit the full dialogue \
 as structured output (a list of role/content messages).
 

@@ -76,7 +76,7 @@ def get_args():
     parser.add_argument("--batch_size", type=int, default=64, help="Number of conversations per batch (flush to disk after each batch)")
     parser.add_argument("-R", "--reasoning", action="store_true", default=False, help="Set thinking or reasoning on.")
     parser.add_argument("--sequential_tool_calls", action="store_true", default=False, help="Disable parallel tool calls. Required for models that only support one tool call per turn (e.g. Llama 3.3 / 4 on Azure Foundry).")
-    parser.add_argument("--min_tool_calls", type=int, default=1, help="Minimum number of tool calls to force on the first agent reply by setting tool_choice='required' until the count is reached. Default 1.")
+    parser.add_argument("--min_tool_calls", type=int, default=None, help="If set, force tool_choice='required' on the first agent reply until this many tool calls have been made. If unset (default), the model decides when to call tools.")
     parser.add_argument("--use_structured_response", action="store_true", default=False, help="Use the OpenAI-style response_format=json_schema constraint. NOTE: this combination (tools + response_format) crashes on llama.cpp.")
     parser.add_argument("--parse_max_retries", type=int, default=1, help="How many retries to do if the LM's output is not valid JSON.")
     parser.add_argument("--max_concurrency", type=int, default=10, help="Max concurrent conversations.")
@@ -138,7 +138,7 @@ async def generate_batch(
     batch_size: int,
     output_path: Path,
     sequential_tool_calls: bool = False,
-    min_tool_calls: int = 1,
+    min_tool_calls: int | None = None,
 ):
     """Generate conversations in batches, flushing to JSONL after each batch.
 
@@ -220,7 +220,7 @@ async def generate_one_trajectory(
     use_structured_response: bool = False,
     parse_max_retries: int = 1,
     sequential_tool_calls: bool = False,
-    min_tool_calls: int = 1,
+    min_tool_calls: int | None = None,
 ):
     """Generate one full multi-turn conversation in a single LM session.
 

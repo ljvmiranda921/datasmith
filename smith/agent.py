@@ -24,7 +24,7 @@ class Agent:
         reasoning: bool = False,
         response_format=None,
         parallel_tool_calls: bool = True,
-        min_tool_calls: int = 1,
+        min_tool_calls: int | None = None,
     ):
         self.model = model
         self.tools = tools or []
@@ -51,7 +51,11 @@ class Agent:
                 kwargs["tools"] = self.tools
                 if not self.parallel_tool_calls:
                     kwargs["parallel_tool_calls"] = False
-                if is_first_reply and tool_calls_made < self.min_tool_calls:
+                if (
+                    is_first_reply
+                    and self.min_tool_calls is not None
+                    and tool_calls_made < self.min_tool_calls
+                ):
                     kwargs["tool_choice"] = "required"
             if self.reasoning:
                 kwargs["reasoning_effort"] = "medium"
