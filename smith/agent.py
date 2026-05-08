@@ -38,6 +38,7 @@ class Agent:
         If there's a tool call, execute it and loop until we get a text response.
         RETURNS (ReplyResult): contains the final text and a trace of all intermediate steps (thinking, tool calls, tool results).
         """
+        is_first_turn = not any(m.get("role") == "assistant" for m in self.messages)
         self.messages.append({"role": "user", "content": user_message})
         trace = []
 
@@ -47,6 +48,9 @@ class Agent:
                 kwargs["tools"] = self.tools
                 if not self.parallel_tool_calls:
                     kwargs["parallel_tool_calls"] = False
+                if is_first_turn:
+                    kwargs["tool_choice"] = "required"
+                    is_first_turn = False
             if self.reasoning:
                 kwargs["reasoning_effort"] = "medium"
             if self.response_format is not None:
