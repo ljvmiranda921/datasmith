@@ -51,8 +51,8 @@ uv run python -m smith.generate_per_turn \
     --prompt_dataset "$SEEDS" \
     --prompt_column "prompt" \
     --max_turns 3 \
-    --batch-size 3 \
-    --max-concurrency 2 \
+    --batch_size 3 \
+    --max_concurrency 2 \
     --output_path "$OUTPUT"
 echo "OK: pipeline completed"
 

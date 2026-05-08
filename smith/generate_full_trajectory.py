@@ -78,7 +78,7 @@ def get_args():
     parser.add_argument("--sequential_tool_calls", action="store_true", default=False, help="Disable parallel tool calls. Required for models that only support one tool call per turn (e.g. Llama 3.3 / 4 on Azure Foundry).")
     parser.add_argument("--use_structured_response", action="store_true", default=False, help="Use the OpenAI-style response_format=json_schema constraint. NOTE: this combination (tools + response_format) crashes on llama.cpp.")
     parser.add_argument("--parse_max_retries", type=int, default=1, help="How many retries to do if the LM's output is not valid JSON.")
-    parser.add_argument("--max-concurrency", type=int, default=10, help="Max concurrent conversations.")
+    parser.add_argument("--max_concurrency", type=int, default=10, help="Max concurrent conversations.")
     parser.add_argument("-o", "--output_path", type=str, default="data/conversations.jsonl", help="Output JSONL file path")
     parser.add_argument("--push_to_hub", type=str, default=None, help="Optional HuggingFace Hub repo to push to (e.g. 'username/dataset-name')")
     parser.add_argument("--hf_config", type=str, default=None, help="Optional config name (subset) under the target repo, e.g. 'tagalog'. Defaults to the repo's 'default' config.")

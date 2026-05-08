@@ -22,5 +22,5 @@ python -m smith.generate_full_trajectory \
     --batch_size 1 \
     --shuffle \
     --limit "$LIMIT" \
-    --max-concurrency 1 \
+    --max_concurrency 1 \
     --output_path "$OUTPUT"

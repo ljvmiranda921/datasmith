@@ -23,7 +23,7 @@ python -m smith.generate_full_trajectory \
     --batch_size "$BATCH_SIZE" \
     --shuffle \
     --limit "$LIMIT" \
-    --max-concurrency "$MAX_CONCURRENCY" \
+    --max_concurrency "$MAX_CONCURRENCY" \
     --output_path "$OUTPUT" \
     --push_to_hub "$OUTPUT_HF_DATASET" \
     --hf_config "$LANGUAGE" \

@@ -19,6 +19,7 @@ export YAML_CONFIG="experiments/vllm_serve_config.yaml"
 export TENSOR_PARALLELISM_SIZE=4
 export SERVER_ADDRESS=$(dig +short ${HOSTNAME}-hsn0)
 echo "SERVING ${MODEL} as '${SERVED_NAME}' on ${HOSTNAME}:${PORT} (TP=${TENSOR_PARALLELISM_SIZE})"
+echo "OPENAI_API_BASE=http://${SERVER_ADDRESS}:${PORT}/v1"
 
 module reset
 module load brics/nccl
