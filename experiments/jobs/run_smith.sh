@@ -24,6 +24,7 @@ python -m smith.generate_full_trajectory \
     --shuffle \
     --limit "$LIMIT" \
     --max_concurrency "$MAX_CONCURRENCY" \
+    --min_tool_calls 5 \
     --output_path "$OUTPUT" \
     --push_to_hub "$OUTPUT_HF_DATASET" \
     --hf_config "$LANGUAGE" \
