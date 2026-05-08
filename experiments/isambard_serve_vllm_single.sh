@@ -4,7 +4,7 @@
 #SBATCH --gpus=4
 #SBATCH --time=4:00:00
 #SBATCH --exclusive
-#SBATCH --output=out/%x.%j.out
+#SBATCH --output=logs_vllm/%x.%j.out
 
 # Serve any HuggingFace model on Isambard (single node, 4 GPUs).
 # Usage: sbatch isambard_serve_vllm_single.sh <MODEL> [SERVED_NAME] [PORT]
@@ -18,11 +18,11 @@ if [ -z "$1" ]; then
     exit 1
 fi
 
-MODEL="$1"
-SERVED_NAME="${2:-$MODEL}"
+MODEL="Qwen/Qwen3-32B"
+SERVED_NAME="qwen3-32b"
 PORT="${3:-8000}"
 
-mkdir -p out
+mkdir -p logs_vllm
 
 source .venv/bin/activate
 export HF_HOME=$PROJECTDIR/ljvm2/huggingface
@@ -50,8 +50,8 @@ srun \
     --host 0.0.0.0 \
     --port $PORT \
     --max-num-seqs 256 \
-    --max-model-len 262144 \
+    --max-model-len 40960 \
     --reasoning-parser qwen3 \
     --enable-auto-tool-choice \
-    --tool-call-parser qwen3_coder \
+    --tool-call-parser hermes \
     --tensor_parallel_size=$TENSOR_PARALLELISM_SIZE
