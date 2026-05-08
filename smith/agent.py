@@ -101,6 +101,7 @@ class Agent:
                 fn_name = tool_call.function.name
                 fn_args = json.loads(tool_call.function.arguments)
 
+                log.info("%s(%s)", fn_name, ", ".join(f"{k}={v!r}" for k, v in fn_args.items()))  # fmt: skip
                 trace.append({"type": "tool_call", "name": fn_name, "arguments": fn_args})  # fmt: skip
                 result = (
                     tool_executor(fn_name, fn_args)
