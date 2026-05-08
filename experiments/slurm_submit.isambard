@@ -1,10 +1,12 @@
 #!/bin/bash
 #SBATCH --job-name=isambard-job
 #SBATCH --gpus=1
-#SBATCH --output=gpu-%j.log
+#SBATCH --output=logs/gpu-%j.log
 #SBATCH --time=10:00:00
 
 module load cray-python
+
+mkdir -p logs
 
 hostname
 nvidia-smi --list-gpus
