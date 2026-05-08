@@ -6,18 +6,6 @@
 #SBATCH --exclusive
 #SBATCH --output=logs_vllm/%x.%j.out
 
-# Serve any HuggingFace model on Isambard (single node, 4 GPUs).
-# Usage: sbatch isambard_serve_vllm_single.sh <MODEL> [SERVED_NAME] [PORT]
-#   MODEL         HuggingFace model ID (required, e.g., google/gemma-3-27b-it)
-#   SERVED_NAME   Name to expose via the API (default: same as MODEL)
-#   PORT          Port to bind (default: 8000)
-
-if [ -z "$1" ]; then
-    echo "Error: MODEL is required."
-    echo "Usage: sbatch $0 <MODEL> [SERVED_NAME] [PORT]"
-    exit 1
-fi
-
 MODEL="Qwen/Qwen3-32B"
 SERVED_NAME="qwen3-32b"
 PORT="${3:-8000}"
