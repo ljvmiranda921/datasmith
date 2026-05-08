@@ -21,6 +21,12 @@ export SERVER_ADDRESS=$(dig +short ${HOSTNAME}-hsn0)
 echo "SERVING ${MODEL} as '${SERVED_NAME}' on ${HOSTNAME}:${PORT} (TP=${TENSOR_PARALLELISM_SIZE})"
 echo "OPENAI_API_BASE=http://${SERVER_ADDRESS}:${PORT}/v1"
 
+mkdir -p endpoints
+cat > endpoints/${SERVED_NAME}.env <<EOF
+export OPENAI_API_BASE=http://${SERVER_ADDRESS}:${PORT}/v1
+export OPENAI_API_KEY=dummy
+EOF
+
 module reset
 module load brics/nccl
 module list

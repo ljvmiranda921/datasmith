@@ -32,6 +32,30 @@ Then on a separate terminal, run the end-to-end test:
 bash tests/test_e2e.sh
 ```
 
+### Launching servers on Isambard
+
+Three vLLM servers can be launched as separate Slurm jobs (each on one 4-GPU node, exclusive):
+
+```sh
+sbatch experiments/isambard_serve_vllm_single.sh    # main agent (Qwen3-32B), port 8000
+sbatch experiments/isambard_launch_translate_lm.sh  # TranslateGemma, port 8081
+sbatch experiments/isambard_launch_multilingual_lm.sh  # Gemma-3-27B-IT, port 8082
+```
+
+Each script writes `endpoints/<served-name>.env` with the right `*_API_BASE` and model env vars on startup. From the client node:
+
+```sh
+source endpoints/qwen3-32b.env
+source endpoints/translategemma.env
+source endpoints/multilingual-lm.env
+```
+
+To submit a job and block until the server is ready (no log-grepping):
+
+```sh
+bash experiments/jobs/submit_and_wait.sh experiments/isambard_launch_translate_lm.sh
+```
+
 ## Overview of Available Tools
 
 You can check which tools are working via the command: `python -m smith.status_check`
