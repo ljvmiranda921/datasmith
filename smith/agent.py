@@ -24,12 +24,14 @@ class Agent:
         reasoning: bool = False,
         response_format=None,
         parallel_tool_calls: bool = True,
+        min_tool_calls: int = 1,
     ):
         self.model = model
         self.tools = tools or []
         self.reasoning = reasoning
         self.response_format = response_format
         self.parallel_tool_calls = parallel_tool_calls
+        self.min_tool_calls = min_tool_calls
         self.messages = [{"role": "system", "content": system_prompt}]
 
     async def reply(self, user_message: str, tool_executor=None) -> ReplyResult:
@@ -38,9 +40,10 @@ class Agent:
         If there's a tool call, execute it and loop until we get a text response.
         RETURNS (ReplyResult): contains the final text and a trace of all intermediate steps (thinking, tool calls, tool results).
         """
-        is_first_turn = not any(m.get("role") == "assistant" for m in self.messages)
+        is_first_reply = not any(m.get("role") == "assistant" for m in self.messages)
         self.messages.append({"role": "user", "content": user_message})
         trace = []
+        tool_calls_made = 0
 
         while True:
             kwargs = dict(model=self.model, messages=self.messages)
@@ -48,9 +51,8 @@ class Agent:
                 kwargs["tools"] = self.tools
                 if not self.parallel_tool_calls:
                     kwargs["parallel_tool_calls"] = False
-                if is_first_turn:
+                if is_first_reply and tool_calls_made < self.min_tool_calls:
                     kwargs["tool_choice"] = "required"
-                    is_first_turn = False
             if self.reasoning:
                 kwargs["reasoning_effort"] = "medium"
             if self.response_format is not None:
@@ -90,6 +92,7 @@ class Agent:
             if not msg.tool_calls:
                 return ReplyResult(content=msg.content, trace=trace)
 
+            tool_calls_made += len(msg.tool_calls)
             for tool_call in msg.tool_calls:
                 fn_name = tool_call.function.name
                 fn_args = json.loads(tool_call.function.arguments)

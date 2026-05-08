@@ -46,6 +46,7 @@ def get_args():
     parser.add_argument("--batch_size", type=int, default=64, help="Number of conversations per batch (flush to disk after each batch)")
     parser.add_argument("-R", "--reasoning", action="store_true", default=False, help="Set thinking or reasoning on.")
     parser.add_argument("--sequential_tool_calls", action="store_true", default=False, help="Disable parallel tool calls. Required for models that only support one tool call per turn (e.g. Llama 3.3 / 4 on Azure Foundry).")
+    parser.add_argument("--min_tool_calls", type=int, default=1, help="Minimum number of tool calls to force on the first agent reply by setting tool_choice='required' until the count is reached. Default 1.")
     parser.add_argument("--personalize_trace", action="store_true", default=False, help="Rewrite user-agent traces from third-person to first-person.")
     parser.add_argument("--max_concurrency", type=int, default=10, help="Max concurrent conversations.")
     parser.add_argument("-o", "--output_path", type=str, default="data/conversations.jsonl", help="Output JSONL file path")
@@ -74,6 +75,7 @@ def main():
             batch_size=args.batch_size,
             output_path=Path(args.output_path),
             sequential_tool_calls=args.sequential_tool_calls,
+            min_tool_calls=args.min_tool_calls,
         )
     )
 
@@ -97,6 +99,7 @@ async def generate_batch(
     batch_size: int,
     output_path: Path,
     sequential_tool_calls: bool = False,
+    min_tool_calls: int = 1,
 ):
     """Generate conversations in batches, flushing to JSONL after each batch.
 
@@ -134,6 +137,7 @@ async def generate_batch(
                         reasoning=reasoning,
                         personalize_trace=personalize_trace,
                         sequential_tool_calls=sequential_tool_calls,
+                        min_tool_calls=min_tool_calls,
                     ),
                 )
 
@@ -171,6 +175,7 @@ async def generate_multiturn(
     reasoning: bool = False,
     personalize_trace: bool = False,
     sequential_tool_calls: bool = False,
+    min_tool_calls: int = 1,
 ):
     """Generate one multi-turn conversation from a seed prompt, one turn per LM call.
 
@@ -191,6 +196,7 @@ async def generate_multiturn(
         tools=TOOLS,
         reasoning=reasoning,
         parallel_tool_calls=not sequential_tool_calls,
+        min_tool_calls=min_tool_calls,
     )
     asst_agent = Agent(
         model=model,
@@ -198,6 +204,7 @@ async def generate_multiturn(
         tools=TOOLS,
         reasoning=reasoning,
         parallel_tool_calls=not sequential_tool_calls,
+        min_tool_calls=min_tool_calls,
     )
 
     # Let's just generate random num_turns, it's kinda hard to detect whether

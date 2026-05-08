@@ -76,6 +76,7 @@ def get_args():
     parser.add_argument("--batch_size", type=int, default=64, help="Number of conversations per batch (flush to disk after each batch)")
     parser.add_argument("-R", "--reasoning", action="store_true", default=False, help="Set thinking or reasoning on.")
     parser.add_argument("--sequential_tool_calls", action="store_true", default=False, help="Disable parallel tool calls. Required for models that only support one tool call per turn (e.g. Llama 3.3 / 4 on Azure Foundry).")
+    parser.add_argument("--min_tool_calls", type=int, default=1, help="Minimum number of tool calls to force on the first agent reply by setting tool_choice='required' until the count is reached. Default 1.")
     parser.add_argument("--use_structured_response", action="store_true", default=False, help="Use the OpenAI-style response_format=json_schema constraint. NOTE: this combination (tools + response_format) crashes on llama.cpp.")
     parser.add_argument("--parse_max_retries", type=int, default=1, help="How many retries to do if the LM's output is not valid JSON.")
     parser.add_argument("--max_concurrency", type=int, default=10, help="Max concurrent conversations.")
@@ -112,6 +113,7 @@ def main():
             batch_size=args.batch_size,
             output_path=Path(args.output_path),
             sequential_tool_calls=args.sequential_tool_calls,
+            min_tool_calls=args.min_tool_calls,
         )
     )
 
@@ -136,6 +138,7 @@ async def generate_batch(
     batch_size: int,
     output_path: Path,
     sequential_tool_calls: bool = False,
+    min_tool_calls: int = 1,
 ):
     """Generate conversations in batches, flushing to JSONL after each batch.
 
@@ -178,6 +181,7 @@ async def generate_batch(
                         use_structured_response=use_structured_response,
                         parse_max_retries=parse_max_retries,
                         sequential_tool_calls=sequential_tool_calls,
+                        min_tool_calls=min_tool_calls,
                     ),
                 )
 
@@ -216,6 +220,7 @@ async def generate_one_trajectory(
     use_structured_response: bool = False,
     parse_max_retries: int = 1,
     sequential_tool_calls: bool = False,
+    min_tool_calls: int = 1,
 ):
     """Generate one full multi-turn conversation in a single LM session.
 
@@ -246,6 +251,7 @@ async def generate_one_trajectory(
             CONVERSATION_RESPONSE_FORMAT if use_structured_response else None
         ),
         parallel_tool_calls=not sequential_tool_calls,
+        min_tool_calls=min_tool_calls,
     )
 
     num_turns = random.randrange(2, max_turns + 1, 2)
