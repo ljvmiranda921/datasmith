@@ -1,5 +1,5 @@
 #!/bin/bash
-# Drop-in replacement for isambard_launch_multilingual_lm.sh:
+# Drop-in replacement for experiments/launch/isambard_multilingual_lm.sh:
 # instead of starting a local vLLM job, point the multilingual LM at an
 # Azure-hosted model (e.g., Kimi-K2.5).
 #

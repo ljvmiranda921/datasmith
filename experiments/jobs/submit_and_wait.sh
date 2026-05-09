@@ -4,7 +4,7 @@
 # endpoint env vars, then exits (the job keeps running).
 #
 # Usage:
-#   bash experiments/jobs/submit_and_wait.sh experiments/isambard_launch_translate_lm.sh
+#   bash experiments/jobs/submit_and_wait.sh experiments/launch/isambard_translate_lm.sh
 
 set -euo pipefail
 

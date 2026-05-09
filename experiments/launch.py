@@ -1,0 +1,198 @@
+"""Orchestrate Slurm-launched vLLM endpoints + Azure overrides for SMITH."""
+
+import argparse
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+ENDPOINTS = REPO_ROOT / "endpoints"
+
+MODELS = {
+    "qwen": {
+        "provider": "vllm",
+        "launch_script": "experiments/launch/isambard_fcalling.sh",
+        "litellm_model": "openai/qwen3-32b",
+    },
+    "gemma3": {
+        "provider": "vllm",
+        "launch_script": "experiments/launch/isambard_multilingual_lm.sh",
+        "litellm_model": "openai/multilingual-lm",
+    },
+    "kimi": {
+        "provider": "azure",
+        "litellm_model": "openai/Kimi-K2.5",
+    },
+    "translategemma": {
+        "provider": "vllm",
+        "launch_script": "experiments/launch/isambard_translate_lm.sh",
+        "litellm_model": "openai/translategemma",
+    },
+}
+
+
+def get_args():
+    # fmt: off
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--main_lm", choices=["qwen", "gemma3", "kimi"], required=True)
+    parser.add_argument("--multilingual_lm", choices=["qwen", "gemma3", "kimi"], required=True)
+    parser.add_argument("--timeout", type=int, default=900, help="Seconds to wait for each vLLM server to come up.")
+    # fmt: on
+    return parser.parse_args()
+
+
+def main():
+    args = get_args()
+    ENDPOINTS.mkdir(exist_ok=True)
+
+    roles = [
+        ("main", args.main_lm),
+        ("multilingual", args.multilingual_lm),
+        ("translate", "translategemma"),
+    ]
+
+    vllm_jobs: dict[str, dict] = {}
+    for _, alias in roles:
+        if MODELS[alias]["provider"] == "vllm" and alias not in vllm_jobs:
+            script = MODELS[alias]["launch_script"]
+            print(f"Submitting {alias} ({script})")
+            job_id = sbatch(script)
+            vllm_jobs[alias] = {"job_id": job_id}
+            print(f"  job_id={job_id}")
+
+    for alias, info in vllm_jobs.items():
+        for _ in range(10):
+            try:
+                info["log"] = stdout_path(info["job_id"])
+                break
+            except (RuntimeError, subprocess.CalledProcessError):
+                time.sleep(2)
+        else:
+            sys.exit(f"Slurm didn't register job {info['job_id']}")
+
+    for alias, info in vllm_jobs.items():
+        print(f"Waiting for {alias} (log {info['log']})...")
+        info["info"] = wait_for_serving(info["log"], args.timeout)
+        print(f"  up at http://{info['info']['host']}:{info['info']['port']}/v1")
+
+    azure = None
+    for role, alias in roles:
+        provider = MODELS[alias]["provider"]
+        if provider == "vllm":
+            v = vllm_jobs[alias]
+            api_base = f"http://{v['info']['host']}:{v['info']['port']}/v1"
+            litellm_model = MODELS[alias]["litellm_model"]
+            if role == "main":
+                write_main(api_base, "dummy", litellm_model)
+            elif role == "multilingual":
+                write_multilingual(api_base, litellm_model)
+            elif role == "translate":
+                write_translate(api_base, litellm_model)
+        else:  # azure
+            if azure is None:
+                azure = get_azure_creds()
+            api_base, api_key = azure
+            litellm_model = MODELS[alias]["litellm_model"]
+            if role == "main":
+                write_main(api_base, api_key, litellm_model)
+            elif role == "multilingual":
+                write_multilingual(api_base, litellm_model, api_key)
+            else:
+                sys.exit("translategemma cannot be Azure")
+
+    print("\nAll endpoints written. Source them with:")
+    for role, _ in roles:
+        f = {
+            "main": "main-lm.env",
+            "multilingual": "multilingual-lm.env",
+            "translate": "translategemma.env",
+        }[role]
+        print(f"  source endpoints/{f}")
+
+
+def sbatch(script: str) -> int:
+    out = subprocess.check_output(
+        ["sbatch", "--parsable", script], cwd=REPO_ROOT, text=True
+    ).strip()
+    return int(out)
+
+
+def stdout_path(job_id: int) -> Path:
+    out = subprocess.check_output(["scontrol", "show", "job", str(job_id)], text=True)
+    m = re.search(r"StdOut=(\S+)", out)
+    if not m:
+        raise RuntimeError(f"No StdOut for job {job_id}")
+    return Path(m.group(1))
+
+
+def wait_for_serving(log_path: Path, timeout: int) -> dict:
+    """Poll the log file until SERVING and the hsn0 URL line both appear."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if log_path.exists():
+            content = log_path.read_text()
+            m_serv = re.search(
+                r"^SERVING \S+ as '(\S+)' on \S+:(\d+)", content, re.MULTILINE
+            )
+            m_url = re.search(r"http://(\d+\.\d+\.\d+\.\d+):(\d+)/v1", content)
+            if m_serv and m_url:
+                return {
+                    "served_name": m_serv.group(1),
+                    "port": int(m_serv.group(2)),
+                    "host": m_url.group(1),
+                }
+        time.sleep(3)
+    raise TimeoutError(f"Server didn't print SERVING in {timeout}s; check {log_path}")
+
+
+def get_azure_creds() -> tuple[str, str]:
+    env_path = REPO_ROOT / ".env"
+    if not env_path.exists():
+        sys.exit(f".env not found at {env_path}; required for Azure roles")
+    base = key = None
+    for line in env_path.read_text().splitlines():
+        line = line.strip()
+        if line.startswith("OPENAI_API_BASE="):
+            base = line.split("=", 1)[1].strip().strip('"').strip("'")
+        elif line.startswith("OPENAI_API_KEY="):
+            key = line.split("=", 1)[1].strip().strip('"').strip("'")
+    if not (base and key):
+        sys.exit("OPENAI_API_BASE and OPENAI_API_KEY must be set in .env")
+    return base, key
+
+
+def write_main(api_base: str, api_key: str, litellm_model: str):
+    out = ENDPOINTS / "main-lm.env"
+    out.write_text(
+        f"export OPENAI_API_BASE={api_base}\n"
+        f"export OPENAI_API_KEY={api_key}\n"
+        f"export MAIN_LM_MODEL={litellm_model}\n"
+    )
+    print(f"  -> {out.relative_to(REPO_ROOT)} (model={litellm_model})")
+
+
+def write_multilingual(api_base: str, litellm_model: str, api_key: str | None = None):
+    out = ENDPOINTS / "multilingual-lm.env"
+    lines = [
+        f"export SMITH_MULTILINGUAL_API_BASE={api_base}",
+        f"export SMITH_MULTILINGUAL_MODEL={litellm_model}",
+    ]
+    if api_key:
+        lines.append(f"export OPENAI_API_KEY={api_key}")
+    out.write_text("\n".join(lines) + "\n")
+    print(f"  -> {out.relative_to(REPO_ROOT)} (model={litellm_model})")
+
+
+def write_translate(api_base: str, litellm_model: str):
+    out = ENDPOINTS / "translategemma.env"
+    out.write_text(
+        f"export SMITH_TRANSLATION_API_BASE={api_base}\n"
+        f"export SMITH_TRANSLATION_MODEL={litellm_model}\n"
+    )
+    print(f"-> {out.relative_to(REPO_ROOT)} (model={litellm_model})")
+
+
+if __name__ == "__main__":
+    main()

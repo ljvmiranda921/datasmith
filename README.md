@@ -37,15 +37,15 @@ bash tests/test_e2e.sh
 Three vLLM servers can be launched as separate Slurm jobs (each on one 4-GPU node, exclusive):
 
 ```sh
-sbatch experiments/isambard_launch_fcalling.sh    # main agent (Qwen3-32B), port 8000
-sbatch experiments/isambard_launch_translate_lm.sh  # TranslateGemma, port 8081
-sbatch experiments/isambard_launch_multilingual_lm.sh  # Gemma-3-27B-IT, port 8082
+sbatch experiments/launch/isambard_fcalling.sh    # main agent (Qwen3-32B), port 8000
+sbatch experiments/launch/isambard_translate_lm.sh  # TranslateGemma, port 8081
+sbatch experiments/launch/isambard_multilingual_lm.sh  # Gemma-3-27B-IT, port 8082
 ```
 
 Each script writes `endpoints/<served-name>.env` with the right `*_API_BASE` and model env vars on startup. From the client node:
 
 ```sh
-source endpoints/qwen3-32b.env
+source endpoints/main-lm.env
 source endpoints/translategemma.env
 source endpoints/multilingual-lm.env
 ```
@@ -53,7 +53,7 @@ source endpoints/multilingual-lm.env
 To submit a job and block until the server is ready (no log-grepping):
 
 ```sh
-bash experiments/jobs/submit_and_wait.sh experiments/isambard_launch_translate_lm.sh
+bash experiments/jobs/submit_and_wait.sh experiments/launch/isambard_translate_lm.sh
 ```
 
 To use an Azure-hosted model (e.g. Kimi-K2.5) as the multilingual LM instead of running a local vLLM job, run the drop-in setup script (reads `OPENAI_API_BASE` and `OPENAI_API_KEY` from `.env`) and source the resulting endpoint file:

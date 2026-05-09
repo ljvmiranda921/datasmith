@@ -1,16 +1,19 @@
 #!/bin/bash
-#SBATCH --job-name=main-vllm
+#SBATCH --job-name=multilingual-lm
 #SBATCH --nodes=1
 #SBATCH --gpus=4
 #SBATCH --time=4:00:00
 #SBATCH --exclusive
 #SBATCH --output=logs_vllm/%x.%j.out
 
-MODEL="Qwen/Qwen3-32B"
-SERVED_NAME="qwen3-32b"
-PORT="${3:-8000}"
+# Launch a multilingual LM via vLLM on Isambard (single node, 4 GPUs).
+# Usage: sbatch experiments/launch/isambard_multilingual_lm.sh [MODEL] [PORT]
+#   MODEL  HuggingFace model ID (default: google/gemma-3-27b-it)
+#   PORT   Port to bind (default: 8082)
 
-mkdir -p logs_vllm
+MODEL="${1:-google/gemma-3-27b-it}"
+PORT="${2:-8082}"
+SERVED_NAME="multilingual-lm"
 
 source .venv/bin/activate
 export HF_HOME=$PROJECTDIR/ljvm2/huggingface
@@ -19,12 +22,12 @@ export YAML_CONFIG="experiments/vllm_serve_config.yaml"
 export TENSOR_PARALLELISM_SIZE=4
 export SERVER_ADDRESS=$(dig +short ${HOSTNAME}-hsn0)
 echo "SERVING ${MODEL} as '${SERVED_NAME}' on ${HOSTNAME}:${PORT} (TP=${TENSOR_PARALLELISM_SIZE})"
-echo "OPENAI_API_BASE=http://${SERVER_ADDRESS}:${PORT}/v1"
+echo "SMITH_MULTILINGUAL_API_BASE=http://${SERVER_ADDRESS}:${PORT}/v1"
 
 mkdir -p endpoints
 cat > endpoints/${SERVED_NAME}.env <<EOF
-export OPENAI_API_BASE=http://${SERVER_ADDRESS}:${PORT}/v1
-export OPENAI_API_KEY=dummy
+export SMITH_MULTILINGUAL_API_BASE=http://${SERVER_ADDRESS}:${PORT}/v1
+export SMITH_MULTILINGUAL_MODEL=openai/${SERVED_NAME}
 EOF
 
 module reset
@@ -45,8 +48,4 @@ srun \
     --host 0.0.0.0 \
     --port $PORT \
     --max-num-seqs 256 \
-    --max-model-len 40960 \
-    --reasoning-parser qwen3 \
-    --enable-auto-tool-choice \
-    --tool-call-parser hermes \
     --tensor_parallel_size=$TENSOR_PARALLELISM_SIZE

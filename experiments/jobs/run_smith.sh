@@ -1,11 +1,11 @@
 # Usage:
 #   sbatch --array=0-11 experiments/slurm_submit.ltl experiments/jobs/run_smith.sh
 
-source endpoints/qwen3-32b.env
+source endpoints/main-lm.env
 source endpoints/translategemma.env
 source endpoints/multilingual-lm.env
 
-MODEL="openai/qwen3-32b"
+MODEL="${MAIN_LM_MODEL:-openai/qwen3-32b}"
 MAX_TURNS=8
 BATCH_SIZE=16
 MAX_CONCURRENCY=3
