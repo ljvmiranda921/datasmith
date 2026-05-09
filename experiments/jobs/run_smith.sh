@@ -5,7 +5,7 @@ source endpoints/qwen3-32b.env
 source endpoints/translategemma.env
 source endpoints/multilingual-lm.env
 
-MODEL="openai/Kimi-K2.5"
+MODEL="openai/qwen3-32b"
 MAX_TURNS=8
 BATCH_SIZE=16
 MAX_CONCURRENCY=3
