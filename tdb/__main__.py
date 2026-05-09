@@ -14,9 +14,9 @@ PAGE_SIZE = 10
 def get_args():
     # fmt: off
     parser = argparse.ArgumentParser(prog="tdb", description="Web viewer for agent traces.")
-    parser.add_argument("source", help="Path to a .jsonl file OR a HuggingFace dataset id (e.g. 'org/dataset-name').")
-    parser.add_argument("--config", default=None, help="HF dataset config name. Ignored for .jsonl sources.")
-    parser.add_argument("--split", default="train", help="HF dataset split. Default: train. Ignored for .jsonl sources.")
+    parser.add_argument("source", nargs="+", help="One or more sources, each a .jsonl path OR a HuggingFace dataset id. All sources are concatenated.")
+    parser.add_argument("--config", default=None, help="HF dataset config name (applied to every HF source). Ignored for .jsonl sources.")
+    parser.add_argument("--split", default="train", help="HF dataset split (applied to every HF source). Default: train. Ignored for .jsonl sources.")
     parser.add_argument("--field_name", default="agent_trace", help="Record field to render. Default: agent_trace.")
     parser.add_argument("--host", default="127.0.0.1", help="Host to bind. Default: 127.0.0.1.")
     parser.add_argument("--port", type=int, default=8050, help="Port to bind. Default: 8050.")
@@ -27,11 +27,13 @@ def get_args():
 def main():
     args = get_args()
 
-    log.info(
-        f"Loading records from {args.source} (config={args.config}, split={args.split})"
-    )
-    records = load_records(args.source, config=args.config, split=args.split)
-    log.info(f"Loaded {len(records)} record(s)")
+    records: list[dict] = []
+    for src in args.source:
+        log.info(f"Loading records from {src} (config={args.config}, split={args.split})")
+        rs = load_records(src, config=args.config, split=args.split)
+        log.info(f"  loaded {len(rs)} record(s) from {src}")
+        records.extend(rs)
+    log.info(f"Total records loaded: {len(records)}")
 
     app = Flask(__name__)
 
