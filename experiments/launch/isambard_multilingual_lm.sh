@@ -17,6 +17,9 @@ SERVED_NAME="multilingual-lm"
 
 source .venv/bin/activate
 export HF_HOME=$PROJECTDIR/ljvm2/huggingface
+if [[ -z "${HF_TOKEN:-}" && -f .env ]]; then
+    export HF_TOKEN=$(grep -E '^HF_TOKEN=' .env | head -1 | cut -d= -f2- | tr -d '"' | tr -d "'")
+fi
 
 export YAML_CONFIG="experiments/vllm_serve_config.yaml"
 export TENSOR_PARALLELISM_SIZE=4
