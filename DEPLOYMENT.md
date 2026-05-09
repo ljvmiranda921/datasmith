@@ -52,33 +52,37 @@ Caveats:
 
 ## 2. vLLM on Isambard (Slurm)
 
-Scripts are in [experiments/](experiments/):
+Recommended path: [experiments/launch.py](experiments/launch.py) orchestrates all three roles, sbatches the right serve scripts, waits for each to come up, and writes role-correct endpoint files under `endpoints/`.
+
+```sh
+python experiments/launch.py --main_lm qwen --multilingual_lm kimi
+# or any combination of {qwen, gemma3, kimi} for either role; translate is always TranslateGemma
+```
+
+After it returns, source the endpoint files from any node:
+
+```sh
+source endpoints/main-lm.env          # OPENAI_API_BASE, OPENAI_API_KEY, MAIN_LM_MODEL
+source endpoints/multilingual-lm.env  # SMITH_MULTILINGUAL_API_BASE, SMITH_MULTILINGUAL_MODEL (+ OPENAI_API_KEY if Azure)
+source endpoints/translategemma.env   # SMITH_TRANSLATION_API_BASE, SMITH_TRANSLATION_MODEL
+```
+
+The underlying serve scripts (also runnable directly via `sbatch` if you want manual control):
 
 | Script | Purpose |
 | --- | --- |
-| [experiments/isambard_serve_vllm_single.sh](experiments/isambard_serve_vllm_single.sh) | Generic single-node, 4-GPU vLLM serve for any HF model |
-| [experiments/isambard_launch_translate_lm.sh](experiments/isambard_launch_translate_lm.sh) | Translation expert (TranslateGemma 27B by default) |
-| [experiments/isambard_launch_multilingual_lm.sh](experiments/isambard_launch_multilingual_lm.sh) | Multilingual expert (Gemma 3 27B by default) |
+| [experiments/launch/isambard_fcalling.sh](experiments/launch/isambard_fcalling.sh) | Main agent (Qwen3-32B), reasoning + Hermes tool parser, port 8000 |
+| [experiments/launch/isambard_translate_lm.sh](experiments/launch/isambard_translate_lm.sh) | Translation expert (TranslateGemma 27B), port 8081 |
+| [experiments/launch/isambard_multilingual_lm.sh](experiments/launch/isambard_multilingual_lm.sh) | Multilingual expert (Gemma 3 27B), port 8082 |
 
-Submit:
-
-```sh
-sbatch experiments/isambard_serve_vllm_single.sh <hf-model> [served-name] [port]
-sbatch experiments/isambard_launch_translate_lm.sh
-sbatch experiments/isambard_launch_multilingual_lm.sh
-```
-
-Once the job is running, get the node hostname from the Slurm output (`$HOSTNAME-hsn0`) and set the env vars from your client:
+For Azure-hosted multilingual (e.g. Kimi-K2.5) without `launch.py`, use the drop-in:
 
 ```sh
-export OPENAI_API_BASE=http://<node-hostname>:8000/v1
-export OPENAI_API_KEY=dummy
-# or for the experts:
-export SMITH_TRANSLATION_API_BASE=http://<node-hostname>:8081/v1
-export SMITH_MULTILINGUAL_API_BASE=http://<node-hostname>:8082/v1
+bash experiments/isambard_setup_azure.sh
+source endpoints/multilingual-lm.env
 ```
 
-vLLM is in [experiments/vllm_serve_config.yaml](experiments/vllm_serve_config.yaml).
+vLLM defaults are in [experiments/vllm_serve_config.yaml](experiments/vllm_serve_config.yaml).
 
 ## 3. llama.cpp (local)
 
