@@ -56,6 +56,13 @@ To submit a job and block until the server is ready (no log-grepping):
 bash experiments/jobs/submit_and_wait.sh experiments/isambard_launch_translate_lm.sh
 ```
 
+To use an Azure-hosted model (e.g. Kimi-K2.5) as the multilingual LM instead of running a local vLLM job, run the drop-in setup script (reads `OPENAI_API_BASE` and `OPENAI_API_KEY` from `.env`) and source the resulting endpoint file:
+
+```sh
+bash experiments/isambard_setup_azure.sh
+source endpoints/multilingual-lm.env
+```
+
 ## Overview of Available Tools
 
 You can check which tools are working via the command: `python -m smith.status_check`
