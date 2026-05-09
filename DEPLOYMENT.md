@@ -78,7 +78,7 @@ The underlying serve scripts (also runnable directly via `sbatch` if you want ma
 For Azure-hosted multilingual (e.g. Kimi-K2.5) without `launch.py`, use the drop-in:
 
 ```sh
-bash experiments/isambard_setup_azure.sh
+bash experiments/launch/isambard_azure.sh
 source endpoints/multilingual-lm.env
 ```
 

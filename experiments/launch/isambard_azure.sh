@@ -8,7 +8,7 @@
 # other endpoint.
 #
 # Usage:
-#   bash experiments/isambard_setup_azure.sh
+#   bash experiments/launch/isambard_azure.sh
 #   source endpoints/multilingual-lm.env
 #
 # Reads OPENAI_API_BASE and OPENAI_API_KEY from .env (the Azure values).
