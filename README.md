@@ -37,7 +37,7 @@ bash tests/test_e2e.sh
 Three vLLM servers can be launched as separate Slurm jobs (each on one 4-GPU node, exclusive):
 
 ```sh
-sbatch experiments/isambard_serve_vllm_single.sh    # main agent (Qwen3-32B), port 8000
+sbatch experiments/isambard_launch_fcalling.sh    # main agent (Qwen3-32B), port 8000
 sbatch experiments/isambard_launch_translate_lm.sh  # TranslateGemma, port 8081
 sbatch experiments/isambard_launch_multilingual_lm.sh  # Gemma-3-27B-IT, port 8082
 ```

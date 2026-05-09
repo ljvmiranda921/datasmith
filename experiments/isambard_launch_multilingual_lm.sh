@@ -4,7 +4,7 @@
 #SBATCH --gpus=4
 #SBATCH --time=4:00:00
 #SBATCH --exclusive
-#SBATCH --output=out/%x.%j.out
+#SBATCH --output=logs_vllm/%x.%j.out
 
 # Launch a multilingual LM via vLLM on Isambard (single node, 4 GPUs).
 # Usage: sbatch isambard_launch_multilingual_lm.sh [MODEL] [PORT]

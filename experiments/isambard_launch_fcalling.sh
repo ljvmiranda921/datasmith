@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=vllm-serve
+#SBATCH --job-name=main-vllm
 #SBATCH --nodes=1
 #SBATCH --gpus=4
 #SBATCH --time=4:00:00
