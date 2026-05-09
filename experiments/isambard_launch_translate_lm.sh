@@ -47,5 +47,7 @@ srun \
     --config $YAML_CONFIG \
     --host 0.0.0.0 \
     --port $PORT \
-    --max-num-seqs 8192 \
+    --max-num-seqs 256 \
+    --max-model-len 8192 \
+    --gpu-memory-utilization 0.92 \
     --tensor_parallel_size=$TENSOR_PARALLELISM_SIZE
