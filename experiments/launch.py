@@ -1,10 +1,13 @@
 """Orchestrate Slurm-launched vLLM endpoints + Azure overrides for SMITH."""
 
 import argparse
+import json
 import re
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -102,7 +105,25 @@ def main():
             else:
                 sys.exit("translategemma cannot be Azure")
 
-    print("\nAll endpoints written. Source them with:")
+    print("\nHealthchecking endpoints...")
+    all_healthy = True
+    azure_key = azure[1] if azure else None
+    for role, alias in roles:
+        provider = MODELS[alias]["provider"]
+        litellm_model = MODELS[alias]["litellm_model"]
+        served = litellm_model.split("/", 1)[1]
+        if provider == "vllm":
+            v = vllm_jobs[alias]
+            api_base = f"http://{v['info']['host']}:{v['info']['port']}/v1"
+            ok = healthcheck(api_base, expected_model=served)
+        else:
+            api_base = azure[0]
+            ok = healthcheck(api_base, expected_model=served, api_key=azure_key)
+        status = "OK" if ok else "FAIL"
+        print(f"  [{status}] {role:12s} {api_base} (model={served})")
+        all_healthy = all_healthy and ok
+
+    print("\nEndpoint files written. Source them with:")
     for role, _ in roles:
         f = {
             "main": "main-lm.env",
@@ -110,6 +131,9 @@ def main():
             "translate": "translategemma.env",
         }[role]
         print(f"  source endpoints/{f}")
+
+    if not all_healthy:
+        sys.exit(1)
 
 
 def sbatch(script: str) -> int:
@@ -125,6 +149,30 @@ def stdout_path(job_id: int) -> Path:
     if not m:
         raise RuntimeError(f"No StdOut for job {job_id}")
     return Path(m.group(1))
+
+
+def healthcheck(api_base: str, expected_model: str | None = None, api_key: str | None = None, timeout: int = 60) -> bool:
+    """Hit <api_base>/models until it returns 200 and (optionally) lists the expected model."""
+    url = api_base.rstrip("/") + "/models"
+    deadline = time.time() + timeout
+    last_err = None
+    while time.time() < deadline:
+        try:
+            req = urllib.request.Request(url)
+            if api_key:
+                req.add_header("Authorization", f"Bearer {api_key}")
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                if resp.status == 200:
+                    body = json.loads(resp.read().decode())
+                    ids = [m.get("id") for m in body.get("data", [])]
+                    if expected_model is None or expected_model in ids:
+                        return True
+                    last_err = f"served {ids}, missing '{expected_model}'"
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+            last_err = repr(e)
+        time.sleep(2)
+    print(f"  healthcheck FAILED for {url}: {last_err}")
+    return False
 
 
 def wait_for_serving(log_path: Path, timeout: int) -> dict:
