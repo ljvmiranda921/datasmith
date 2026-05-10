@@ -2,10 +2,13 @@
 
 import argparse
 import json
+import json
 import re
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -131,6 +134,9 @@ def main():
             "translate": "translategemma.env",
         }[role]
         print(f"  source endpoints/{f}")
+
+    if not all_healthy:
+        sys.exit(1)
 
     if not all_healthy:
         sys.exit(1)
