@@ -2,13 +2,10 @@
 
 import argparse
 import json
-import json
 import re
 import subprocess
 import sys
 import time
-import urllib.error
-import urllib.request
 import urllib.error
 import urllib.request
 from pathlib import Path
