@@ -118,7 +118,7 @@ def main():
             ok = healthcheck(api_base, expected_model=served)
         else:
             api_base = azure[0]
-            ok = healthcheck(api_base, expected_model=served, api_key=azure_key)
+            ok = healthcheck(api_base, expected_model=served, api_key=azure_key, is_azure=True)  # fmt: skip
         status = "OK" if ok else "FAIL"
         print(f"\t[{status}] {role:12s} {api_base} (model={served})")
         all_healthy = all_healthy and ok
@@ -155,7 +155,8 @@ def healthcheck(
     api_base: str,
     expected_model: str | None = None,
     api_key: str | None = None,
-    timeout: int = 60,
+    is_azure: bool = False,
+    timeout: int = 180,
 ) -> bool:
     """Hit <api_base>/models until it returns 200 and (optionally) lists the expected model."""
     url = api_base.rstrip("/") + "/models"
@@ -165,7 +166,10 @@ def healthcheck(
         try:
             req = urllib.request.Request(url)
             if api_key:
-                req.add_header("Authorization", f"Bearer {api_key}")
+                if is_azure:
+                    req.add_header("api-key", api_key)
+                else:
+                    req.add_header("Authorization", f"Bearer {api_key}")
             with urllib.request.urlopen(req, timeout=10) as resp:
                 if resp.status == 200:
                     body = json.loads(resp.read().decode())
@@ -181,7 +185,7 @@ def healthcheck(
 
 
 def wait_for_serving(log_path: Path, timeout: int) -> dict:
-    """Poll the log file until SERVING and the hsn0 URL line both appear."""
+    """Poll the log until SERVING, the hsn0 URL, and vLLM's ready marker all appear."""
     deadline = time.time() + timeout
     while time.time() < deadline:
         if log_path.exists():
@@ -190,14 +194,15 @@ def wait_for_serving(log_path: Path, timeout: int) -> dict:
                 r"^SERVING \S+ as '(\S+)' on \S+:(\d+)", content, re.MULTILINE
             )
             m_url = re.search(r"http://(\d+\.\d+\.\d+\.\d+):(\d+)/v1", content)
-            if m_serv and m_url:
+            m_ready = re.search(r"Application startup complete|Uvicorn running on http", content)  # fmt: skip
+            if m_serv and m_url and m_ready:
                 return {
                     "served_name": m_serv.group(1),
                     "port": int(m_serv.group(2)),
                     "host": m_url.group(1),
                 }
         time.sleep(3)
-    raise TimeoutError(f"Server didn't print SERVING in {timeout}s; check {log_path}")
+    raise TimeoutError(f"Server didn't become ready in {timeout}s; check {log_path}")
 
 
 def get_azure_creds() -> tuple[str, str]:
