@@ -1,6 +1,7 @@
 import argparse
 import json
 import logging
+import random
 
 from datasets import load_dataset
 from flask import Flask, render_template, request
@@ -18,6 +19,10 @@ def get_args():
     parser.add_argument("--config", default=None, help="HF dataset config name (applied to every HF source). Ignored for .jsonl sources.")
     parser.add_argument("--split", default="train", help="HF dataset split (applied to every HF source). Default: train. Ignored for .jsonl sources.")
     parser.add_argument("--field_name", default="agent_trace", help="Record field to render. Default: agent_trace.")
+    parser.add_argument("--filter_model", default=None, help="Keep only records whose 'model' field equals this value.")
+    parser.add_argument("--limit", type=int, default=None, help="Keep at most N records (applied after filter and shuffle).")
+    parser.add_argument("--shuffle", action="store_true", help="Shuffle records before applying --limit.")
+    parser.add_argument("--seed", type=int, default=42, help="Seed for --shuffle. Default: 42.")
     parser.add_argument("--host", default="127.0.0.1", help="Host to bind. Default: 127.0.0.1.")
     parser.add_argument("--port", type=int, default=8050, help="Port to bind. Default: 8050.")
     # fmt: on
@@ -34,6 +39,17 @@ def main():
         log.info(f"  loaded {len(rs)} record(s) from {src}")
         records.extend(rs)
     log.info(f"Total records loaded: {len(records)}")
+
+    if args.filter_model:
+        before = len(records)
+        records = [r for r in records if r.get("model") == args.filter_model]
+        log.info(f"Filtered to model={args.filter_model!r}: {before} -> {len(records)}")
+    if args.shuffle:
+        random.Random(args.seed).shuffle(records)
+        log.info(f"Shuffled with seed={args.seed}")
+    if args.limit is not None and len(records) > args.limit:
+        log.info(f"Limited to {args.limit} (from {len(records)})")
+        records = records[: args.limit]
 
     app = Flask(__name__)
 
