@@ -130,10 +130,7 @@ def main():
             "multilingual": "multilingual-lm.env",
             "translate": "translategemma.env",
         }[role]
-        print(f"  source endpoints/{f}")
-
-    if not all_healthy:
-        sys.exit(1)
+        print(f"\tsource endpoints/{f}")
 
     if not all_healthy:
         sys.exit(1)
@@ -226,7 +223,7 @@ def write_main(api_base: str, api_key: str, litellm_model: str):
         f"export OPENAI_API_KEY={api_key}\n"
         f"export MAIN_LM_MODEL={litellm_model}\n"
     )
-    print(f"  -> {out.relative_to(REPO_ROOT)} (model={litellm_model})")
+    print(f"\t-> {out.relative_to(REPO_ROOT)} (model={litellm_model})")
 
 
 def write_multilingual(api_base: str, litellm_model: str, api_key: str | None = None):
@@ -238,7 +235,7 @@ def write_multilingual(api_base: str, litellm_model: str, api_key: str | None = 
     if api_key:
         lines.append(f"export OPENAI_API_KEY={api_key}")
     out.write_text("\n".join(lines) + "\n")
-    print(f"  -> {out.relative_to(REPO_ROOT)} (model={litellm_model})")
+    print(f"\t-> {out.relative_to(REPO_ROOT)} (model={litellm_model})")
 
 
 def write_translate(api_base: str, litellm_model: str):
@@ -247,7 +244,7 @@ def write_translate(api_base: str, litellm_model: str):
         f"export SMITH_TRANSLATION_API_BASE={api_base}\n"
         f"export SMITH_TRANSLATION_MODEL={litellm_model}\n"
     )
-    print(f"-> {out.relative_to(REPO_ROOT)} (model={litellm_model})")
+    print(f"\t-> {out.relative_to(REPO_ROOT)} (model={litellm_model})")
 
 
 if __name__ == "__main__":

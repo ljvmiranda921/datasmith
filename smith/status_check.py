@@ -52,7 +52,7 @@ def main():
         print()
         print("Error details:")
         for row in errors.iter_rows(named=True):
-            print(f"  [{row['tool']}] {row['return statement']}")
+            print(f"\t[{row['tool']}] {row['return statement']}")
     print()
 
 
