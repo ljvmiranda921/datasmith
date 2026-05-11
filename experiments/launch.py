@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -9,6 +10,8 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+
+from dotenv import load_dotenv
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 ENDPOINTS = REPO_ROOT / "endpoints"
@@ -107,7 +110,6 @@ def main():
 
     print("\nHealthchecking endpoints...")
     all_healthy = True
-    azure_key = azure[1] if azure else None
     for role, alias in roles:
         provider = MODELS[alias]["provider"]
         litellm_model = MODELS[alias]["litellm_model"]
@@ -115,13 +117,13 @@ def main():
         if provider == "vllm":
             v = vllm_jobs[alias]
             api_base = f"http://{v['info']['host']}:{v['info']['port']}/v1"
-            ok = healthcheck(api_base, expected_model=served)
+            ok = healthcheck_vllm(api_base, expected_model=served)
         else:
             api_base = azure[0]
-            ok = healthcheck(api_base, expected_model=served, api_key=azure_key, is_azure=True)  # fmt: skip
+            ok = healthcheck_azure(api_base, deployment=served, api_key=azure[1])
         status = "OK" if ok else "FAIL"
-        print(f"\t[{status}] {role:12s} {api_base} (model={served})")
         all_healthy = all_healthy and ok
+        print(f"\t[{status}] {role:12s} {api_base} (model={served})")
 
     print("\nEndpoint files written. Source them with:")
     for role, _ in roles:
@@ -151,11 +153,10 @@ def stdout_path(job_id: int) -> Path:
     return Path(m.group(1))
 
 
-def healthcheck(
+def healthcheck_vllm(
     api_base: str,
     expected_model: str | None = None,
     api_key: str | None = None,
-    is_azure: bool = False,
     timeout: int = 180,
 ) -> bool:
     """Hit <api_base>/models until it returns 200 and (optionally) lists the expected model."""
@@ -166,10 +167,7 @@ def healthcheck(
         try:
             req = urllib.request.Request(url)
             if api_key:
-                if is_azure:
-                    req.add_header("api-key", api_key)
-                else:
-                    req.add_header("Authorization", f"Bearer {api_key}")
+                req.add_header("Authorization", f"Bearer {api_key}")
             with urllib.request.urlopen(req, timeout=10) as resp:
                 if resp.status == 200:
                     body = json.loads(resp.read().decode())
@@ -178,6 +176,39 @@ def healthcheck(
                         return True
                     last_err = f"served {ids}, missing '{expected_model}'"
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+            last_err = repr(e)
+        time.sleep(2)
+    print(f"\thealthcheck FAILED for {url}: {last_err}")
+    return False
+
+
+def healthcheck_azure(
+    api_base: str, deployment: str, api_key: str, timeout: int = 30
+) -> bool:
+    """1-token chat completion against the named deployment — verifies host, auth, and name."""
+    url = api_base.rstrip("/") + "/chat/completions"
+    payload = json.dumps(
+        {
+            "model": deployment,
+            "messages": [{"role": "user", "content": "hi"}],
+            "max_tokens": 1,
+        }
+    ).encode()
+    deadline = time.time() + timeout
+    last_err = None
+    while time.time() < deadline:
+        try:
+            req = urllib.request.Request(url, data=payload, method="POST")
+            req.add_header("Authorization", f"Bearer {api_key}")
+            req.add_header("Content-Type", "application/json")
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                if resp.status == 200:
+                    return True
+        except urllib.error.HTTPError as e:
+            last_err = f"HTTP {e.code}: {e.read()[:200].decode(errors='ignore')}"
+            if e.code in (401, 404):
+                break
+        except (urllib.error.URLError, TimeoutError) as e:
             last_err = repr(e)
         time.sleep(2)
     print(f"\thealthcheck FAILED for {url}: {last_err}")
@@ -209,13 +240,8 @@ def get_azure_creds() -> tuple[str, str]:
     env_path = REPO_ROOT / ".env"
     if not env_path.exists():
         sys.exit(f".env not found at {env_path}; required for Azure roles")
-    base = key = None
-    for line in env_path.read_text().splitlines():
-        line = line.strip()
-        if line.startswith("OPENAI_API_BASE="):
-            base = line.split("=", 1)[1].strip().strip('"').strip("'")
-        elif line.startswith("OPENAI_API_KEY="):
-            key = line.split("=", 1)[1].strip().strip('"').strip("'")
+    load_dotenv(env_path)
+    base, key = os.environ.get("OPENAI_API_BASE"), os.environ.get("OPENAI_API_KEY")
     if not (base and key):
         sys.exit("OPENAI_API_BASE and OPENAI_API_KEY must be set in .env")
     return base, key
