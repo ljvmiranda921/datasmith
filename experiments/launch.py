@@ -189,7 +189,7 @@ def wait_for_serving(log_path: Path, timeout: int) -> dict:
     deadline = time.time() + timeout
     while time.time() < deadline:
         if log_path.exists():
-            content = log_path.read_text()
+            content = log_path.read_text(errors="ignore")
             m_serv = re.search(
                 r"^SERVING \S+ as '(\S+)' on \S+:(\d+)", content, re.MULTILINE
             )
