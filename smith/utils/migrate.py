@@ -1,8 +1,11 @@
 import argparse
+import glob
 import logging
+from pathlib import Path
 
 from datasets import load_dataset
 from dotenv import load_dotenv
+from huggingface_hub import HfApi, snapshot_download
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -26,26 +29,48 @@ def main():
 
 
 def backfill_one(repo_id: str) -> None:
-    log.info(f"Loading {repo_id} (config={CONFIG}, split={SPLIT})")
-    ds = load_dataset(repo_id, CONFIG, split=SPLIT)
+    log.info(f"Snapshotting parquet files from {repo_id}")
+    local_dir = snapshot_download(
+        repo_id, repo_type="dataset", allow_patterns="data/*.parquet"
+    )
+    parquet_files = sorted(glob.glob(str(Path(local_dir) / "data" / "*.parquet")))
+    if not parquet_files:
+        log.error(f"\tno parquet files found under data/ in {repo_id}; skipping")
+        return
+    log.info(f"\tfound {len(parquet_files)} parquet file(s)")
+
+    ds = load_dataset("parquet", data_files=parquet_files, split=SPLIT)
     n = len(ds)
-    log.info(f"  {n} rows")
+    log.info(f"\t{n} rows")
 
     if FIELD not in ds.column_names:
-        log.info(f"  adding '{FIELD}'=False to all rows")
+        log.info(f"\tadding '{FIELD}'=False to all rows")
         ds = ds.add_column(FIELD, [False] * n)
     else:
         nulls = sum(1 for v in ds[FIELD] if v is None)
         if nulls:
-            log.info(f"  coercing {nulls} null '{FIELD}' values to False")
+            log.info(f"\tcoercing {nulls} null '{FIELD}' values to False")
             ds = ds.map(lambda r: {**r, FIELD: False if r[FIELD] is None else r[FIELD]})
         else:
-            log.info(f"  '{FIELD}' already present with no nulls — nothing to do")
-            return
+            log.info(
+                f"\t'{FIELD}' present with no nulls — re-pushing anyway to refresh README schema"
+            )
 
-    log.info(f"  pushing to {repo_id} (config={CONFIG})")
+    api = HfApi()
+    try:
+        api.delete_file(
+            "README.md",
+            repo_id=repo_id,
+            repo_type="dataset",
+            commit_message="reset stale README before backfill push",
+        )
+        log.info("\tdeleted stale README.md")
+    except Exception as e:
+        log.info(f"\tREADME.md delete skipped ({type(e).__name__}: {e})")
+
+    log.info(f"\tpushing to {repo_id} (config={CONFIG})")
     ds.push_to_hub(repo_id, config_name=CONFIG)
-    log.info(f"  done: https://huggingface.co/datasets/{repo_id}")
+    log.info(f"\tdone: https://huggingface.co/datasets/{repo_id}")
 
 
 if __name__ == "__main__":

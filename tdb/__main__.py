@@ -34,7 +34,7 @@ def main():
 
     records: list[dict] = []
     for src in args.source:
-        log.info(f"Loading records from {src} (config={args.config}, split={args.split})")
+        log.info(f"Loading records from {src} (config={args.config}, split={args.split})")  # fmt: skip
         rs = load_records(src, config=args.config, split=args.split)
         log.info(f"  loaded {len(rs)} record(s) from {src}")
         records.extend(rs)
