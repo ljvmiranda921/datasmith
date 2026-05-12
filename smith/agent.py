@@ -1,5 +1,6 @@
 import json
 import logging
+import time
 from dataclasses import dataclass, field
 
 import litellm
@@ -13,6 +14,7 @@ class ReplyResult:
 
     content: str
     trace: list[dict] = field(default_factory=list)
+    truncated: bool = False
 
 
 class Agent:
@@ -25,6 +27,8 @@ class Agent:
         response_format=None,
         parallel_tool_calls: bool = True,
         min_tool_calls: int | None = None,
+        max_tool_calls: int | None = 99,
+        max_research_seconds: float | None = 180.0,
     ):
         self.model = model
         self.tools = tools or []
@@ -32,6 +36,8 @@ class Agent:
         self.response_format = response_format
         self.parallel_tool_calls = parallel_tool_calls
         self.min_tool_calls = min_tool_calls
+        self.max_tool_calls = max_tool_calls
+        self.max_research_seconds = max_research_seconds
         self.messages = [{"role": "system", "content": system_prompt}]
 
     async def reply(self, user_message: str, tool_executor=None) -> ReplyResult:
@@ -44,10 +50,29 @@ class Agent:
         self.messages.append({"role": "user", "content": user_message})
         trace = []
         tool_calls_made = 0
+        start = time.monotonic()
+        truncated = False
 
         while True:
+            over_call_budget = (
+                self.max_tool_calls is not None
+                and tool_calls_made >= self.max_tool_calls
+            )
+            over_time_budget = (
+                self.max_research_seconds is not None
+                and (time.monotonic() - start) >= self.max_research_seconds
+            )
+            force_final = over_call_budget or over_time_budget
+            if force_final and not truncated:
+                truncated = True
+                log.warning(
+                    "research budget exhausted (tool_calls=%d, elapsed=%.1fs); forcing final reply",
+                    tool_calls_made,
+                    time.monotonic() - start,
+                )
+
             kwargs = dict(model=self.model, messages=self.messages)
-            if self.tools:
+            if self.tools and not force_final:
                 kwargs["tools"] = self.tools
                 if not self.parallel_tool_calls:
                     kwargs["parallel_tool_calls"] = False
@@ -94,7 +119,9 @@ class Agent:
                 trace.append({"type": "text", "content": msg.content})
 
             if not msg.tool_calls:
-                return ReplyResult(content=msg.content, trace=trace)
+                return ReplyResult(
+                    content=msg.content, trace=trace, truncated=truncated
+                )
 
             tool_calls_made += len(msg.tool_calls)
             for tool_call in msg.tool_calls:

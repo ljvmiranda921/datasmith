@@ -77,6 +77,8 @@ def get_args():
     parser.add_argument("-R", "--reasoning", action="store_true", default=False, help="Set thinking or reasoning on.")
     parser.add_argument("--sequential_tool_calls", action="store_true", default=False, help="Disable parallel tool calls. Required for models that only support one tool call per turn (e.g. Llama 3.3 / 4 on Azure Foundry).")
     parser.add_argument("--min_tool_calls", type=int, default=None, help="If set, force tool_choice='required' on the first agent reply until this many tool calls have been made. If unset (default), the model decides when to call tools.")
+    parser.add_argument("--max_tool_calls", type=int, default=99, help="Hard cap on tool calls during the research phase. When hit, the agent is forced to emit a final reply.")
+    parser.add_argument("--max_research_seconds", type=float, default=180.0, help="Wall-clock budget (seconds) for the research phase. When elapsed, the agent is forced to emit a final reply.")
     parser.add_argument("--use_structured_response", action="store_true", default=False, help="Use the OpenAI-style response_format=json_schema constraint. NOTE: this combination (tools + response_format) crashes on llama.cpp.")
     parser.add_argument("--parse_max_retries", type=int, default=1, help="How many retries to do if the LM's output is not valid JSON.")
     parser.add_argument("--max_concurrency", type=int, default=10, help="Max concurrent conversations.")
@@ -114,6 +116,8 @@ def main():
             output_path=Path(args.output_path),
             sequential_tool_calls=args.sequential_tool_calls,
             min_tool_calls=args.min_tool_calls,
+            max_tool_calls=args.max_tool_calls,
+            max_research_seconds=args.max_research_seconds,
         )
     )
 
@@ -139,6 +143,8 @@ async def generate_batch(
     output_path: Path,
     sequential_tool_calls: bool = False,
     min_tool_calls: int | None = None,
+    max_tool_calls: int | None = 99,
+    max_research_seconds: float | None = 180.0,
 ):
     """Generate conversations in batches, flushing to JSONL after each batch.
 
@@ -153,8 +159,7 @@ async def generate_batch(
     max_turns (int): the upper bound on number of turns per conversation.
     max_concurrency (int): number of semaphore objects to run.
     reasoning (bool): whether the model uses reasoning.
-    use_structured_response (bool): pass response_format=json_schema (does
-        not work on llama.cpp; see drafts/11-*.md).
+    use_structured_response (bool): pass response_format=json_schema.
     parse_max_retries (int): how many corrective retries to attempt if the
         final reply is not valid JSON. Total attempts = 1 + parse_max_retries.
     batch_size (int): batch size for generation.
@@ -182,6 +187,8 @@ async def generate_batch(
                         parse_max_retries=parse_max_retries,
                         sequential_tool_calls=sequential_tool_calls,
                         min_tool_calls=min_tool_calls,
+                        max_tool_calls=max_tool_calls,
+                        max_research_seconds=max_research_seconds,
                     ),
                 )
 
@@ -203,6 +210,7 @@ async def generate_batch(
                     "model": model,
                     "messages": conv["messages"],
                     "agent_trace": conv["agent_trace"],
+                    "research_early_stopping": conv["research_early_stopping"],
                 }
                 if "source_id" in entry:
                     record["source_id"] = entry["source_id"]
@@ -221,6 +229,8 @@ async def generate_one_trajectory(
     parse_max_retries: int = 1,
     sequential_tool_calls: bool = False,
     min_tool_calls: int | None = None,
+    max_tool_calls: int | None = 99,
+    max_research_seconds: float | None = 180.0,
 ):
     """Generate one full multi-turn conversation in a single LM session.
 
@@ -252,6 +262,8 @@ async def generate_one_trajectory(
         ),
         parallel_tool_calls=not sequential_tool_calls,
         min_tool_calls=min_tool_calls,
+        max_tool_calls=max_tool_calls,
+        max_research_seconds=max_research_seconds,
     )
 
     num_turns = random.randrange(2, max_turns + 1, 2)
@@ -270,7 +282,11 @@ async def generate_one_trajectory(
     )
     messages = [{"role": m.role, "content": m.content} for m in conversation.messages]
 
-    return {"messages": messages, "agent_trace": result.trace}
+    return {
+        "messages": messages,
+        "agent_trace": result.trace,
+        "research_early_stopping": result.truncated,
+    }
 
 
 async def _parse_conversation_with_retry(

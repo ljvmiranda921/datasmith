@@ -47,6 +47,8 @@ def get_args():
     parser.add_argument("-R", "--reasoning", action="store_true", default=False, help="Set thinking or reasoning on.")
     parser.add_argument("--sequential_tool_calls", action="store_true", default=False, help="Disable parallel tool calls. Required for models that only support one tool call per turn (e.g. Llama 3.3 / 4 on Azure Foundry).")
     parser.add_argument("--min_tool_calls", type=int, default=None, help="If set, force tool_choice='required' on the first agent reply until this many tool calls have been made. If unset (default), the model decides when to call tools.")
+    parser.add_argument("--max_tool_calls", type=int, default=99, help="Hard cap on tool calls per agent reply during the research phase. When hit, the agent is forced to emit a final reply. Default: 99.")
+    parser.add_argument("--max_research_seconds", type=float, default=180.0, help="Wall-clock budget (seconds) per agent reply for the research phase. When elapsed, the agent is forced to emit a final reply. Default: 180.0 (3 minutes).")
     parser.add_argument("--personalize_trace", action="store_true", default=False, help="Rewrite user-agent traces from third-person to first-person.")
     parser.add_argument("--max_concurrency", type=int, default=10, help="Max concurrent conversations.")
     parser.add_argument("-o", "--output_path", type=str, default="data/conversations.jsonl", help="Output JSONL file path")
@@ -76,6 +78,8 @@ def main():
             output_path=Path(args.output_path),
             sequential_tool_calls=args.sequential_tool_calls,
             min_tool_calls=args.min_tool_calls,
+            max_tool_calls=args.max_tool_calls,
+            max_research_seconds=args.max_research_seconds,
         )
     )
 
@@ -100,6 +104,8 @@ async def generate_batch(
     output_path: Path,
     sequential_tool_calls: bool = False,
     min_tool_calls: int | None = None,
+    max_tool_calls: int | None = 99,
+    max_research_seconds: float | None = 180.0,
 ):
     """Generate conversations in batches, flushing to JSONL after each batch.
 
@@ -138,6 +144,8 @@ async def generate_batch(
                         personalize_trace=personalize_trace,
                         sequential_tool_calls=sequential_tool_calls,
                         min_tool_calls=min_tool_calls,
+                        max_tool_calls=max_tool_calls,
+                        max_research_seconds=max_research_seconds,
                     ),
                 )
 
@@ -159,6 +167,7 @@ async def generate_batch(
                     "model": model,
                     "messages": conv["messages"],
                     "agent_trace": conv["agent_trace"],
+                    "research_early_stopping": conv["research_early_stopping"],
                 }
                 if "source_id" in entry:
                     record["source_id"] = entry["source_id"]
@@ -176,6 +185,8 @@ async def generate_multiturn(
     personalize_trace: bool = False,
     sequential_tool_calls: bool = False,
     min_tool_calls: int | None = None,
+    max_tool_calls: int | None = 99,
+    max_research_seconds: float | None = 180.0,
 ):
     """Generate one multi-turn conversation from a seed prompt, one turn per LM call.
 
@@ -197,6 +208,8 @@ async def generate_multiturn(
         reasoning=reasoning,
         parallel_tool_calls=not sequential_tool_calls,
         min_tool_calls=min_tool_calls,
+        max_tool_calls=max_tool_calls,
+        max_research_seconds=max_research_seconds,
     )
     asst_agent = Agent(
         model=model,
@@ -205,6 +218,8 @@ async def generate_multiturn(
         reasoning=reasoning,
         parallel_tool_calls=not sequential_tool_calls,
         min_tool_calls=min_tool_calls,
+        max_tool_calls=max_tool_calls,
+        max_research_seconds=max_research_seconds,
     )
 
     # Let's just generate random num_turns, it's kinda hard to detect whether
@@ -213,9 +228,11 @@ async def generate_multiturn(
 
     messages = []
     agent_trace = []
+    research_early_stopping = False
 
     # Initial user response
     result = await user_agent.reply(CONDITIONING_PROMPT.format(language=language, seed_prompt=seed_prompt), tool_executor=execute_tool)  # fmt: skip
+    research_early_stopping |= result.truncated
     trace = _personalize_trace(result.trace) if personalize_trace else result.trace
     messages.append({"role": "user", "content": result.content})
     agent_trace.append({"role": "user", "trace": trace})
@@ -231,6 +248,7 @@ async def generate_multiturn(
             ),
             tool_executor=execute_tool,
         )
+        research_early_stopping |= result.truncated
         messages.append({"role": "assistant", "content": result.content})
         agent_trace.append({"role": "assistant", "trace": result.trace})
 
@@ -248,26 +266,34 @@ async def generate_multiturn(
             ),
             tool_executor=execute_tool,
         )
+        research_early_stopping |= result.truncated
         trace = _personalize_trace(result.trace) if personalize_trace else result.trace
         messages.append({"role": "user", "content": result.content})
         agent_trace.append({"role": "user", "trace": trace})
 
     # Final assistant response
     result = await asst_agent.reply(result.content, tool_executor=execute_tool)
+    research_early_stopping |= result.truncated
     messages.append({"role": "assistant", "content": result.content})
     agent_trace.append({"role": "assistant", "trace": result.trace})
 
     # Closing exchange
     result = await user_agent.reply(CLOSING_USER_PROMPT.format(language=language), tool_executor=execute_tool)  # fmt: skip
+    research_early_stopping |= result.truncated
     trace = _personalize_trace(result.trace) if personalize_trace else result.trace
     messages.append({"role": "user", "content": result.content})
     agent_trace.append({"role": "user", "trace": trace})
 
     result = await asst_agent.reply(result.content, tool_executor=execute_tool)
+    research_early_stopping |= result.truncated
     messages.append({"role": "assistant", "content": result.content})
     agent_trace.append({"role": "assistant", "trace": result.trace})
 
-    return {"messages": messages, "agent_trace": agent_trace}
+    return {
+        "messages": messages,
+        "agent_trace": agent_trace,
+        "research_early_stopping": research_early_stopping,
+    }
 
 
 def _personalize_trace(trace: list[dict]) -> list[dict]:
