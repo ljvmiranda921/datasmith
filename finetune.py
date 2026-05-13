@@ -210,7 +210,18 @@ def prepare_training_data(
     tokenizer = get_chat_template(tokenizer, chat_template=chat_template)
     dataset = load_dataset(dataset_name, split="train")
     if input_dataset_filter:
-        filter_dict = json.loads(input_dataset_filter)
+        try:
+            filter_dict = json.loads(input_dataset_filter)
+        except json.JSONDecodeError as e:
+            raise ValueError(
+                "Invalid --input_dataset_filter value "
+                f"{input_dataset_filter!r}. Expected a JSON object mapping field names to values."
+            ) from e
+        if not isinstance(filter_dict, dict):
+            raise ValueError(
+                "Invalid --input_dataset_filter value "
+                f"{input_dataset_filter!r}. Expected a JSON object mapping field names to values."
+            )
         logging.info(f"Applying filter to dataset: {filter_dict}")
         dataset = dataset.filter(
             lambda example: all(example[k] == v for k, v in filter_dict.items())
