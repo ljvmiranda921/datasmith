@@ -192,7 +192,7 @@ def prepare_training_data(
     input_dataset_filter: str,
     messages_key: str = "messages",
     max_train_samples: int = None,
-    seed: int = 3407,
+    seed: int = 42,
     show_samples: bool = False,
 ) -> Dataset:
     """Apply chat template to the post-training dataset. Expects a 'messages' field in the dataset."""
