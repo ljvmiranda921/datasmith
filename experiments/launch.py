@@ -45,6 +45,7 @@ def get_args():
     parser.add_argument("--main_lm", choices=["qwen", "gemma3", "kimi"], required=True)
     parser.add_argument("--multilingual_lm", choices=["qwen", "gemma3", "kimi"], required=True)
     parser.add_argument("--timeout", type=int, default=900, help="Seconds to wait for each vLLM server to come up.")
+    parser.add_argument("--job_time", default="4:00:00", help="Slurm --time for each sbatch job (overrides the #SBATCH --time in the script).")
     # fmt: on
     return parser.parse_args()
 
@@ -63,8 +64,8 @@ def main():
     for _, alias in roles:
         if MODELS[alias]["provider"] == "vllm" and alias not in vllm_jobs:
             script = MODELS[alias]["launch_script"]
-            print(f"Submitting {alias} ({script})")
-            job_id = sbatch(script)
+            print(f"Submitting {alias} ({script}) with --time={args.job_time}")
+            job_id = sbatch(script, args.job_time)
             vllm_jobs[alias] = {"job_id": job_id}
             print(f"\tjob_id={job_id}")
 
@@ -138,9 +139,11 @@ def main():
         sys.exit(1)
 
 
-def sbatch(script: str) -> int:
+def sbatch(script: str, job_time: str) -> int:
     out = subprocess.check_output(
-        ["sbatch", "--parsable", script], cwd=REPO_ROOT, text=True
+        ["sbatch", "--parsable", f"--time={job_time}", script],
+        cwd=REPO_ROOT,
+        text=True,
     ).strip()
     return int(out)
 
