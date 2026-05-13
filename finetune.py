@@ -36,7 +36,7 @@ def get_args():
     parser = argparse.ArgumentParser(description=description, formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument("--input_dataset", type=str, required=True, help="HuggingFace dataset to use for finetuning. Must contain a 'messages' field in the OpenAI format.")
     parser.add_argument("--base_model", type=str, default="google/gemma-3-12b-it", help="Base model to use for finetuning.")
-    parser.add_argument("--run_name", type=str, required=True, help="Name of the run. This will be used to identify the model in TrackIO and also as a revision to the HuggingFace model in --output_model_name. Will be added as a suffix to a timestamp.")
+    parser.add_argument("--run_name", type=str, required=True, help="Name of the run. This will be used to identify the model in W&B and also as a revision to the HuggingFace model in --output_model_name. Will be added as a suffix to a timestamp.")
     parser.add_argument("--chat_template", type=str, choices=list(CHAT_TEMPLATES.keys()), default="llama-3.1", help="Chat template to use for formatting the messages.")
     parser.add_argument("--output_model_name", type=str, default="ljvmiranda921/gsd-sft-dev", help="Name of the output model (HuggingFace ID) to save after finetuning.")
     parser.add_argument("--num_epochs", type=int, default=2, help="Number of epochs to finetune for.")
@@ -57,6 +57,9 @@ def main():
     hf_token = os.getenv("HF_TOKEN", "")
     if not hf_token:
         raise ValueError("Please set the HF_TOKEN env variable!")
+    if not os.getenv("WANDB_API_KEY", ""):
+        raise ValueError("Please set the WANDB_API_KEY env variable!")
+    os.environ["WANDB_PROJECT"] = "multilingual-synthetic-data"
 
     # Set-up the run name
     run_name = f"{datetime.now().strftime('%Y%m%dT%H%M%S')}-msde-{args.base_model.replace('/', '_')}"
@@ -107,10 +110,7 @@ def main():
             lr_scheduler_type="linear",
             seed=args.seed,
             output_dir="outputs",
-            report_to="trackio",
-            # TrackIO reporting parameters
-            project="sft-runs",
-            trackio_space_id="gsd-logging",
+            report_to="wandb",
             run_name=run_name,
             hub_private_repo=True,
             # Multi-GPU training
