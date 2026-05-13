@@ -88,6 +88,7 @@ def main():
         chat_template=args.chat_template,
         input_dataset_filter=args.input_dataset_filter,
         max_train_samples=args.max_train_samples,
+        seed=args.seed,
         show_samples=True,
     )
 
@@ -191,6 +192,7 @@ def prepare_training_data(
     input_dataset_filter: str,
     messages_key: str = "messages",
     max_train_samples: int = None,
+    seed: int = 3407,
     show_samples: bool = False,
 ) -> Dataset:
     """Apply chat template to the post-training dataset. Expects a 'messages' field in the dataset."""
@@ -216,7 +218,7 @@ def prepare_training_data(
 
     if max_train_samples is not None:
         logging.info(f"Sampling {max_train_samples} samples from the dataset.")
-        dataset = dataset.shuffle(seed=42).select(range(max_train_samples))
+        dataset = dataset.shuffle(seed=seed).select(range(max_train_samples))
 
     dataset = dataset.map(_formatting_prompts_func, batched=True)
 
