@@ -62,7 +62,7 @@ def main():
     os.environ["WANDB_PROJECT"] = "multilingual-synthetic-data"
 
     # Set-up the run name
-    run_name = f"{datetime.now().strftime('%Y%m%dT%H%M%S')}-msde-{args.base_model.replace('/', '_')}"
+    run_name = f"{datetime.now().strftime('%y%m%dT%H%M%S')}-gsd-{args.base_model.replace('/', '_')}"
     if args.use_lora:
         run_name += "-lora"
     if args.load_in_4bit:
