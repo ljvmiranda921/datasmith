@@ -74,7 +74,7 @@ def push_jsonl_to_hub(
             for row in new_ds:
                 records[row["id"]] = row
             log.info(f"Merged {len(existing)} existing + {len(new_ds)} new -> {len(records)} unique rows")  # fmt: skip
-            new_ds = Dataset.from_list(list(records.values()))
+            new_ds = Dataset.from_list(list(records.values()), features=existing.features)
 
     new_ds.push_to_hub(repo_id, config_name=config_name)
     log.info(f"Pushed to https://huggingface.co/datasets/{repo_id} (config={config_name})")  # fmt: skip
