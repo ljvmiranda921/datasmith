@@ -65,6 +65,8 @@ nohup python experiments/launch.py \
 
 `launch.py` waits indefinitely for jobs to leave `PENDING` (override with `--queue_timeout <seconds>`), then waits up to `--timeout` (default 900s) for each server to start serving. If any step fails (queue timeout, SERVING never appears, healthcheck fails, `Ctrl+C`, or `kill <pid>`), it `scancel`s the vLLM jobs it submitted and exits non-zero; `--then` only fires on full success.
 
+To cancel the launch script, find its PID with `pgrep -af launch.py` and `kill <pid>` (plain `kill`, not `-9` — `SIGTERM` triggers the same cleanup as `Ctrl+C` and `scancel`s the submitted jobs).
+
 ## Overview of Available Tools
 
 You can check which tools are working via the command: `python -m smith.status_check`
