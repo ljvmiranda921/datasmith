@@ -52,6 +52,19 @@ source endpoints/translategemma.env   # SMITH_TRANSLATION_API_BASE, SMITH_TRANSL
 
 For Azure roles (`kimi`), `launch.py` reads `OPENAI_API_BASE`/`OPENAI_API_KEY` from `.env`. The launch scripts are also runnable individually via `sbatch` if you want manual control.
 
+#### Fire-and-forget with `--then`
+
+So sometimes the cluster's busy and I don't want to babysit, so pass `--then "<shell command>"` to chain a follow-up `sbatch` once every endpoint is healthy, and run the whole thing under `nohup` so it survives logout:
+
+```sh
+nohup python experiments/launch.py \
+    --main_lm qwen --multilingual_lm gemma3 \
+    --then "sbatch --time=04:00:00 --array=5-11 experiments/slurm_submit.isambard experiments/jobs/run_smith.sh" \
+    > launch.log 2>&1 &
+```
+
+`launch.py` waits indefinitely for jobs to leave `PENDING` (override with `--queue_timeout <seconds>`), then waits up to `--timeout` (default 900s) for each server to start serving. If any step fails (queue timeout, SERVING never appears, healthcheck fails, `Ctrl+C`, or `kill <pid>`), it `scancel`s the vLLM jobs it submitted and exits non-zero; `--then` only fires on full success.
+
 ## Overview of Available Tools
 
 You can check which tools are working via the command: `python -m smith.status_check`

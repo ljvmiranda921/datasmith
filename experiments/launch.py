@@ -97,7 +97,9 @@ def main():
                 raise RuntimeError(f"Slurm didn't register job {info['job_id']}")
 
         for alias, info in vllm_jobs.items():
-            log.info(f"Waiting for {alias} (job {info['job_id']}) to leave the queue...")
+            log.info(
+                f"Waiting for {alias} (job {info['job_id']}) to leave the queue..."
+            )
             wait_for_running(info["job_id"], args.queue_timeout)
 
         for alias, info in vllm_jobs.items():
@@ -195,8 +197,14 @@ def stdout_path(job_id: int) -> Path:
 
 
 _TERMINAL_BAD = {
-    "FAILED", "CANCELLED", "TIMEOUT", "NODE_FAIL",
-    "PREEMPTED", "BOOT_FAIL", "OUT_OF_MEMORY", "DEADLINE",
+    "FAILED",
+    "CANCELLED",
+    "TIMEOUT",
+    "NODE_FAIL",
+    "PREEMPTED",
+    "BOOT_FAIL",
+    "OUT_OF_MEMORY",
+    "DEADLINE",
 }
 
 
@@ -204,14 +212,16 @@ def job_state(job_id: int) -> str:
     """Best-effort current Slurm state. squeue while live, sacct once it's gone."""
     r = subprocess.run(
         ["squeue", "-h", "-j", str(job_id), "-o", "%T"],
-        capture_output=True, text=True,
+        capture_output=True,
+        text=True,
     )
     s = r.stdout.strip()
     if s:
         return s
     r = subprocess.run(
         ["sacct", "-j", str(job_id), "-n", "-X", "-o", "State"],
-        capture_output=True, text=True,
+        capture_output=True,
+        text=True,
     )
     out = r.stdout.strip()
     return out.split()[0] if out else "UNKNOWN"
@@ -231,7 +241,11 @@ def wait_for_running(job_id: int, timeout: int) -> None:
             last_log = now
         if state == "RUNNING":
             return
-        if state.startswith("CANCELLED") or state in _TERMINAL_BAD or state == "COMPLETED":
+        if (
+            state.startswith("CANCELLED")
+            or state in _TERMINAL_BAD
+            or state == "COMPLETED"
+        ):
             raise RuntimeError(f"job {job_id} entered {state} before running")
         if deadline and time.time() > deadline:
             raise TimeoutError(f"job {job_id} still {state} after {timeout}s")
@@ -279,7 +293,6 @@ def healthcheck_vllm(
 def healthcheck_azure(
     api_base: str, deployment: str, api_key: str, timeout: int = 30
 ) -> bool:
-    """1-token chat completion against the named deployment — verifies host, auth, and name."""
     url = api_base.rstrip("/") + "/chat/completions"
     payload = json.dumps(
         {
