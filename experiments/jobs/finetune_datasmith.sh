@@ -25,7 +25,7 @@ DATA="ljvmiranda921/gsd-smith-${LANGUAGE}"
 OUTPUT_MODEL="ljvmiranda921/gsd-sft-gemma-3-12b"
 NUM_EPOCHS=2
 LEARNING_RATE=2e-4
-MAX_SEQ_LENGTH=4096
+MAX_SEQ_LENGTH=2048
 NPROC=${SLURM_GPUS:-2}   # GPUs per node -> DDP world size
 
 echo "task ${SLURM_ARRAY_TASK_ID:-0} -> ${LANGUAGE} | SLURM_GPUS=${SLURM_GPUS:-<unset>}"

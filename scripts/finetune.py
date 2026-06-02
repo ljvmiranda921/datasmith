@@ -46,7 +46,7 @@ def get_args():
     parser.add_argument("--output_model_name", type=str, default="ljvmiranda921/gsd-sft-dev", help="Name of the output model (HuggingFace ID) to save after finetuning.")
     parser.add_argument("--num_epochs", type=int, default=2, help="Number of epochs to finetune for.")
     parser.add_argument("--learning_rate", type=float, default=2e-4, help="Learning rate for finetuning.")
-    parser.add_argument("--max_seq_length", type=int, default=4096, help="Maximum sequence length for the model.")
+    parser.add_argument("--max_seq_length", type=int, default=2048, help="Maximum sequence length for the model.")
     parser.add_argument("--use_lora", action="store_true", help="If set, will use LoRA for finetuning.")
     parser.add_argument("--load_in_4bit", action="store_true", help="If set, will load the model in 4-bit precision to save memory.")
     parser.add_argument("--save_mode", choices=["merged_16bit", "merged_4bit", "lora", "full"], default="merged_16bit", help="Precision for saving the finetuned model.")
@@ -121,13 +121,15 @@ def main():
             per_device_train_batch_size=2,
             gradient_accumulation_steps=4,
             dataset_num_proc=2,
+            group_by_length=True,
             # Optimization schedule
             num_train_epochs=args.num_epochs,
             learning_rate=args.learning_rate,
-            warmup_steps=5,
-            lr_scheduler_type="linear",
+            warmup_ratio=0.03,
+            lr_scheduler_type="cosine",
             optim="adamw_8bit",
             weight_decay=0.001,
+            neftune_noise_alpha=5,
             # Precision
             fp16=not is_bfloat16_supported(),
             bf16=is_bfloat16_supported(),
