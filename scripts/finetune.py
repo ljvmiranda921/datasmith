@@ -129,7 +129,6 @@ def main():
             lr_scheduler_type="cosine",
             optim="adamw_8bit",
             weight_decay=0.001,
-            neftune_noise_alpha=5,
             # Precision
             fp16=not is_bfloat16_supported(),
             bf16=is_bfloat16_supported(),
