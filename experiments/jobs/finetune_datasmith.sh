@@ -48,5 +48,6 @@ torchrun \
     --num_epochs "$NUM_EPOCHS" \
     --learning_rate "$LEARNING_RATE" \
     --max_seq_length "$MAX_SEQ_LENGTH" \
+    --max_train_samples 5000 \
     --use_lora \
     --save_mode merged_16bit

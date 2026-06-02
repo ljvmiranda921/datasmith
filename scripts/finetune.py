@@ -242,8 +242,12 @@ def prepare_training_data(
         )
 
     if max_train_samples is not None:
-        logging.info(f"Sampling {max_train_samples} samples from the dataset.")
-        dataset = dataset.shuffle(seed=seed).select(range(max_train_samples))
+        n = min(max_train_samples, len(dataset))
+        if max_train_samples > len(dataset):
+            logging.info(f"Requested {max_train_samples} samples > dataset size {len(dataset)}; using all {len(dataset)}.")  # fmt: skip
+        else:
+            logging.info(f"Sampling {n} samples from the dataset.")
+        dataset = dataset.shuffle(seed=seed).select(range(n))
 
     dataset = dataset.map(_formatting_prompts_func, batched=True)
 
