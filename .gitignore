@@ -248,3 +248,4 @@ data/gsd-seed-english
 grammar_books/
 logs/
 logs_vllm/
+logs_finetuning/
