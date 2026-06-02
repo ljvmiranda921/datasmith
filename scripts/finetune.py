@@ -356,6 +356,13 @@ def save_finetuned_model(
         )
         try:
             api = HfApi()
+            api.create_repo(
+                repo_id=output_hf_name,
+                repo_type="model",
+                private=True,
+                exist_ok=True,
+                token=token,
+            )
             api.create_branch(
                 repo_id=output_hf_name,
                 branch=run_name,
