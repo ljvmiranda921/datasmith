@@ -120,7 +120,7 @@ def main():
             hub_private_repo=True,
             # Multi-GPU training
             dataset_num_proc=2,
-            ddp_find_unused_parameters=False if distributed else None,
+            ddp_find_unused_parameters=True if distributed else None,
             fp16=not is_bfloat16_supported(),
             bf16=is_bfloat16_supported(),
         ),
