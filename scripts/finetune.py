@@ -12,7 +12,11 @@ from pathlib import Path
 # Unsloth must be imported before torch and trl so that it can patch them properly.
 from unsloth import FastLanguageModel  # isort: skip
 from unsloth import is_bfloat16_supported  # isort: skip
-from unsloth.chat_templates import CHAT_TEMPLATES, get_chat_template  # isort: skip
+from unsloth.chat_templates import (
+    CHAT_TEMPLATES,
+    get_chat_template,
+    train_on_responses_only,
+)  # isort: skip
 from unsloth.models.loader_utils import prepare_device_map  # isort: skip
 import torch
 from datasets import Dataset, load_dataset
@@ -122,20 +126,30 @@ def main():
         ),
     )
 
+    # Standard chat SFT: only compute loss on the assistant turns
+    # Markers are from gemma-3.
+    trainer = train_on_responses_only(
+        trainer,
+        instruction_part="<start_of_turn>user\n",
+        response_part="<start_of_turn>model\n",
+    )
+
     # Train the model and report stats and usage
     start_gpu_memory, max_memory = show_gpu_info()
     trainer_stats = trainer.train()
     show_training_stats(start_gpu_memory, max_memory, trainer_stats)
 
-    # Save the finetuned model
-    save_finetuned_model(
-        run_name,
-        model=model,
-        tokenizer=tokenizer,
-        output_hf_name=args.output_model_name,
-        save_precision=args.save_mode,
-        token=hf_token,
-    )
+    # Save the finetuned model (only on the main process to avoid DDP ranks
+    # racing on the same Hub branch / local directory).
+    if int(os.environ.get("LOCAL_RANK", 0)) == 0:
+        save_finetuned_model(
+            run_name,
+            model=model,
+            tokenizer=tokenizer,
+            output_hf_name=args.output_model_name,
+            save_precision=args.save_mode,
+            token=hf_token,
+        )
 
 
 def get_model_and_tokenizer(
@@ -328,6 +342,23 @@ def save_finetuned_model(
             )
 
     elif save_precision in ["lora", "full"]:
+        # push_to_hub(revision=...) requires the branch to already exist, so
+        # ensure the repo and branch are there first.
+        api = HfApi()
+        api.create_repo(
+            repo_id=output_hf_name,
+            repo_type="model",
+            private=True,
+            exist_ok=True,
+            token=token,
+        )
+        api.create_branch(
+            repo_id=output_hf_name,
+            branch=run_name,
+            repo_type="model",
+            exist_ok=True,
+            token=token,
+        )
         model.push_to_hub(
             output_hf_name,
             revision=run_name,

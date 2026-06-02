@@ -49,4 +49,4 @@ torchrun \
     --learning_rate "$LEARNING_RATE" \
     --max_seq_length "$MAX_SEQ_LENGTH" \
     --use_lora \
-    --save_mode lora
+    --save_mode merged_16bit
