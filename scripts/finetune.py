@@ -117,35 +117,41 @@ def main():
         max_seq_length=args.max_seq_length,
         packing=False,  # Can make training 5x faster for short sequences.
         args=SFTConfig(
+            # Batching & throughput
             per_device_train_batch_size=2,
-            per_device_eval_batch_size=8,
             gradient_accumulation_steps=4,
-            warmup_steps=5,
+            dataset_num_proc=2,
+            # Optimization schedule
             num_train_epochs=args.num_epochs,
             learning_rate=args.learning_rate,
+            warmup_steps=5,
+            lr_scheduler_type="linear",
+            optim="adamw_8bit",
+            weight_decay=0.001,
+            # Precision
+            fp16=not is_bfloat16_supported(),
+            bf16=is_bfloat16_supported(),
+            # Distributed (DDP)
+            ddp_find_unused_parameters=True if distributed else None,
+            # Logging
             logging_steps=10,
+            # Evaluation
+            per_device_eval_batch_size=8,
             eval_strategy="steps" if eval_dataset is not None else "no",
             eval_steps=50,
-            # Checkpoint on the same cadence so we can keep the best eval-loss model.
+            # Checkpointing & best-model selection
             save_strategy="steps" if eval_dataset is not None else "no",
             save_steps=50,
             save_total_limit=2,
             load_best_model_at_end=eval_dataset is not None,
             metric_for_best_model="eval_loss",
             greater_is_better=False,
-            optim="adamw_8bit",
-            weight_decay=0.001,
-            lr_scheduler_type="linear",
+            # Reproducibility, output & reporting
             seed=args.seed,
             output_dir="outputs",
             report_to="wandb",
             run_name=run_name,
             hub_private_repo=True,
-            # Multi-GPU training
-            dataset_num_proc=2,
-            ddp_find_unused_parameters=True if distributed else None,
-            fp16=not is_bfloat16_supported(),
-            bf16=is_bfloat16_supported(),
         ),
         # Stop once eval loss stops improving for 3 consecutive evals.
         callbacks=(
