@@ -126,7 +126,7 @@ def main():
             num_train_epochs=args.num_epochs,
             learning_rate=args.learning_rate,
             warmup_ratio=0.03,
-            lr_scheduler_type="cosine",
+            lr_scheduler_type="linear",
             optim="adamw_8bit",
             weight_decay=0.001,
             # Precision
