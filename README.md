@@ -76,7 +76,7 @@ The script `experiments/jobs/finetune_datasmith.sh` performs a LoRA finetune of 
 Override the wrapper's default `--gpus=1` to get 2:
 
 ```sh
-sbatch --array=0-11 --gpus=2 \
+sbatch --array=0-10 --gpus=2 \
     --output=logs_finetuning/finetune-gpu-%A_%a.log \
     experiments/slurm_submit.isambard experiments/jobs/finetune_datasmith.sh
 ```
