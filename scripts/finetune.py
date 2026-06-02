@@ -22,6 +22,7 @@ import torch
 from datasets import Dataset, load_dataset
 from dotenv import load_dotenv
 from huggingface_hub import HfApi
+from transformers import EarlyStoppingCallback
 from trl import SFTConfig, SFTTrainer
 
 load_dotenv()
@@ -50,6 +51,7 @@ def get_args():
     parser.add_argument("--load_in_4bit", action="store_true", help="If set, will load the model in 4-bit precision to save memory.")
     parser.add_argument("--save_mode", choices=["merged_16bit", "merged_4bit", "lora", "full"], default="merged_16bit", help="Precision for saving the finetuned model.")
     parser.add_argument("--max_train_samples", type=int, default=None, help="If set, will limit the number of training samples to this number when sampling.")
+    parser.add_argument("--eval_split_size", type=float, default=0.05, help="Fraction of the dataset to hold out for evaluation. Set to 0 to disable evaluation.")
     parser.add_argument("--input_dataset_filter", type=str, default=None, help="JSON string representing a filter to apply to the input dataset before finetuning. The keys should be the field names and the values should be the values to filter by. This is an AND operation.")
     parser.add_argument("--seed", type=int, default=3407, help="Random seed for reproducibility.")
     # fmt: on
@@ -96,20 +98,41 @@ def main():
         show_samples=True,
     )
 
+    # Hold out a fraction for evaluation so we can watch the eval loss curve.
+    eval_dataset = None
+    if args.eval_split_size and args.eval_split_size > 0:
+        split = dataset.train_test_split(test_size=args.eval_split_size, seed=args.seed)
+        dataset, eval_dataset = split["train"], split["test"]
+        logging.info(
+            f"Holding out {len(eval_dataset)} eval samples ({args.eval_split_size:.0%}); "
+            f"training on {len(dataset)}."
+        )
+
     trainer = SFTTrainer(
         model=model,
         tokenizer=tokenizer,
         train_dataset=dataset,
+        eval_dataset=eval_dataset,
         dataset_text_field="text",
         max_seq_length=args.max_seq_length,
         packing=False,  # Can make training 5x faster for short sequences.
         args=SFTConfig(
             per_device_train_batch_size=2,
+            per_device_eval_batch_size=8,
             gradient_accumulation_steps=4,
             warmup_steps=5,
             num_train_epochs=args.num_epochs,
             learning_rate=args.learning_rate,
-            logging_steps=100,
+            logging_steps=10,
+            eval_strategy="steps" if eval_dataset is not None else "no",
+            eval_steps=50,
+            # Checkpoint on the same cadence so we can keep the best eval-loss model.
+            save_strategy="steps" if eval_dataset is not None else "no",
+            save_steps=50,
+            save_total_limit=2,
+            load_best_model_at_end=eval_dataset is not None,
+            metric_for_best_model="eval_loss",
+            greater_is_better=False,
             optim="adamw_8bit",
             weight_decay=0.001,
             lr_scheduler_type="linear",
@@ -123,6 +146,12 @@ def main():
             ddp_find_unused_parameters=True if distributed else None,
             fp16=not is_bfloat16_supported(),
             bf16=is_bfloat16_supported(),
+        ),
+        # Stop once eval loss stops improving for 3 consecutive evals.
+        callbacks=(
+            [EarlyStoppingCallback(early_stopping_patience=3)]
+            if eval_dataset is not None
+            else None
         ),
     )
 
