@@ -152,7 +152,7 @@ def main():
             output_dir="outputs",
             report_to="wandb",
             run_name=run_name,
-            hub_private_repo=True,
+            hub_private_repo=False,
         ),
         # Stop once eval loss stops improving for 3 consecutive evals.
         callbacks=(
