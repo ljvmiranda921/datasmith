@@ -231,11 +231,7 @@ def get_model_and_tokenizer(
             loftq_config=None,
         )
 
-    # Keep use_cache off: the evaluation pass flips it back on via model.eval(),
-    # which is incompatible with gradient checkpointing and NaNs the training
-    # step that brackets each eval. Force it off so eval can't re-enable it.
     model.config.use_cache = False
-
     return model, tokenizer
 
 
