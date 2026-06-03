@@ -137,7 +137,7 @@ def main():
             # Logging
             logging_steps=10,
             # Evaluation
-            per_device_eval_batch_size=8,
+            per_device_eval_batch_size=2,
             eval_strategy="steps" if eval_dataset is not None else "no",
             eval_steps=50,
             # Checkpointing & best-model selection
@@ -162,8 +162,6 @@ def main():
         ),
     )
 
-    # Standard chat SFT: only compute loss on the assistant turns
-    # Markers are from gemma-3.
     trainer = train_on_responses_only(
         trainer,
         instruction_part="<start_of_turn>user\n",
@@ -207,6 +205,7 @@ def get_model_and_tokenizer(
         full_finetuning=not use_lora,
         token=token,
         device_map=device_map,
+        attn_implementation="eager",
     )
 
     if use_lora:
@@ -231,6 +230,11 @@ def get_model_and_tokenizer(
             use_rslora=False,
             loftq_config=None,
         )
+
+    # Keep use_cache off: the evaluation pass flips it back on via model.eval(),
+    # which is incompatible with gradient checkpointing and NaNs the training
+    # step that brackets each eval. Force it off so eval can't re-enable it.
+    model.config.use_cache = False
 
     return model, tokenizer
 
