@@ -205,9 +205,6 @@ def get_model_and_tokenizer(
         full_finetuning=not use_lora,
         token=token,
         device_map=device_map,
-        # Gemma-3 otherwise dispatches to torch FlexAttention, whose math
-        # fallback throws CUDA illegal-memory-access errors at certain mask/
-        # length shapes. sdpa is HF's documented Gemma-3 path and avoids it.
         attn_implementation="sdpa",
     )
 
