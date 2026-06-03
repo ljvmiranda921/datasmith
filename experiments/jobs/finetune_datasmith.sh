@@ -19,6 +19,13 @@ fi
 LANGUAGES=("Arabic" "German" "French" "Spanish" "Japanese" "Czech" "Indonesian" "Tagalog" "Cebuano" "Swahili" "Yoruba")
 LANGUAGE="${LANGUAGES[${SLURM_ARRAY_TASK_ID:-0}]}"
 
+# ISO 639-3 codes for the run name (revision = ours-<code>).
+declare -A ISO3=(
+    [Arabic]=ara [German]=deu [French]=fra [Spanish]=spa [Japanese]=jpn
+    [Czech]=ces [Indonesian]=ind [Tagalog]=tgl [Cebuano]=ceb [Swahili]=swa [Yoruba]=yor
+)
+RUN_NAME="ours-${ISO3[$LANGUAGE]}"
+
 BASE_MODEL="google/gemma-3-12b-it"
 CHAT_TEMPLATE="gemma-3"
 DATA="ljvmiranda921/gsd-smith-${LANGUAGE}"
@@ -42,7 +49,7 @@ torchrun \
     scripts/finetune.py \
     --input_dataset "$DATA" \
     --base_model "$BASE_MODEL" \
-    --run_name "$LANGUAGE" \
+    --run_name "$RUN_NAME" \
     --chat_template "$CHAT_TEMPLATE" \
     --output_model_name "$OUTPUT_MODEL" \
     --num_epochs "$NUM_EPOCHS" \
