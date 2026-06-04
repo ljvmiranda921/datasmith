@@ -2,10 +2,13 @@ import argparse
 import logging
 import random
 
+import asyncio
 import litellm
 from dotenv import load_dotenv
 from datasets import load_dataset
 from tqdm import tqdm
+
+from smith.utils.dataloader import load_seed_dataset
 
 load_dotenv()
 litellm.suppress_debug_info = True
@@ -31,31 +34,6 @@ def get_args():
 
 def main():
     args = get_args()
-
-
-def load_seed_messages(
-    dataset_name: str,
-    *,
-    split: str = "train",
-    message_column: str = "message",
-    limit: int | None = None,
-    shuffle: bool = False,
-    seed: int = 42,
-) -> list[dict]:
-    ds = load_dataset(dataset_name, split=split)
-    if shuffle:
-        ds = ds.shuffle(seed=seed)
-    if limit is not None:
-        ds = ds.select(range(limit))
-    return [
-        {
-            "message": row[message_column],
-            "source": row["source"],
-            "source_id": row["source_id"],
-            "prompt": row["prompt"],
-        }
-        for row in ds
-    ]
 
 
 if __name__ == "__main__":
