@@ -35,13 +35,20 @@ def main():
 
 def load_seed_messages(
     dataset_name: str,
+    *,
     split: str = "train",
     message_column: str = "message",
     limit: int | None = None,
     shuffle: bool = False,
+    seed: int = 42,
 ) -> list[dict]:
     ds = load_dataset(dataset_name, split=split)
-    rows = [
+
+    if limit is not None:
+        if shuffle:
+            ds = ds.shuffle(seed=seed)
+        ds = ds.select(range(limit))
+    return [
         {
             "message": row[message_column],
             "source": row["source"],
@@ -50,9 +57,6 @@ def load_seed_messages(
         }
         for row in ds
     ]
-    if shuffle:
-        random.shuffle(rows)
-    return rows[:limit] if limit is not None else rows
 
 
 if __name__ == "__main__":
