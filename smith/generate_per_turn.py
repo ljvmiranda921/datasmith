@@ -62,7 +62,13 @@ def get_args():
 def main():
     args = get_args()
     log.info(f"Loading seed prompts from {args.prompt_dataset} ({args.split}/{args.prompt_column})")  # fmt: skip
-    seed_prompts = load_seed_dataset(args.prompt_dataset, args.split, args.prompt_column, args.limit, args.shuffle)  # fmt: skip
+    seed_prompts = load_seed_dataset(
+        args.prompt_dataset,
+        split=args.split,
+        column=args.prompt_column,
+        limit=args.limit,
+        shuffle=args.shuffle,
+    )
     log.info(f"Loaded {len(seed_prompts)} seed prompts")
 
     asyncio.run(
