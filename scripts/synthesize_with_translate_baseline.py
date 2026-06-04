@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 from datasets import load_dataset
 from tqdm import tqdm
 
-from smith.utils.dataloader import load_seed_dataset
+from smith.utils.dataloader import load_seed_dataset, push_jsonl_to_hub
 
 load_dotenv()
 litellm.suppress_debug_info = True
@@ -44,6 +44,20 @@ def main():
     )
 
 
+async def translate_conversation(messages, target_lang: str, **kwargs) -> list[dict]:
+    """Translate a full conversation: [{"role": "user", "content": ...}]"""
+    translated = await asyncio.gather(
+        *(
+            translate_text(message["content"], target_lang, **kwargs)
+            for message in messages
+        )
+    )
+    return [
+        {"role": message["role"], "content": translated}
+        for message, translated in zip(messages, translated)
+    ]
+
+
 async def translate_text(
     text: str,
     target_lang: str,
@@ -51,9 +65,18 @@ async def translate_text(
     model: str,
     api_base: str,
     source_lang: str = "en",
-    sempahore: asyncio.Semaphore,
+    semaphore: asyncio.Semaphore,
 ) -> str:
-    pass
+    """Translate a single text."""
+    prompt = f"<<<source>>>{source_lang}<<<target>>>{target_lang}<<<text>>>{text}"
+    async with semaphore:
+        resp = await litellm.acompletion(
+            model=model,
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0,
+            api_base=api_base,
+        )
+    return resp.choices[0].message.content.strip()
 
 
 if __name__ == "__main__":
