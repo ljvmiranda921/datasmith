@@ -1,5 +1,6 @@
 import argparse
 import logging
+import random
 
 import litellm
 from dotenv import load_dotenv
@@ -35,11 +36,23 @@ def main():
 def load_seed_messages(
     dataset_name: str,
     split: str = "train",
-    column: str = "message",
+    message_column: str = "message",
     limit: int | None = None,
     shuffle: bool = False,
 ) -> list[dict]:
     ds = load_dataset(dataset_name, split=split)
+    rows = [
+        {
+            "message": row[message_column],
+            "source": row["source"],
+            "source_id": row["source_id"],
+            "prompt": row["prompt"],
+        }
+        for row in ds
+    ]
+    if shuffle:
+        random.shuffle(rows)
+    return rows[:limit] if limit is not None else rows
 
 
 if __name__ == "__main__":
