@@ -2,6 +2,7 @@ import argparse
 import logging
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import asyncio
@@ -23,11 +24,15 @@ def get_args():
     parser.add_argument("-i", "--seed_dataset", required=True, help="HuggingFace dataset name to source the messages.")
     parser.add_argument("-o", "--output_path", default="data/translate.jsonl", help="Output JSONL path.")
     parser.add_argument("-m", "--model", required=True, help="LiteLLM model string for the translation model.")
-    parser.add_argument("-l", "--target_language", required=True, help="Target language for the conversation (ISO-2 code).")
+    parser.add_argument("--api_base", default=os.environ.get("SMITH_TRANSLATION_API_BASE"), help="OpenAI-style endpoint for the translation model. Defaults to $SMITH_TRANSLATION_API_BASE.")
+    parser.add_argument("-l", "--target_language", required=True, help="Target language for the conversation (ISO-2 code, e.g. 'tl').")
     parser.add_argument("--message_column", default="message", type=str, help="Column name containing the messages in ChatML format.")
     parser.add_argument("--split", default="train", help="Dataset split to use.")
     parser.add_argument("--limit", type=int, default=None, help="Maximum number of prompts to use.")
+    parser.add_argument("--batch_size", type=int, default=64, help="Conversations per flush to the output JSONL.")
+    parser.add_argument("--max_concurrency", type=int, default=32, help="Max concurrent translation requests to the endpoint.")
     parser.add_argument("--push_to_hub", type=str, default=None, help="Optional HuggingFace Hub repo to push to (e.g. 'username/dataset-name')")
+    parser.add_argument("--append", action="store_true", default=False, help="When pushing to Hub, merge with existing rows and dedupe by 'id'.")
     parser.add_argument("--shuffle", action="store_true", default=False, help="If set, will shuffle the prompt dataset before splitting.")
     parser.add_argument("--hf_config", type=str, default=None, help="Optional config name (subset) under the target repo, e.g. 'tagalog'. Defaults to the repo's 'default' config.")
     # fmt: on
@@ -51,7 +56,6 @@ def main():
             args.target_language,
             model=args.model,
             api_base=args.api_base,
-            language=args.language,
             max_concurrency=args.max_concurrency,
             batch_size=args.batch_size,
             output_path=Path(args.output_path),
@@ -73,7 +77,6 @@ async def translate_batch(
     *,
     model: str,
     api_base: str,
-    language: str,
     max_concurrency: int,
     batch_size: int,
     output_path: Path,
@@ -103,7 +106,7 @@ async def translate_batch(
                     "id": hashlib.sha256(f"{orig_example['source_id']}|{model}|{target_lang}".encode()).hexdigest(),  # fmt: skip
                     "source": orig_example["source"],
                     "source_id": orig_example["source_id"],
-                    "language": language,
+                    "language": target_lang,
                     "model": model,
                     "messages": translated,
                     "english_messages": orig_example["message"],

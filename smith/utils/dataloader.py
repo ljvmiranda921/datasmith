@@ -18,10 +18,10 @@ def load_seed_dataset(
 ) -> list[dict]:
     """Load seed prompts from a HuggingFace dataset or a local JSONL file.
 
-    Returns a list of dicts with key ``prompt``, plus ``source_id`` when the
-    source has that column. When ``return_full_messages`` is True, each dict
-    also carries ``message`` the full conversation trajectory
-    (list[{role, content}]) from the ``message`` column.
+    By default returns dicts with key ``prompt`` (read from ``column``), plus
+    ``source_id`` when present. When ``return_full_messages`` is True, ``column``
+    is the conversation column instead: each dict carries ``message``
+    (list[{role, content}]) along with ``source`` and ``source_id``.
     """
     if dataset_name.endswith(".jsonl"):
         with open(dataset_name) as f:
@@ -30,11 +30,15 @@ def load_seed_dataset(
         rows = load_dataset(dataset_name, split=split)
 
     def _row(r):
+        if return_full_messages:
+            return {
+                "message": r[column],
+                "source": r["source"],
+                "source_id": r["source_id"],
+            }
         entry = {"prompt": r[column]}
         if "source_id" in r:
             entry["source_id"] = r["source_id"]
-        if return_full_messages:
-            entry["message"] = r["message"]
         return entry
 
     examples = [_row(r) for r in rows]
