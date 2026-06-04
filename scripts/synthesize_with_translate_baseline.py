@@ -15,12 +15,15 @@ def get_args():
     # fmt: off
     parser = argparse.ArgumentParser(description="Perform synthetic data generation using translate-test (translate from English to target language and answer in target).")
     parser.add_argument("-m", "--model", required=True, help="LiteLLM model string for the translation model.")
+    parser.add_argument("-l", "--language", required=True, help="Target language for the conversation (e.g., German, French, Swahili, etc.)")
     parser.add_argument("-D", "--seed_dataset", required=True, help="HuggingFace dataset name to source the messages.")
-    parser.add_argument("--messages_column", default="messages", type=str, help="Column name containing the messages in ChatML format.")
-    parser.add_argument("-l", "--limit", type=int, default=None, help="Maximum number of prompts to use.")
+    parser.add_argument("--message_column", default="message", type=str, help="Column name containing the messages in ChatML format.")
+    parser.add_argument("--limit", type=int, default=None, help="Maximum number of prompts to use.")
     parser.add_argument("--push_to_hub", type=str, default=None, help="Optional HuggingFace Hub repo to push to (e.g. 'username/dataset-name')")
+    parser.add_argument("--shuffle", action="store_true", default=False, help="If set, will shuffle the prompt dataset before splitting.")
     parser.add_argument("--hf_config", type=str, default=None, help="Optional config name (subset) under the target repo, e.g. 'tagalog'. Defaults to the repo's 'default' config.")
     # fmt: on
+    return parser.parse_args()
 
 
 def main():
