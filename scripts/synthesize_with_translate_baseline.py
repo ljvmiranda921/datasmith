@@ -43,10 +43,9 @@ def load_seed_messages(
     seed: int = 42,
 ) -> list[dict]:
     ds = load_dataset(dataset_name, split=split)
-
+    if shuffle:
+        ds = ds.shuffle(seed=seed)
     if limit is not None:
-        if shuffle:
-            ds = ds.shuffle(seed=seed)
         ds = ds.select(range(limit))
     return [
         {
