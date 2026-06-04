@@ -18,6 +18,7 @@ def get_args():
     parser.add_argument("-l", "--language", required=True, help="Target language for the conversation (e.g., German, French, Swahili, etc.)")
     parser.add_argument("-D", "--seed_dataset", required=True, help="HuggingFace dataset name to source the messages.")
     parser.add_argument("--message_column", default="message", type=str, help="Column name containing the messages in ChatML format.")
+    parser.add_argument("--split", default="train", help="Dataset split to use.")
     parser.add_argument("--limit", type=int, default=None, help="Maximum number of prompts to use.")
     parser.add_argument("--push_to_hub", type=str, default=None, help="Optional HuggingFace Hub repo to push to (e.g. 'username/dataset-name')")
     parser.add_argument("--shuffle", action="store_true", default=False, help="If set, will shuffle the prompt dataset before splitting.")
@@ -27,10 +28,16 @@ def get_args():
 
 
 def main():
-    pass
+    args = get_args()
 
 
-def load_seed_messages():
+def load_seed_messages(
+    dataset_name: str,
+    split: str = "train",
+    column: str = "message",
+    limit: int | None = None,
+    shuffle: bool = False,
+) -> list[dict]:
     pass
 
 
