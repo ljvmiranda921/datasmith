@@ -44,17 +44,18 @@ def main():
     )
 
 
-async def translate_conversation(messages, target_lang: str, **kwargs) -> list[dict]:
+async def translate_batch(messages: list[dict]):
+    pass
+
+
+async def translate_conversation(message, target_lang: str, **kwargs) -> list[dict]:
     """Translate a full conversation: [{"role": "user", "content": ...}]"""
     translated = await asyncio.gather(
-        *(
-            translate_text(message["content"], target_lang, **kwargs)
-            for message in messages
-        )
+        *(translate_text(turn["content"], target_lang, **kwargs) for turn in message)
     )
     return [
-        {"role": message["role"], "content": translated}
-        for message, translated in zip(messages, translated)
+        {"role": turn["role"], "content": translated}
+        for turn, translated in zip(message, translated)
     ]
 
 
