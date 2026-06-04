@@ -1,11 +1,12 @@
 import argparse
 import logging
-import random
+import hashlib
+import json
+from pathlib import Path
 
 import asyncio
 import litellm
 from dotenv import load_dotenv
-from datasets import load_dataset
 from tqdm import tqdm
 
 from smith.utils.dataloader import load_seed_dataset, push_jsonl_to_hub
@@ -44,8 +45,50 @@ def main():
     )
 
 
-async def translate_batch(messages: list[dict]):
-    pass
+async def translate_batch(
+    messages: list[dict],
+    target_lang: str,
+    *,
+    model: str,
+    api_base: str,
+    language: str,
+    max_concurrency: int,
+    batch_size: int,
+    output_path: Path,
+):
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    semaphore = asyncio.Semaphore(max_concurrency)
+    pbar = tqdm(total=len(messages), desc="Translating")
+    for start in range(0, len(messages), batch_size):
+        batch = messages[start : start + batch_size]
+        tasks = [
+            translate_conversation(
+                example["message"],
+                target_lang,
+                model=model,
+                api_base=api_base,
+                semaphore=semaphore,
+            )
+            for example in batch
+        ]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        with open(output_path, "a") as f:
+            for orig_example, translated in zip(batch, results):
+                if isinstance(translated, Exception):
+                    log.exception(f"Failed: {translated}")
+                    continue
+                record = {
+                    "id": hashlib.sha256(f"{orig_example['source_id']}|{model}|{target_lang}".encode()).hexdigest(),  # fmt: skip
+                    "source": orig_example["source"],
+                    "source_id": orig_example["source_id"],
+                    "language": language,
+                    "model": model,
+                    "messages": translated,
+                    "english_messages": orig_example["message"],
+                }
+                f.write(json.dumps(record, ensure_ascii=False) + "\n")
+        pbar.update(len(batch))
+    pbar.close()
 
 
 async def translate_conversation(message, target_lang: str, **kwargs) -> list[dict]:
