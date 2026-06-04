@@ -20,9 +20,10 @@ log = logging.getLogger(__name__)
 def get_args():
     # fmt: off
     parser = argparse.ArgumentParser(description="Perform synthetic data generation using translate-test (translate from English to target language and answer in target).")
+    parser.add_argument("-i", "--seed_dataset", required=True, help="HuggingFace dataset name to source the messages.")
+    parser.add_argument("-o", "--output_path", default="data/translate.jsonl", help="Output JSONL path.")
     parser.add_argument("-m", "--model", required=True, help="LiteLLM model string for the translation model.")
     parser.add_argument("-l", "--target_language", required=True, help="Target language for the conversation (e.g., German, French, Swahili, etc.)")
-    parser.add_argument("-D", "--seed_dataset", required=True, help="HuggingFace dataset name to source the messages.")
     parser.add_argument("--message_column", default="message", type=str, help="Column name containing the messages in ChatML format.")
     parser.add_argument("--split", default="train", help="Dataset split to use.")
     parser.add_argument("--limit", type=int, default=None, help="Maximum number of prompts to use.")
@@ -44,12 +45,26 @@ def main():
         return_full_messages=True,
     )
 
-    translate_batch(
-        messages,
-        args.target_language,
-        model=args.model,
-
+    asyncio.run(
+        translate_batch(
+            messages,
+            args.target_language,
+            model=args.model,
+            api_base=args.api_base,
+            language=args.language,
+            max_concurrency=args.max_concurrency,
+            batch_size=args.batch_size,
+            output_path=Path(args.output_path),
+        )
     )
+
+    if args.push_to_hub:
+        push_jsonl_to_hub(
+            jsonl_path=Path(args.output_path),
+            repo_id=args.push_to_hub,
+            config_name=args.hf_config or "default",
+            append=args.append,
+        )
 
 
 async def translate_batch(
