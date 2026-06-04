@@ -3,6 +3,7 @@ import logging
 
 import litellm
 from dotenv import load_dotenv
+from datasets import load_dataset
 from tqdm import tqdm
 
 load_dotenv()
@@ -38,7 +39,7 @@ def load_seed_messages(
     limit: int | None = None,
     shuffle: bool = False,
 ) -> list[dict]:
-    pass
+    ds = load_dataset(dataset_name, split=split)
 
 
 if __name__ == "__main__":
