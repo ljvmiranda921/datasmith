@@ -35,25 +35,25 @@ def backfill_one(repo_id: str) -> None:
     )
     parquet_files = sorted(glob.glob(str(Path(local_dir) / "data" / "*.parquet")))
     if not parquet_files:
-        log.error(f"\tno parquet files found under data/ in {repo_id}; skipping")
+        log.error(f"\tNo parquet files found under data/ in {repo_id}; skipping")
         return
-    log.info(f"\tfound {len(parquet_files)} parquet file(s)")
+    log.info(f"\tFound {len(parquet_files)} parquet file(s)")
 
     ds = load_dataset("parquet", data_files=parquet_files, split=SPLIT)
     n = len(ds)
     log.info(f"\t{n} rows")
 
     if FIELD not in ds.column_names:
-        log.info(f"\tadding '{FIELD}'=False to all rows")
+        log.info(f"\tAdding '{FIELD}'=False to all rows")
         ds = ds.add_column(FIELD, [False] * n)
     else:
         nulls = sum(1 for v in ds[FIELD] if v is None)
         if nulls:
-            log.info(f"\tcoercing {nulls} null '{FIELD}' values to False")
+            log.info(f"\tCoercing {nulls} null '{FIELD}' values to False")
             ds = ds.map(lambda r: {**r, FIELD: False if r[FIELD] is None else r[FIELD]})
         else:
             log.info(
-                f"\t'{FIELD}' present with no nulls — re-pushing anyway to refresh README schema"
+                f"\tField '{FIELD}' present with no nulls — re-pushing anyway to refresh README schema"
             )
 
     api = HfApi()
@@ -64,13 +64,13 @@ def backfill_one(repo_id: str) -> None:
             repo_type="dataset",
             commit_message="reset stale README before backfill push",
         )
-        log.info("\tdeleted stale README.md")
+        log.info("\tDeleted stale README.md")
     except Exception as e:
         log.info(f"\tREADME.md delete skipped ({type(e).__name__}: {e})")
 
-    log.info(f"\tpushing to {repo_id} (config={CONFIG})")
+    log.info(f"\tPushing to {repo_id} (config={CONFIG})")
     ds.push_to_hub(repo_id, config_name=CONFIG)
-    log.info(f"\tdone: https://huggingface.co/datasets/{repo_id}")
+    log.info(f"\tDone: https://huggingface.co/datasets/{repo_id}")
 
 
 if __name__ == "__main__":

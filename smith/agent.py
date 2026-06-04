@@ -66,9 +66,7 @@ class Agent:
             if force_final and not truncated:
                 truncated = True
                 log.warning(
-                    "research budget exhausted (tool_calls=%d, elapsed=%.1fs); forcing final reply",
-                    tool_calls_made,
-                    time.monotonic() - start,
+                    f"Research budget exhausted (tool_calls={tool_calls_made}, elapsed={time.monotonic() - start:.1f}s); forcing final reply"  # fmt: skip
                 )
 
             kwargs = dict(model=self.model, messages=self.messages)
@@ -91,13 +89,13 @@ class Agent:
             try:
                 response = await litellm.acompletion(**kwargs)
             except Exception as e:
-                log.error("acompletion failed: %r", e)
+                log.error(f"Call to acompletion failed: {e!r}")
                 log.error(
-                    "request kwargs: %s", json.dumps(kwargs, default=str, indent=2)
+                    f"Request kwargs: {json.dumps(kwargs, default=str, indent=2)}"
                 )
                 body = getattr(getattr(e, "response", None), "text", None)
                 if body:
-                    log.error("response body: %s", body)
+                    log.error(f"Response body: {body}")
                 raise
             choice = response.choices[0]
             msg = choice.message
@@ -128,7 +126,7 @@ class Agent:
                 fn_name = tool_call.function.name
                 fn_args = json.loads(tool_call.function.arguments)
 
-                log.info("%s(%s)", fn_name, ", ".join(f"{k}={v!r}" for k, v in fn_args.items()))  # fmt: skip
+                log.info(f"{fn_name}({', '.join(f'{k}={v!r}' for k, v in fn_args.items())})")  # fmt: skip
                 trace.append({"type": "tool_call", "name": fn_name, "arguments": fn_args})  # fmt: skip
                 result = (
                     tool_executor(fn_name, fn_args)
