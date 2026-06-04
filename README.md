@@ -32,6 +32,9 @@ Then on a separate terminal, run the end-to-end test:
 bash tests/test_e2e.sh
 ```
 
+
+## Usage
+
 ### Launching servers on Isambard
 
 Use `experiments/launch.py` to bring up all three roles (main, multilingual, translate) in one shot. 
@@ -66,6 +69,19 @@ nohup python experiments/launch.py \
 `launch.py` waits indefinitely for jobs to leave `PENDING` (override with `--queue_timeout <seconds>`), then waits up to `--timeout` (default 900s) for each server to start serving. If any step fails (queue timeout, SERVING never appears, healthcheck fails, `Ctrl+C`, or `kill <pid>`), it `scancel`s the vLLM jobs it submitted and exits non-zero; `--then` only fires on full success.
 
 To cancel the launch script, find its PID with `pgrep -af launch.py` and `kill <pid>` (plain `kill`, not `-9` — `SIGTERM` triggers the same cleanup as `Ctrl+C` and `scancel`s the submitted jobs).
+
+### Finetuning on Isambard
+
+The script `experiments/jobs/finetune_datasmith.sh` performs a LoRA finetune of Gemma-3-12B-IT on the each languages. 
+Override the wrapper's default `--gpus=1` to get 2:
+
+```sh
+sbatch --array=0-10 --gpus=2 \
+    --output=logs_finetuning/finetune-gpu-%A_%a.log \
+    experiments/slurm_submit.isambard experiments/jobs/finetune_datasmith.sh
+```
+
+Each language is saved as a merged 16-bit model on its own branch of `ljvmiranda921/gsd-sft-gemma-3-12b`. 
 
 ## Overview of Available Tools
 

@@ -12,12 +12,17 @@ from pathlib import Path
 # Unsloth must be imported before torch and trl so that it can patch them properly.
 from unsloth import FastLanguageModel  # isort: skip
 from unsloth import is_bfloat16_supported  # isort: skip
-from unsloth.chat_templates import CHAT_TEMPLATES, get_chat_template  # isort: skip
+from unsloth.chat_templates import (
+    CHAT_TEMPLATES,
+    get_chat_template,
+    train_on_responses_only,
+)  # isort: skip
 from unsloth.models.loader_utils import prepare_device_map  # isort: skip
 import torch
 from datasets import Dataset, load_dataset
 from dotenv import load_dotenv
 from huggingface_hub import HfApi
+from transformers import EarlyStoppingCallback
 from trl import SFTConfig, SFTTrainer
 
 load_dotenv()
@@ -40,12 +45,13 @@ def get_args():
     parser.add_argument("--chat_template", type=str, choices=list(CHAT_TEMPLATES.keys()), default="llama-3.1", help="Chat template to use for formatting the messages.")
     parser.add_argument("--output_model_name", type=str, default="ljvmiranda921/gsd-sft-dev", help="Name of the output model (HuggingFace ID) to save after finetuning.")
     parser.add_argument("--num_epochs", type=int, default=2, help="Number of epochs to finetune for.")
-    parser.add_argument("--learning_rate", type=float, default=5e-6, help="Learning rate for finetuning.")
+    parser.add_argument("--learning_rate", type=float, default=2e-4, help="Learning rate for finetuning.")
     parser.add_argument("--max_seq_length", type=int, default=2048, help="Maximum sequence length for the model.")
     parser.add_argument("--use_lora", action="store_true", help="If set, will use LoRA for finetuning.")
     parser.add_argument("--load_in_4bit", action="store_true", help="If set, will load the model in 4-bit precision to save memory.")
     parser.add_argument("--save_mode", choices=["merged_16bit", "merged_4bit", "lora", "full"], default="merged_16bit", help="Precision for saving the finetuned model.")
     parser.add_argument("--max_train_samples", type=int, default=None, help="If set, will limit the number of training samples to this number when sampling.")
+    parser.add_argument("--eval_split_size", type=float, default=0.05, help="Fraction of the dataset to hold out for evaluation. Set to 0 to disable evaluation.")
     parser.add_argument("--input_dataset_filter", type=str, default=None, help="JSON string representing a filter to apply to the input dataset before finetuning. The keys should be the field names and the values should be the values to filter by. This is an AND operation.")
     parser.add_argument("--seed", type=int, default=3407, help="Random seed for reproducibility.")
     # fmt: on
@@ -92,34 +98,74 @@ def main():
         show_samples=True,
     )
 
+    # Hold out a fraction for evaluation so we can watch the eval loss curve.
+    eval_dataset = None
+    if args.eval_split_size and args.eval_split_size > 0:
+        split = dataset.train_test_split(test_size=args.eval_split_size, seed=args.seed)
+        dataset, eval_dataset = split["train"], split["test"]
+        logging.info(
+            f"Holding out {len(eval_dataset)} eval samples ({args.eval_split_size:.0%}); "
+            f"training on {len(dataset)}."
+        )
+
     trainer = SFTTrainer(
         model=model,
         tokenizer=tokenizer,
         train_dataset=dataset,
+        eval_dataset=eval_dataset,
         dataset_text_field="text",
         max_seq_length=args.max_seq_length,
         packing=False,  # Can make training 5x faster for short sequences.
         args=SFTConfig(
+            # Batching & throughput
             per_device_train_batch_size=2,
             gradient_accumulation_steps=4,
-            warmup_steps=5,
+            dataset_num_proc=2,
+            group_by_length=True,
+            # Optimization schedule
             num_train_epochs=args.num_epochs,
             learning_rate=args.learning_rate,
-            logging_steps=100,
+            warmup_ratio=0.03,
+            lr_scheduler_type="linear",
             optim="adamw_8bit",
             weight_decay=0.001,
-            lr_scheduler_type="linear",
+            # Precision
+            fp16=not is_bfloat16_supported(),
+            bf16=is_bfloat16_supported(),
+            # Distributed (DDP)
+            ddp_find_unused_parameters=True if distributed else None,
+            # Logging
+            logging_steps=10,
+            # Evaluation
+            per_device_eval_batch_size=2,
+            eval_strategy="steps" if eval_dataset is not None else "no",
+            eval_steps=50,
+            # Checkpointing & best-model selection
+            save_strategy="steps" if eval_dataset is not None else "no",
+            save_steps=50,
+            save_total_limit=2,
+            load_best_model_at_end=eval_dataset is not None,
+            metric_for_best_model="eval_loss",
+            greater_is_better=False,
+            # Reproducibility, output & reporting
             seed=args.seed,
             output_dir="outputs",
             report_to="wandb",
             run_name=run_name,
-            hub_private_repo=True,
-            # Multi-GPU training
-            dataset_num_proc=2,
-            ddp_find_unused_parameters=False if distributed else None,
-            fp16=not is_bfloat16_supported(),
-            bf16=is_bfloat16_supported(),
+            hub_private_repo=False,
         ),
+        # Stop once eval loss stops improving for 3 consecutive evals.
+        callbacks=(
+            [EarlyStoppingCallback(early_stopping_patience=3)]
+            if eval_dataset is not None
+            else None
+        ),
+    )
+
+    trainer = train_on_responses_only(
+        trainer,
+        instruction_part="<start_of_turn>user\n",
+        response_part="<start_of_turn>model\n",
     )
 
     # Train the model and report stats and usage
@@ -127,15 +173,17 @@ def main():
     trainer_stats = trainer.train()
     show_training_stats(start_gpu_memory, max_memory, trainer_stats)
 
-    # Save the finetuned model
-    save_finetuned_model(
-        run_name,
-        model=model,
-        tokenizer=tokenizer,
-        output_hf_name=args.output_model_name,
-        save_precision=args.save_mode,
-        token=hf_token,
-    )
+    # Save the finetuned model (only on the main process to avoid DDP ranks
+    # racing on the same Hub branch / local directory).
+    if int(os.environ.get("LOCAL_RANK", 0)) == 0:
+        save_finetuned_model(
+            run_name,
+            model=model,
+            tokenizer=tokenizer,
+            output_hf_name=args.output_model_name,
+            save_precision=args.save_mode,
+            token=hf_token,
+        )
 
 
 def get_model_and_tokenizer(
@@ -157,6 +205,7 @@ def get_model_and_tokenizer(
         full_finetuning=not use_lora,
         token=token,
         device_map=device_map,
+        attn_implementation="sdpa",
     )
 
     if use_lora:
@@ -182,6 +231,7 @@ def get_model_and_tokenizer(
             loftq_config=None,
         )
 
+    model.config.use_cache = False
     return model, tokenizer
 
 
@@ -228,8 +278,12 @@ def prepare_training_data(
         )
 
     if max_train_samples is not None:
-        logging.info(f"Sampling {max_train_samples} samples from the dataset.")
-        dataset = dataset.shuffle(seed=seed).select(range(max_train_samples))
+        n = min(max_train_samples, len(dataset))
+        if max_train_samples > len(dataset):
+            logging.info(f"Requested {max_train_samples} samples > dataset size {len(dataset)}; using all {len(dataset)}.")  # fmt: skip
+        else:
+            logging.info(f"Sampling {n} samples from the dataset.")
+        dataset = dataset.shuffle(seed=seed).select(range(n))
 
     dataset = dataset.map(_formatting_prompts_func, batched=True)
 
@@ -301,6 +355,13 @@ def save_finetuned_model(
         )
         try:
             api = HfApi()
+            api.create_repo(
+                repo_id=output_hf_name,
+                repo_type="model",
+                private=True,
+                exist_ok=True,
+                token=token,
+            )
             api.create_branch(
                 repo_id=output_hf_name,
                 branch=run_name,
@@ -328,6 +389,23 @@ def save_finetuned_model(
             )
 
     elif save_precision in ["lora", "full"]:
+        # push_to_hub(revision=...) requires the branch to already exist, so
+        # ensure the repo and branch are there first.
+        api = HfApi()
+        api.create_repo(
+            repo_id=output_hf_name,
+            repo_type="model",
+            private=True,
+            exist_ok=True,
+            token=token,
+        )
+        api.create_branch(
+            repo_id=output_hf_name,
+            branch=run_name,
+            repo_type="model",
+            exist_ok=True,
+            token=token,
+        )
         model.push_to_hub(
             output_hf_name,
             revision=run_name,
