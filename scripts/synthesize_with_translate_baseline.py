@@ -44,5 +44,17 @@ def main():
     )
 
 
+async def translate_text(
+    text: str,
+    target_lang: str,
+    *,
+    model: str,
+    api_base: str,
+    source_lang: str = "en",
+    sempahore: asyncio.Semaphore,
+) -> str:
+    pass
+
+
 if __name__ == "__main__":
     main()
