@@ -21,7 +21,7 @@ def get_args():
     # fmt: off
     parser = argparse.ArgumentParser(description="Perform synthetic data generation using translate-test (translate from English to target language and answer in target).")
     parser.add_argument("-m", "--model", required=True, help="LiteLLM model string for the translation model.")
-    parser.add_argument("-l", "--language", required=True, help="Target language for the conversation (e.g., German, French, Swahili, etc.)")
+    parser.add_argument("-l", "--target_language", required=True, help="Target language for the conversation (e.g., German, French, Swahili, etc.)")
     parser.add_argument("-D", "--seed_dataset", required=True, help="HuggingFace dataset name to source the messages.")
     parser.add_argument("--message_column", default="message", type=str, help="Column name containing the messages in ChatML format.")
     parser.add_argument("--split", default="train", help="Dataset split to use.")
@@ -35,13 +35,20 @@ def get_args():
 
 def main():
     args = get_args()
-    examples = load_seed_dataset(
+    messages = load_seed_dataset(
         dataset_name=args.seed_dataset,
         split=args.split,
         column=args.message_column,
         shuffle=args.shuffle,
         limit=args.limit,
         return_full_messages=True,
+    )
+
+    translate_batch(
+        messages,
+        args.target_language,
+        model=args.model,
+
     )
 
 
