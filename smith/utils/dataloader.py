@@ -14,40 +14,38 @@ def load_seed_dataset(
     column: str,
     limit: int | None,
     shuffle: bool = False,
+    return_full_messages: bool = False,
 ) -> list[dict]:
     """Load seed prompts from a HuggingFace dataset or a local JSONL file.
 
     Returns a list of dicts with key ``prompt``, plus ``source_id`` when the
-    source dataset has that column.
+    source has that column. When ``return_full_messages`` is True, each dict
+    also carries ``message`` the full conversation trajectory
+    (list[{role, content}]) from the ``message`` column.
     """
     if dataset_name.endswith(".jsonl"):
         with open(dataset_name) as f:
             rows = [json.loads(line) for line in f]
-        prompts = [
-            {
-                "prompt": r[column],
-                **({"source_id": r["source_id"]} if "source_id" in r else {}),
-            }
-            for r in rows
-        ]
     else:
-        ds = load_dataset(dataset_name, split=split)
-        has_source_id = "source_id" in ds.column_names
-        prompts = [
-            {
-                "prompt": r[column],
-                **({"source_id": r["source_id"]} if has_source_id else {}),
-            }
-            for r in ds
-        ]
+        rows = load_dataset(dataset_name, split=split)
+
+    def _row(r):
+        entry = {"prompt": r[column]}
+        if "source_id" in r:
+            entry["source_id"] = r["source_id"]
+        if return_full_messages:
+            entry["message"] = r["message"]
+        return entry
+
+    examples = [_row(r) for r in rows]
 
     if shuffle:
         log.info("Shuffling prompt dataset before splitting")
-        random.shuffle(prompts)
+        random.shuffle(examples)
 
     if limit is not None:
-        prompts = prompts[:limit]
-    return prompts
+        examples = examples[:limit]
+    return examples
 
 
 def push_jsonl_to_hub(
