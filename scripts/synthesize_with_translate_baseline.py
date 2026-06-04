@@ -34,6 +34,14 @@ def get_args():
 
 def main():
     args = get_args()
+    examples = load_seed_dataset(
+        dataset_name=args.seed_dataset,
+        split=args.split,
+        column=args.message_column,
+        shuffle=args.shuffle,
+        limit=args.limit,
+        return_full_messages=True,
+    )
 
 
 if __name__ == "__main__":
