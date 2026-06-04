@@ -23,7 +23,7 @@ def get_args():
     parser.add_argument("-i", "--seed_dataset", required=True, help="HuggingFace dataset name to source the messages.")
     parser.add_argument("-o", "--output_path", default="data/translate.jsonl", help="Output JSONL path.")
     parser.add_argument("-m", "--model", required=True, help="LiteLLM model string for the translation model.")
-    parser.add_argument("-l", "--target_language", required=True, help="Target language for the conversation (e.g., German, French, Swahili, etc.)")
+    parser.add_argument("-l", "--target_language", required=True, help="Target language for the conversation (ISO-2 code).")
     parser.add_argument("--message_column", default="message", type=str, help="Column name containing the messages in ChatML format.")
     parser.add_argument("--split", default="train", help="Dataset split to use.")
     parser.add_argument("--limit", type=int, default=None, help="Maximum number of prompts to use.")
