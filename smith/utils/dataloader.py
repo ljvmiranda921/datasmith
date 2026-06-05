@@ -8,40 +8,48 @@ from datasets import Dataset, load_dataset
 log = logging.getLogger(__name__)
 
 
-def load_seed_prompts(
+def load_seed_dataset(
     dataset_name: str,
     split: str,
     column: str,
     limit: int | None,
     shuffle: bool = False,
+    return_full_messages: bool = False,
 ) -> list[dict]:
     """Load seed prompts from a HuggingFace dataset or a local JSONL file.
 
-    Returns a list of dicts with key ``prompt``, plus ``source_id`` when the
-    source dataset has that column.
+    By default returns dicts with key ``prompt`` (read from ``column``), plus
+    ``source_id`` when present. When ``return_full_messages`` is True, ``column``
+    is the conversation column instead: each dict carries ``message``
+    (list[{role, content}]) along with ``source`` and ``source_id``.
     """
     if dataset_name.endswith(".jsonl"):
         with open(dataset_name) as f:
             rows = [json.loads(line) for line in f]
-        prompts = [
-            {"prompt": r[column], **({"source_id": r["source_id"]} if "source_id" in r else {})}
-            for r in rows
-        ]
     else:
-        ds = load_dataset(dataset_name, split=split)
-        has_source_id = "source_id" in ds.column_names
-        prompts = [
-            {"prompt": r[column], **({"source_id": r["source_id"]} if has_source_id else {})}
-            for r in ds
-        ]
+        rows = load_dataset(dataset_name, split=split)
+
+    def _row(r):
+        if return_full_messages:
+            return {
+                "message": r[column],
+                "source": r["source"],
+                "source_id": r["source_id"],
+            }
+        entry = {"prompt": r[column]}
+        if "source_id" in r:
+            entry["source_id"] = r["source_id"]
+        return entry
+
+    examples = [_row(r) for r in rows]
 
     if shuffle:
         log.info("Shuffling prompt dataset before splitting")
-        random.shuffle(prompts)
+        random.shuffle(examples)
 
     if limit is not None:
-        prompts = prompts[:limit]
-    return prompts
+        examples = examples[:limit]
+    return examples
 
 
 def push_jsonl_to_hub(
@@ -74,7 +82,9 @@ def push_jsonl_to_hub(
             for row in new_ds:
                 records[row["id"]] = row
             log.info(f"Merged {len(existing)} existing + {len(new_ds)} new -> {len(records)} unique rows")  # fmt: skip
-            new_ds = Dataset.from_list(list(records.values()), features=existing.features)
+            new_ds = Dataset.from_list(
+                list(records.values()), features=existing.features
+            )
 
     new_ds.push_to_hub(repo_id, config_name=config_name)
     log.info(f"Pushed to https://huggingface.co/datasets/{repo_id} (config={config_name})")  # fmt: skip

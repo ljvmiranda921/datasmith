@@ -52,11 +52,11 @@ Caveats:
 
 ## 2. vLLM on Isambard (Slurm)
 
-Recommended path: [experiments/launch.py](experiments/launch.py) orchestrates all three roles, sbatches the right serve scripts, waits for each to come up, and writes role-correct endpoint files under `endpoints/`.
+Recommended path: [experiments/launch.py](experiments/launch.py) orchestrates the roles you select, sbatches the right serve scripts, waits for each to come up, and writes role-correct endpoint files under `endpoints/`.
 
 ```sh
-python experiments/launch.py --main_lm qwen --multilingual_lm kimi
-# or any combination of {qwen, gemma3, kimi} for either role; translate is always TranslateGemma
+python experiments/launch.py --main_lm qwen --multilingual_lm kimi --translate_lm translategemma
+# any combination of {qwen, gemma3, kimi} for main/multilingual; add --translate_lm translategemma for the translate endpoint
 ```
 
 After it returns, source the endpoint files from any node:

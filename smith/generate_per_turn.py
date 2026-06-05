@@ -23,7 +23,7 @@ from smith.prompts import (
     USER_SYSTEM_PROMPT,
 )
 from smith.tools import TOOLS, execute_tool
-from smith.utils.dataloader import load_seed_prompts, push_jsonl_to_hub
+from smith.utils.dataloader import load_seed_dataset, push_jsonl_to_hub
 
 load_dotenv()
 litellm.suppress_debug_info = True
@@ -62,7 +62,13 @@ def get_args():
 def main():
     args = get_args()
     log.info(f"Loading seed prompts from {args.prompt_dataset} ({args.split}/{args.prompt_column})")  # fmt: skip
-    seed_prompts = load_seed_prompts(args.prompt_dataset, args.split, args.prompt_column, args.limit, args.shuffle)  # fmt: skip
+    seed_prompts = load_seed_dataset(
+        args.prompt_dataset,
+        split=args.split,
+        column=args.prompt_column,
+        limit=args.limit,
+        shuffle=args.shuffle,
+    )
     log.info(f"Loaded {len(seed_prompts)} seed prompts")
 
     asyncio.run(

@@ -37,12 +37,12 @@ bash tests/test_e2e.sh
 
 ### Launching servers on Isambard
 
-Use `experiments/launch.py` to bring up all three roles (main, multilingual, translate) in one shot. 
-Each role's model is independently selectable: `qwen` (Qwen3-32B via vLLM), `gemma3` (Gemma-3-27B-IT via vLLM), or `kimi` (Kimi-K2.5 via Azure). 
-Translate is fixed at TranslateGemma.
+Use `experiments/launch.py` to bring up the roles you need (main, multilingual, translate) in one shot. 
+Each role is opt-in and independently selectable: `--main_lm`/`--multilingual_lm` take `qwen` (Qwen3-32B via vLLM), `gemma3` (Gemma-3-27B-IT via vLLM), or `kimi` (Kimi-K2.5 via Azure); `--translate_lm` takes `translategemma`. 
+Omit a role to skip it (e.g. pass only `--translate_lm translategemma` to set up the translate endpoint alone).
 
 ```sh
-python experiments/launch.py --main_lm kimi --multilingual_lm qwen
+python experiments/launch.py --main_lm kimi --multilingual_lm qwen --translate_lm translategemma
 ```
 
 `launch.py` sbatches the right serve scripts (`experiments/launch/isambard_*.sh`), waits until each prints its `SERVING ...` line, then writes role-correct endpoint files:
@@ -61,7 +61,7 @@ So sometimes the cluster's busy and I don't want to babysit, so pass `--then "<s
 
 ```sh
 nohup python experiments/launch.py \
-    --main_lm qwen --multilingual_lm gemma3 \
+    --main_lm qwen --multilingual_lm gemma3 --translate_lm translategemma \
     --then "sbatch --time=04:00:00 --array=5-11 experiments/slurm_submit.isambard experiments/jobs/run_smith.sh" \
     > launch.log 2>&1 &
 ```
@@ -69,6 +69,25 @@ nohup python experiments/launch.py \
 `launch.py` waits indefinitely for jobs to leave `PENDING` (override with `--queue_timeout <seconds>`), then waits up to `--timeout` (default 900s) for each server to start serving. If any step fails (queue timeout, SERVING never appears, healthcheck fails, `Ctrl+C`, or `kill <pid>`), it `scancel`s the vLLM jobs it submitted and exits non-zero; `--then` only fires on full success.
 
 To cancel the launch script, find its PID with `pgrep -af launch.py` and `kill <pid>` (plain `kill`, not `-9` — `SIGTERM` triggers the same cleanup as `Ctrl+C` and `scancel`s the submitted jobs).
+
+### Synthesize Data using Baseline Approaches
+
+Two baselines we compare DataSmith against, each a Slurm array over the 11 target languages:
+
+- **Translate** (`scripts/synthesize_with_translate_baseline.py`): machine-translate the English seed conversations turn-by-turn into the target language with TranslateGemma.
+- **Teacher** (`scripts/synthesize_with_teacher.py`): prompt the main LM (e.g. Azure Foundry Kimi) to author a full multi-turn conversation per seed prompt, constrained to structured output.
+
+```sh
+# Translate baseline
+nohup python experiments/launch.py --translate_lm translategemma \
+    --then "sbatch --time=04:00:00 --array=0-10 experiments/slurm_submit.isambard experiments/jobs/run_translate.sh" \
+    > launch.log 2>&1 &
+
+# Teacher baseline
+nohup python experiments/launch.py --main_lm kimi \
+    --then "sbatch --time=04:00:00 --array=0-10 experiments/slurm_submit.isambard experiments/jobs/run_teacher.sh" \
+    > launch.log 2>&1 &
+```
 
 ### Finetuning on Isambard
 
