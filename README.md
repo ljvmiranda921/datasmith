@@ -37,12 +37,12 @@ bash tests/test_e2e.sh
 
 ### Launching servers on Isambard
 
-Use `experiments/launch.py` to bring up all three roles (main, multilingual, translate) in one shot. 
-Each role's model is independently selectable: `qwen` (Qwen3-32B via vLLM), `gemma3` (Gemma-3-27B-IT via vLLM), or `kimi` (Kimi-K2.5 via Azure). 
-Translate is fixed at TranslateGemma.
+Use `experiments/launch.py` to bring up the roles you need (main, multilingual, translate) in one shot. 
+Each role is opt-in and independently selectable: `--main_lm`/`--multilingual_lm` take `qwen` (Qwen3-32B via vLLM), `gemma3` (Gemma-3-27B-IT via vLLM), or `kimi` (Kimi-K2.5 via Azure); `--translate_lm` takes `translategemma`. 
+Omit a role to skip it (e.g. pass only `--translate_lm translategemma` to set up the translate endpoint alone).
 
 ```sh
-python experiments/launch.py --main_lm kimi --multilingual_lm qwen
+python experiments/launch.py --main_lm kimi --multilingual_lm qwen --translate_lm translategemma
 ```
 
 `launch.py` sbatches the right serve scripts (`experiments/launch/isambard_*.sh`), waits until each prints its `SERVING ...` line, then writes role-correct endpoint files:
@@ -61,7 +61,7 @@ So sometimes the cluster's busy and I don't want to babysit, so pass `--then "<s
 
 ```sh
 nohup python experiments/launch.py \
-    --main_lm qwen --multilingual_lm gemma3 \
+    --main_lm qwen --multilingual_lm gemma3 --translate_lm translategemma \
     --then "sbatch --time=04:00:00 --array=5-11 experiments/slurm_submit.isambard experiments/jobs/run_smith.sh" \
     > launch.log 2>&1 &
 ```

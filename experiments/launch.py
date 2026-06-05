@@ -51,8 +51,9 @@ MODELS = {
 def get_args():
     # fmt: off
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--main_lm", choices=["qwen", "gemma3", "kimi"], required=True)
-    parser.add_argument("--multilingual_lm", choices=["qwen", "gemma3", "kimi"], required=True)
+    parser.add_argument("--main_lm", choices=["qwen", "gemma3", "kimi"], default=None, help="Main LM role. Omit to skip.")
+    parser.add_argument("--multilingual_lm", choices=["qwen", "gemma3", "kimi"], default=None, help="Multilingual LM role. Omit to skip.")
+    parser.add_argument("--translate_lm", choices=["translategemma"], default=None, help="Translate model role. Omit to skip; pass 'translategemma' to set up the translate endpoint only.")
     parser.add_argument("--timeout", type=int, default=900, help="Seconds to wait for each vLLM server to come up (after the job starts RUNNING).")
     parser.add_argument("--queue_timeout", type=int, default=-1, help="Seconds to wait for each Slurm job to leave PENDING. -1 = wait forever.")
     parser.add_argument("--job_time", default="4:00:00", help="Slurm --time for each sbatch job (overrides the #SBATCH --time in the script).")
@@ -67,11 +68,16 @@ def main():
 
     signal.signal(signal.SIGTERM, _raise_keyboard_interrupt)
 
-    roles = [
-        ("main", args.main_lm),
-        ("multilingual", args.multilingual_lm),
-        ("translate", "translategemma"),
-    ]
+    roles = []
+    if args.main_lm:
+        roles.append(("main", args.main_lm))
+    if args.multilingual_lm:
+        roles.append(("multilingual", args.multilingual_lm))
+    if args.translate_lm:
+        roles.append(("translate", args.translate_lm))
+    if not roles:
+        raise SystemExit("Nothing to launch: pass at least one of --main_lm/--multilingual_lm/--translate_lm.")  # fmt: skip
+    log.info(f"Roles to launch: {', '.join(f'{r}={a}' for r, a in roles)}")
 
     submitted_ids: list[int] = []
     vllm_jobs: dict[str, dict] = {}
