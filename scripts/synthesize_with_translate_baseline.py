@@ -59,16 +59,11 @@ def main():
             max_concurrency=args.max_concurrency,
             batch_size=args.batch_size,
             output_path=Path(args.output_path),
-        )
-    )
-
-    if args.push_to_hub:
-        push_jsonl_to_hub(
-            jsonl_path=Path(args.output_path),
-            repo_id=args.push_to_hub,
-            config_name=args.hf_config or "default",
+            push_to_hub=args.push_to_hub,
+            hf_config=args.hf_config,
             append=args.append,
         )
+    )
 
 
 async def translate_batch(
@@ -80,6 +75,9 @@ async def translate_batch(
     max_concurrency: int,
     batch_size: int,
     output_path: Path,
+    push_to_hub: str | None = None,
+    hf_config: str | None = None,
+    append: bool = False,
 ):
     output_path.parent.mkdir(parents=True, exist_ok=True)
     semaphore = asyncio.Semaphore(max_concurrency)
@@ -112,6 +110,13 @@ async def translate_batch(
                     "english_messages": orig_example["message"],
                 }
                 f.write(json.dumps(record, ensure_ascii=False) + "\n")
+        if push_to_hub:
+            push_jsonl_to_hub(
+                jsonl_path=output_path,
+                repo_id=push_to_hub,
+                config_name=hf_config or "default",
+                append=append,
+            )
         pbar.update(len(batch))
     pbar.close()
 
