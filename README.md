@@ -70,6 +70,25 @@ nohup python experiments/launch.py \
 
 To cancel the launch script, find its PID with `pgrep -af launch.py` and `kill <pid>` (plain `kill`, not `-9` — `SIGTERM` triggers the same cleanup as `Ctrl+C` and `scancel`s the submitted jobs).
 
+### Synthesize Data using Baseline Approaches
+
+Two baselines we compare DataSmith against, each a Slurm array over the 11 target languages:
+
+- **Translate** (`scripts/synthesize_with_translate_baseline.py`): machine-translate the English seed conversations turn-by-turn into the target language with TranslateGemma.
+- **Teacher** (`scripts/synthesize_with_teacher.py`): prompt the main LM (e.g. Azure Foundry Kimi) to author a full multi-turn conversation per seed prompt, constrained to structured output.
+
+```sh
+# Translate baseline
+nohup python experiments/launch.py --translate_lm translategemma \
+    --then "sbatch --time=04:00:00 --array=0-10 experiments/slurm_submit.isambard experiments/jobs/run_translate.sh" \
+    > launch.log 2>&1 &
+
+# Teacher baseline
+nohup python experiments/launch.py --main_lm kimi \
+    --then "sbatch --time=04:00:00 --array=0-10 experiments/slurm_submit.isambard experiments/jobs/run_teacher.sh" \
+    > launch.log 2>&1 &
+```
+
 ### Finetuning on Isambard
 
 The script `experiments/jobs/finetune_datasmith.sh` performs a LoRA finetune of Gemma-3-12B-IT on the each languages. 
