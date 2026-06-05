@@ -12,7 +12,7 @@ CODE="${CODES[$IDX]}"
 NAME="${NAMES[$IDX]}"
 
 DATA="ljvmiranda921/gsd-seed-english"
-OUTPUT="outputs/translate-${NAME}.jsonl"
+OUTPUT="outputs/baseline-translate-${NAME}.jsonl"
 OUTPUT_HF_DATASET="ljvmiranda921/gsd-translate-${NAME}"
 
 python -m scripts.synthesize_with_translate_baseline \

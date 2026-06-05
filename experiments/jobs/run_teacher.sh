@@ -11,7 +11,7 @@ LANGUAGES=("Arabic" "German" "French" "Spanish" "Japanese" "Czech" "Indonesian" 
 LANGUAGE="${LANGUAGES[${SLURM_ARRAY_TASK_ID:-0}]}"
 
 DATA="ljvmiranda921/gsd-seed-english"
-OUTPUT="outputs/teacher-${LANGUAGE}.jsonl"
+OUTPUT="outputs/baseline-teacher-${LANGUAGE}.jsonl"
 OUTPUT_HF_DATASET="ljvmiranda921/gsd-teacher-${LANGUAGE}"
 
 python -m scripts.synthesize_with_teacher \
