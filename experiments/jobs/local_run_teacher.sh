@@ -1,17 +1,24 @@
 #!/usr/bin/env bash
-# Usage:
-#   bash experiments/jobs/local_run_teacher.sh [LANGUAGE ...]
-#   bash experiments/jobs/local_run_teacher.sh Tagalog
-#   bash experiments/jobs/local_run_teacher.sh Tagalog Swahili Cebuano
+# Teacher baseline, run LOCALLY (no Slurm). Azure creds come from .env, so don't pass --api_base.
+#
+# Usage:     bash experiments/jobs/local_run_teacher.sh [LANGUAGE ...]
+# Detached:  nohup caffeinate -is bash experiments/jobs/local_run_teacher.sh Tagalog >/dev/null 2>&1 &
+# Cancel:    kill -- -<PGID>   (PGID is the number in the log name: logs/teacher-<PGID>.log)
 
 set -uo pipefail
+
+mkdir -p logs
+PGID=$(ps -o pgid= -p $$ | tr -d ' ')
+LOG="logs/teacher-${PGID}.log"
+exec >> "$LOG" 2>&1
+echo "pgid=$PGID  —  stop everything with:  kill -- -$PGID"
 
 MODEL="${MODEL:-openai/Kimi-K2.5}"
 MAX_TURNS="${MAX_TURNS:-8}"
 TEMPERATURE="${TEMPERATURE:-1.0}"
 BATCH_SIZE="${BATCH_SIZE:-32}"
 MAX_CONCURRENCY="${MAX_CONCURRENCY:-8}"
-LIMIT="${LIMIT:-1000}"
+LIMIT="${LIMIT:-250}"
 DATA="${DATA:-ljvmiranda921/gsd-seed-english}"
 
 LANGUAGES=("$@")
