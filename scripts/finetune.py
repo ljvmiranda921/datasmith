@@ -25,8 +25,6 @@ from huggingface_hub import HfApi
 from transformers import EarlyStoppingCallback
 from trl import SFTConfig, SFTTrainer
 
-from smith.utils.dataloader import is_valid_conversation
-
 load_dotenv()
 
 logging.basicConfig(
@@ -235,6 +233,18 @@ def get_model_and_tokenizer(
 
     model.config.use_cache = False
     return model, tokenizer
+
+
+def is_valid_conversation(messages: list[dict]) -> bool:
+    """True if the dialogue strictly alternates user/assistant: starts with user,
+    ends with assistant, and every turn has non-empty content."""
+    if not messages:
+        return False
+    for i, m in enumerate(messages):
+        expected = "user" if i % 2 == 0 else "assistant"
+        if m["role"] != expected or not m["content"].strip():
+            return False
+    return messages[-1]["role"] == "assistant"
 
 
 def prepare_training_data(
