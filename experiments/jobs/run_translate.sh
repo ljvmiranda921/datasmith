@@ -1,9 +1,9 @@
 source endpoints/translategemma.env
 
 MODEL="${SMITH_TRANSLATION_MODEL:-openai/translategemma}"
-BATCH_SIZE=64
-MAX_CONCURRENCY=32
-LIMIT=1000
+BATCH_SIZE="${BATCH_SIZE:-64}"
+MAX_CONCURRENCY="${MAX_CONCURRENCY:-32}"
+LIMIT="${LIMIT:-1000}"
 
 CODES=("ar"     "de"     "fr"     "es"      "ja"       "cs"    "id"          "tl"      "ceb"     "sw"      "yo"     "ki")
 NAMES=("Arabic" "German" "French" "Spanish" "Japanese" "Czech" "Indonesian" "Tagalog" "Cebuano" "Swahili" "Yoruba" "Kikuyu")
