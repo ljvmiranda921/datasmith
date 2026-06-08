@@ -25,6 +25,8 @@ from huggingface_hub import HfApi
 from transformers import EarlyStoppingCallback
 from trl import SFTConfig, SFTTrainer
 
+from smith.utils.dataloader import is_valid_conversation
+
 load_dotenv()
 
 logging.basicConfig(
@@ -259,6 +261,13 @@ def prepare_training_data(
 
     tokenizer = get_chat_template(tokenizer, chat_template=chat_template)
     dataset = load_dataset(dataset_name, split="train")
+
+    before = len(dataset)
+    dataset = dataset.filter(
+        lambda example: is_valid_conversation(example[messages_key])
+    )
+    if len(dataset) < before:
+        logging.info(f"Dropped {before - len(dataset)} malformed conversations (not strictly alternating); {len(dataset)} remain.")  # fmt: skip
     if input_dataset_filter:
         try:
             filter_dict = json.loads(input_dataset_filter)
