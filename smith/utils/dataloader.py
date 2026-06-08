@@ -88,3 +88,15 @@ def push_jsonl_to_hub(
 
     new_ds.push_to_hub(repo_id, config_name=config_name)
     log.info(f"Pushed to https://huggingface.co/datasets/{repo_id} (config={config_name})")  # fmt: skip
+
+
+def is_valid_conversation(messages: list[dict]) -> bool:
+    """True if the dialogue strictly alternates user/assistant: starts with user,
+    ends with assistant, and every turn has non-empty content."""
+    if not messages:
+        return False
+    for i, m in enumerate(messages):
+        expected = "user" if i % 2 == 0 else "assistant"
+        if m["role"] != expected or not m["content"].strip():
+            return False
+    return messages[-1]["role"] == "assistant"

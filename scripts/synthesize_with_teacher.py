@@ -13,7 +13,11 @@ from dotenv import load_dotenv
 from pydantic import BaseModel, ValidationError
 from tqdm import tqdm
 
-from smith.utils.dataloader import load_seed_dataset, push_jsonl_to_hub
+from smith.utils.dataloader import (
+    is_valid_conversation,
+    load_seed_dataset,
+    push_jsonl_to_hub,
+)
 
 load_dotenv()
 litellm.suppress_debug_info = True
@@ -279,16 +283,16 @@ async def generate_conversation(
 def parse_conversation(content: str) -> list[dict] | None:
     """Structure filter: parse the reply into messages, or None if it's malformed.
 
-    Pydantic enforces the [{"role", "content"}, ...] shape; anything that fails
-    to validate (or comes back empty) is rejected so it can be thrown away.
+    Pydantic enforces the [{"role", "content"}, ...] shape, but not the order;
+    on top of that we require a clean alternating dialogue (is_valid_conversation).
+    Anything that fails is rejected so it can be thrown away.
     """
     try:
         conversation = Conversation.model_validate_json(content)
     except (ValidationError, json.JSONDecodeError):
         return None
-    if not conversation.messages:
-        return None
-    return [{"role": m.role, "content": m.content} for m in conversation.messages]
+    messages = [{"role": m.role, "content": m.content} for m in conversation.messages]
+    return messages if is_valid_conversation(messages) else None
 
 
 if __name__ == "__main__":
