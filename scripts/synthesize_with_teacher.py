@@ -22,6 +22,7 @@ from smith.utils.dataloader import (
 load_dotenv()
 litellm.suppress_debug_info = True
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)
 log = logging.getLogger(__name__)
 
 

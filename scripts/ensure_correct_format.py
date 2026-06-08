@@ -8,6 +8,7 @@ from datasets import load_dataset
 from smith.utils.dataloader import is_valid_conversation
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)
 log = logging.getLogger(__name__)
 
 
