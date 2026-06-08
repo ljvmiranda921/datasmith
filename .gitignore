@@ -250,3 +250,5 @@ logs/
 logs_vllm/
 logs_finetuning/
 wandb/
+.venv-eval/
+results/
