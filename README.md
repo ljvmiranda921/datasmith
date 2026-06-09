@@ -46,7 +46,7 @@ uv pip install -e external/lm-evaluation-harness
 
 ## Usage
 
-### Launching servers on Isambard
+### Launching LM servers
 
 The `experiments/launch.py` will automatically launch vLLM servers that serve different purposes: the main generator LM, the multilingual expert, and the translation expert:
 
@@ -79,7 +79,7 @@ nohup python experiments/launch.py \
 
 To cancel the launch script, find its PID with `pgrep -af launch.py` and `kill <pid>`.
 
-### Synthesize Data using Baseline Approaches
+### Synthesize data using baseline approaches
 
 Two baselines we compare DataSmith against:
 
@@ -98,7 +98,7 @@ nohup python experiments/launch.py --main_lm kimi \
     > launch.log 2>&1 &
 ```
 
-### Finetuning on Isambard
+### Supervised Finetuning with LoRA
 
 The script `experiments/jobs/finetune_datasmith.sh` performs a LoRA finetune of Gemma-3-12B-IT on the each languages. 
 Override the wrapper's default `--gpus=1` to get 2:
