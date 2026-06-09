@@ -115,6 +115,22 @@ sbatch --array=0-10 --gpus=2 \
 
 Each language is saved as a merged 16-bit model on its own branch of `ljvmiranda921/gsd-sft-gemma-3-12b`. 
 
+### Evaluating on multilingual benchmarks (in Isambard)
+
+From the **login node**, dispatch one Slurm job: 
+
+```sh
+python -m scripts.evaluate_model --revision_substring teac --submit_slurm
+```
+
+This finds every revision whose name contains `teac`, derives each one's language from its ISO-639-3 suffix, and submits an [`eval_models.sh`](experiments/jobs/eval_models.sh) job per revision (1 GPU each). 
+Each job evaluates the revision on its language's subsets and pushes to `ljvmiranda921/gsd-sft-evals`:
+
+- `data/<revision>.jsonl` — one row per (task, metric) with `score` + `stderr`.
+- `samples/<revision>/` — the per-sample logs.
+
+Always pass `--submit_slurm` on the login node (it has no GPU). Drop it to run inline on a GPU node, and pass a full revision name instead of a keyword to evaluate just one.
+
 ## Overview of Available Tools
 
 You can check which tools are working via the command: `python -m smith.status_check`
