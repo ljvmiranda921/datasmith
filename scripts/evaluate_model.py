@@ -166,14 +166,19 @@ def evaluate(
     push_results_to_hub(
         results_path,
         hf_repo_id=results_repo,
-        base_model=repo_id,
+        model_name=repo_id,
         revision=revision,
-        language=language,
+        metadata={"language": language},
     )
 
 
 def push_results_to_hub(
-    results_path: Path, *, hf_repo_id: str, revision: str, metadata: dict
+    results_path: Path,
+    *,
+    hf_repo_id: str,
+    model_name: str,
+    revision: str,
+    metadata: dict,
 ):
     pass
 
