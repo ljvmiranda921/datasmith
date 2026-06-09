@@ -15,26 +15,11 @@ In this work, we explore how we can nudge the model to use external information 
 
 ## Setup & Installation
 
-Make sure that you have `uv` in your system (see [download instructions](https://docs.astral.sh/uv/getting-started/installation/)). To install the base dependencies, run `uv sync`. To install every dependency group at once (web, wikipedia, linguistic, expert, tdb), run `uv sync --all-groups`.
-
-### Test multi-turn generation on a small model
-
-In order to run the end-to-end test locally, first download a small GGUF model (e.g., [unsloth/functiongemma-270m-it-GGUF](https://huggingface.co/unsloth/functiongemma-270m-it-GGUF)) and run a llama-server:
-
-```sh
-huggingface-cli download unsloth/functiongemma-270m-it-GGUF --include "functiongemma-270m-it-Q4_K_M.gguf" --local-dir models  
-llama-server --model models/functiongemma-270m-it-Q4_K_M.gguf --port 8080 --n-gpu-layers 99 --jinja --ctx-size 8192
-```
-
-Then on a separate terminal, run the end-to-end test:
-
-```sh
-bash tests/test_e2e.sh
-```
+Make sure that you have `uv` in your system (see [download instructions](https://docs.astral.sh/uv/getting-started/installation/)). 
+To install the base dependencies, run `uv sync`. To install every dependency group at once (web, wikipedia, linguistic, expert, tdb), run `uv sync --all-groups`.
 
 ### Evaluation environment
 
-Benchmarks (Global MMLU, Global PIQA, CulturalBench) run via [`lm-evaluation-harness`](https://github.com/EleutherAI/lm-evaluation-harness).
 Build the eval env on Isambard from a **GPU compute node**:
 
 ```sh
@@ -50,15 +35,13 @@ uv pip install -e external/lm-evaluation-harness
 
 ### Launching servers on Isambard
 
-Use `experiments/launch.py` to bring up the roles you need (main, multilingual, translate) in one shot. 
-Each role is opt-in and independently selectable: `--main_lm`/`--multilingual_lm` take `qwen` (Qwen3-32B via vLLM), `gemma3` (Gemma-3-27B-IT via vLLM), or `kimi` (Kimi-K2.5 via Azure); `--translate_lm` takes `translategemma`. 
-Omit a role to skip it (e.g. pass only `--translate_lm translategemma` to set up the translate endpoint alone).
+The `experiments/launch.py` will automatically launch vLLM servers that serve different purposes: the main generator LM, the multilingual expert, and the translation expert:
 
 ```sh
 python experiments/launch.py --main_lm kimi --multilingual_lm qwen --translate_lm translategemma
 ```
 
-`launch.py` sbatches the right serve scripts (`experiments/launch/isambard_*.sh`), waits until each prints its `SERVING ...` line, then writes role-correct endpoint files:
+The endpoints are then saved in the following files (which needs to be sourced so that it's in the environment):
 
 ```sh
 source endpoints/main-lm.env          # OPENAI_API_BASE, OPENAI_API_KEY, MAIN_LM_MODEL
@@ -66,11 +49,10 @@ source endpoints/multilingual-lm.env  # SMITH_MULTILINGUAL_API_BASE, SMITH_MULTI
 source endpoints/translategemma.env   # SMITH_TRANSLATION_API_BASE, SMITH_TRANSLATION_MODEL
 ```
 
-For Azure roles (`kimi`), `launch.py` reads `OPENAI_API_BASE`/`OPENAI_API_KEY` from `.env`. The launch scripts are also runnable individually via `sbatch` if you want manual control.
-
 #### Fire-and-forget with `--then`
 
-So sometimes the cluster's busy and I don't want to babysit, so pass `--then "<shell command>"` to chain a follow-up `sbatch` once every endpoint is healthy, and run the whole thing under `nohup` so it survives logout:
+Another approach is to chain the launch of vLLM servers with the actual process.
+To do this, you can pass a `--then` command:
 
 ```sh
 nohup python experiments/launch.py \
@@ -79,13 +61,14 @@ nohup python experiments/launch.py \
     > launch.log 2>&1 &
 ```
 
-`launch.py` waits indefinitely for jobs to leave `PENDING` (override with `--queue_timeout <seconds>`), then waits up to `--timeout` (default 900s) for each server to start serving. If any step fails (queue timeout, SERVING never appears, healthcheck fails, `Ctrl+C`, or `kill <pid>`), it `scancel`s the vLLM jobs it submitted and exits non-zero; `--then` only fires on full success.
+`launch.py` will wait indefinitely for jobs to leave `PENDING`, then waits up to `--timeout` (default 900s) for each server to start serving.
+ If any step fails, it `scancel`s the vLLM jobs it submitted and exits non-zero; `--then` only fires on success.
 
-To cancel the launch script, find its PID with `pgrep -af launch.py` and `kill <pid>` (plain `kill`, not `-9` — `SIGTERM` triggers the same cleanup as `Ctrl+C` and `scancel`s the submitted jobs).
+To cancel the launch script, find its PID with `pgrep -af launch.py` and `kill <pid>`.
 
 ### Synthesize Data using Baseline Approaches
 
-Two baselines we compare DataSmith against, each a Slurm array over the 11 target languages:
+Two baselines we compare DataSmith against:
 
 - **Translate** (`scripts/synthesize_with_translate_baseline.py`): machine-translate the English seed conversations turn-by-turn into the target language with TranslateGemma.
 - **Teacher** (`scripts/synthesize_with_teacher.py`): prompt the main LM (e.g. Azure Foundry Kimi) to author a full multi-turn conversation per seed prompt, constrained to structured output.
@@ -117,19 +100,13 @@ Each language is saved as a merged 16-bit model on its own branch of `ljvmiranda
 
 ### Evaluating on multilingual benchmarks (in Isambard)
 
-From the **login node**, dispatch one Slurm job: 
+From the **login node**, submit one eval job per finetuned revision matching a keyword (`ours`/`teac`/`trns`):
 
 ```sh
 python -m scripts.evaluate_model --revision_substring teac --submit_slurm
 ```
 
-This finds every revision whose name contains `teac`, derives each one's language from its ISO-639-3 suffix, and submits an [`eval_models.sh`](experiments/jobs/eval_models.sh) job per revision (1 GPU each). 
-Each job evaluates the revision on its language's subsets and pushes to `ljvmiranda921/gsd-sft-evals`:
-
-- `data/<revision>.jsonl` — one row per (task, metric) with `score` + `stderr`.
-- `samples/<revision>/` — the per-sample logs.
-
-Always pass `--submit_slurm` on the login node (it has no GPU). Drop it to run inline on a GPU node, and pass a full revision name instead of a keyword to evaluate just one.
+Each job scores the revision on its training language's subsets (Global MMLU, Global PIQA, CulturalBench) and pushes scores and outputs to `ljvmiranda921/gsd-sft-evals`. 
 
 ## Overview of Available Tools
 
