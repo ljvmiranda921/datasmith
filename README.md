@@ -15,12 +15,25 @@ In this work, we explore how we can nudge the model to use external information 
 
 ## Setup & Installation
 
-Make sure that you have `uv` in your system (see [download instructions](https://docs.astral.sh/uv/getting-started/installation/)). 
-To install the base dependencies, run `uv sync`. To install every dependency group at once (web, wikipedia, linguistic, expert, tdb), run `uv sync --all-groups`.
+Make sure that you have `uv` in your system (see [download instructions](https://docs.astral.sh/uv/getting-started/installation/)): 
+
+```sh
+# Install base dependencies
+uv sync
+# Install every dependency group at once
+uv sync --all-groups
+```
+
+If you're in Isambard, make sure to login a GPU node:
+
+```sh
+srun --nodes=1 --gpus=1 --pty bash
+bash experiments/jobs/isambard_sync.sh
+```
 
 ### Evaluation environment
 
-Build the eval env on Isambard from a **GPU compute node**:
+Build the eval env on Isambard from a GPU compute node:
 
 ```sh
 srun --nodes=1 --gpus=1 --pty bash
