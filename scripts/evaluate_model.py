@@ -123,7 +123,7 @@ def main():
             )
 
         else:
-            evaluate_one(
+            evaluate(
                 args.hf_repo_id,
                 revision=revision,
                 limit=args.limit,
@@ -132,15 +132,36 @@ def main():
             )
 
 
-def evaluate_one(
+def evaluate(
     repo_id: str,
     *,
     revision: str,
     limit: int | None,
     output_dir: str,
     results_repo: str,
-) -> None:
-    pass
+):
+    """Run lm-eval within a machine, and then push the results"""
+    language = ISO3_TO_LANG[revision.rsplit("-", 1)[-1]]
+    tasks = [task for task in TASKS_DICT[language].values() if task]
+    out = Path(output_dir) / revision
+    log.info(f"Evaluating {repo_id}@{revision} ({language}) on: {', '.join(tasks)}")
+
+    cmd = [
+        # fmt: off
+        "lm_eval", "run",          
+        "--model", "vllm",
+        "--model_args", f"pretrained={repo_id},revision={revision},"
+                        f"tensor_parallel_size=1,dtype=bfloat16,max_model_len=4096",
+        "--tasks", ",".join(tasks),
+        "--include_path", "evals/tasks",
+        "--apply_chat_template",          
+        "--output_path", str(out),
+        "--log_samples",
+        # fmt: on
+    ]
+
+    if limit is not None:
+        cmd += ["--limit", str(limit)]
 
 
 if __name__ == "__main__":
