@@ -143,7 +143,7 @@ def evaluate(
     """Run lm-eval within a machine, and then push the results"""
     language = ISO3_TO_LANG[revision.rsplit("-", 1)[-1]]
     tasks = [task for task in TASKS_DICT[language].values() if task]
-    out = Path(output_dir) / revision
+    results_path = Path(output_dir) / revision
     log.info(f"Evaluating {repo_id}@{revision} ({language}) on: {', '.join(tasks)}")
 
     cmd = [
@@ -155,13 +155,27 @@ def evaluate(
         "--tasks", ",".join(tasks),
         "--include_path", "evals/tasks",
         "--apply_chat_template",          
-        "--output_path", str(out),
+        "--output_path", str(results_path),
         "--log_samples",
         # fmt: on
     ]
 
     if limit is not None:
         cmd += ["--limit", str(limit)]
+    subprocess.run(cmd, check=True)
+    push_results_to_hub(
+        results_path,
+        hf_repo_id=results_repo,
+        base_model=repo_id,
+        revision=revision,
+        language=language,
+    )
+
+
+def push_results_to_hub(
+    results_path: Path, *, hf_repo_id: str, revision: str, metadata: dict
+):
+    pass
 
 
 if __name__ == "__main__":
