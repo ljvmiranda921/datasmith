@@ -111,7 +111,7 @@ sbatch --array=0-10 --gpus=2 \
 
 Each language is saved as a merged 16-bit model on its own branch of `ljvmiranda921/gsd-sft-gemma-3-12b`. 
 
-### Evaluating on multilingual benchmarks (in Isambard)
+### Evaluating on multilingual benchmarks
 
 From the **login node**, submit one eval job per finetuned revision matching a keyword (`ours`/`teac`/`trns`):
 
