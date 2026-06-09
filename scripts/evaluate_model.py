@@ -7,12 +7,74 @@ from pathlib import Path
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
 
-
-HF_REPO = "ljvmiranda921/gsd-sft-dev"
+# Maps a language to the relevant benchmark subset
+TASKS_DICT = {
+    "Arabic": {
+        "mmlu": "global_mmlu_ar",
+        "piqa": "global_piqa_prompted_arb_arab",
+        "cb": None,
+    },
+    "German": {
+        "mmlu": "global_mmlu_de",
+        "piqa": "global_piqa_prompted_deu_latn",
+        "cb": "culturalbench_easy_germany",
+    },
+    "French": {
+        "mmlu": "global_mmlu_fr",
+        "piqa": "global_piqa_prompted_fra_latn_fran",
+        "cb": "culturalbench_easy_france",
+    },
+    "Spanish": {
+        "mmlu": "global_mmlu_es",
+        "piqa": "global_piqa_prompted_spa_latn_spai",
+        "cb": "culturalbench_easy_spain",
+    },
+    "Japanese": {
+        "mmlu": "global_mmlu_ja",
+        "piqa": "global_piqa_prompted_jpn_jpan",
+        "cb": "culturalbench_easy_japan",
+    },
+    "Czech": {
+        "mmlu": "global_mmlu_full_cs",
+        "piqa": "global_piqa_prompted_ces_latn",
+        "cb": "culturalbench_easy_czech_republic",
+    },
+    "Indonesian": {
+        "mmlu": "global_mmlu_id",
+        "piqa": "global_piqa_prompted_ind_latn",
+        "cb": "culturalbench_easy_indonesia",
+    },
+    "Tagalog": {
+        "mmlu": None,
+        "piqa": "global_piqa_prompted_tgl_latn",
+        "cb": "culturalbench_easy_philippines",
+    },
+    "Cebuano": {
+        "mmlu": None,
+        "piqa": None,
+        "cb": "culturalbench_easy_philippines",
+    },
+    "Swahili": {
+        "mmlu": "global_mmlu_sw",
+        "piqa": "global_piqa_prompted_swh_latn",
+        "cb": None,
+    },
+    "Yoruba": {
+        "mmlu": "global_mmlu_yo",
+        "piqa": "global_piqa_prompted_yor_latn",
+        "cb": "culturalbench_easy_nigeria",
+    },
+}
 
 
 def get_args():
     # fmt: off
+    parser = argparse.ArgumentParser(description="Evaluate a model on a set of multilingual benchmarks.")
+    parser.add_argument("--hf_repo_id", type=str, default="ljvmiranda921/gsd-sft-dev", help="HuggingFace repository for the model to evaluate")
+    parser.add_argument("--revision_substring", type=str, default="master", help="Revision substring to search and evaluate.")
+    parser.add_argument("--submit_slurm", action="store_true", help="If set, will submit Slurm job per matching revision. The default is to run sequentially in the current machine.")
+    parser.add_argument("--limit", type=int, default=None, help="Number of instances to evaluate (for testing only).")
+    parser.add_argument("--output_dir", default="results", help="Where lm-eval writes results JSON.")
     # fmt: on
     ...
 
