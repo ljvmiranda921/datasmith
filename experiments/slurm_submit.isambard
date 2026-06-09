@@ -14,6 +14,8 @@ nvidia-smi --list-gpus
 export HF_HOME=$PROJECTDIR/ljvm2/huggingface
 export HF_HUB_CACHE=$PROJECTDIR/ljvm2/hf_hub
 export VLLM_CACHE_ROOT=$PROJECTDIR/ljvm2/vllm
+export TMPDIR=$PROJECTDIR/ljvm2/tmp
+mkdir -p "$TMPDIR"
 
 # Get job script from arguments
 JOB_SCRIPT=$1
