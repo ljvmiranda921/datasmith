@@ -1,10 +1,11 @@
 import argparse
 import logging
 import re
+import json
 import subprocess
 from pathlib import Path
 
-from huggingface_hub import list_repo_refs
+from huggingface_hub import list_repo_refs, HfApi
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
@@ -81,6 +82,8 @@ ISO3_TO_LANG = {
     "swa": "Swahili",
     "yor": "Yoruba",
 }
+
+BENCHMARKS = ("global_mmlu", "global_piqa", "culturalbench")
 
 
 def get_args():
@@ -180,7 +183,42 @@ def push_results_to_hub(
     revision: str,
     metadata: dict,
 ):
-    pass
+    results_json = max(
+        results_path.glob("**/results_*.json"), key=lambda p: p.stat().st_mtime
+    )
+    data = json.loads(results_json.read_text())
+
+    rows = []
+    for task, metrics in data["results"].items():
+        benchmark = next((b for b in BENCHMARKS if task.startswith(b)), task)
+        n_samples = data.get("n-samples", {}).get(task, {}).get("effective")
+        for key, value in metrics.items():
+            if key == "alias" or not isinstance(value, (int, float)):
+                continue
+            rows.append(
+                {
+                    "benchmark": benchmark,
+                    "model_name": model_name,
+                    "revision": revision,
+                    "task": task,
+                    "score": value,
+                    "n_samples": n_samples,
+                    "metadata": metadata,
+                }
+            )
+
+    scores_file = results_path / "scores.jsonl"
+    scores_file.write_text("\n".join(json.dumps(row, ensure_ascii=False) for row in rows))  # fmt: skip
+
+    # Upload to HF
+    api = HfApi()
+    api.upload_file(
+        path_or_fileobj=str(scores_file),
+        path_in_repo=f"data/{revision}.jsonl",
+        repo_id=hf_repo_id,
+        repo_type="dataset",
+        allow_patterns=["**/samples_*.jsonl"],
+    )
 
 
 if __name__ == "__main__":
