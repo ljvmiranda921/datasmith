@@ -76,7 +76,7 @@ def get_args():
     parser.add_argument("--limit", type=int, default=None, help="Number of instances to evaluate (for testing only).")
     parser.add_argument("--output_dir", default="results", help="Where lm-eval writes results JSON.")
     # fmt: on
-    ...
+    return parser.parse_args()
 
 
 def main():
