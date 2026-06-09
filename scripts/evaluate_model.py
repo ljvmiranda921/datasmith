@@ -1,6 +1,5 @@
 import argparse
 import logging
-import re
 import json
 import subprocess
 from pathlib import Path
@@ -104,9 +103,11 @@ def main():
 
     # Get matching revisions
     refs = list_repo_refs(args.hf_repo_id)
-    revisions = sorted(branch.name for branch in refs.branches if args.revision_subtring in branch.name)  # fmt: skip
+    revisions = sorted(branch.name for branch in refs.branches if args.revision_substring in branch.name)  # fmt: skip
     if not revisions:
-        log.warning(f"No revisions in {args.repo} match '{args.revision_substring}'")
+        log.warning(
+            f"No revisions in {args.hf_repo_id} match '{args.revision_substring}'"
+        )
         return
 
     log.info(f"{len(revisions)} revision(s) match '{args.revision_substring}'")
@@ -192,16 +193,25 @@ def push_results_to_hub(
     for task, metrics in data["results"].items():
         benchmark = next((b for b in BENCHMARKS if task.startswith(b)), task)
         n_samples = data.get("n-samples", {}).get(task, {}).get("effective")
+        # lm-eval stores each metric as "<metric>,<filter>" with a sibling
+        # "<metric>_stderr,<filter>"; pair them so a row carries score AND stderr.
         for key, value in metrics.items():
-            if key == "alias" or not isinstance(value, (int, float)):
+            if (
+                key == "alias"
+                or "_stderr" in key
+                or not isinstance(value, (int, float))
+            ):
                 continue
+            metric, _, filt = key.partition(",")
             rows.append(
                 {
                     "benchmark": benchmark,
                     "model_name": model_name,
                     "revision": revision,
                     "task": task,
+                    "metric": metric,
                     "score": value,
+                    "stderr": metrics.get(f"{metric}_stderr,{filt}"),
                     "n_samples": n_samples,
                     "metadata": metadata,
                 }
@@ -215,6 +225,12 @@ def push_results_to_hub(
     api.upload_file(
         path_or_fileobj=str(scores_file),
         path_in_repo=f"data/{revision}.jsonl",
+        repo_id=hf_repo_id,
+        repo_type="dataset",
+    )
+    api.upload_folder(
+        folder_path=str(results_path),
+        path_in_repo=f"samples/{revision}",
         repo_id=hf_repo_id,
         repo_type="dataset",
         allow_patterns=["**/samples_*.jsonl"],
