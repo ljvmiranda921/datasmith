@@ -32,6 +32,19 @@ Then on a separate terminal, run the end-to-end test:
 bash tests/test_e2e.sh
 ```
 
+### Evaluation environment
+
+Benchmarks (Global MMLU, Global PIQA, CulturalBench) run via [`lm-evaluation-harness`](https://github.com/EleutherAI/lm-evaluation-harness).
+Build the eval env on Isambard from a **GPU compute node**:
+
+```sh
+srun --nodes=1 --gpus=1 --pty bash
+git submodule update --init external/lm-evaluation-harness
+uv venv .venv-eval --python 3.12 && source .venv-eval/bin/activate
+uv pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
+uv pip install -U "vllm[flashinfer]==0.15.1" ray[default] --torch-backend=auto --extra-index-url https://wheels.vllm.ai/0.15.1/vllm
+uv pip install -e external/lm-evaluation-harness
+```
 
 ## Usage
 
