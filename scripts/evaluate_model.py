@@ -68,6 +68,20 @@ TASKS_DICT = {
     },
 }
 
+ISO3_TO_LANG = {
+    "ara": "Arabic",
+    "deu": "German",
+    "fra": "French",
+    "spa": "Spanish",
+    "jpn": "Japanese",
+    "ces": "Czech",
+    "ind": "Indonesian",
+    "tgl": "Tagalog",
+    "ceb": "Cebuano",
+    "swa": "Swahili",
+    "yor": "Yoruba",
+}
+
 
 def get_args():
     # fmt: off
@@ -93,6 +107,40 @@ def main():
         return
 
     log.info(f"{len(revisions)} revision(s) match '{args.revision_substring}'")
+    for revision in revisions:
+        if args.submit_slurm:
+            language = ISO3_TO_LANG[revision.rsplit("-", 1)[-1]]
+            log.info(f"Submitting Slurm job for {revision} ({language})")
+            subprocess.run(
+                [
+                    "sbatch",
+                    "--gpus=1",
+                    "experiments/slurm_submit.isambard",
+                    "experiments/jobs/eval_models.sh",
+                    revision,
+                ],
+                check=True,
+            )
+
+        else:
+            evaluate_one(
+                args.hf_repo_id,
+                revision=revision,
+                limit=args.limit,
+                output_dir=args.output_dir,
+                results_repo=args.push_to_hub,
+            )
+
+
+def evaluate_one(
+    repo_id: str,
+    *,
+    revision: str,
+    limit: int | None,
+    output_dir: str,
+    results_repo: str,
+) -> None:
+    pass
 
 
 if __name__ == "__main__":
