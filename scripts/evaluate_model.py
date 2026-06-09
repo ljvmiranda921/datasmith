@@ -203,6 +203,7 @@ def push_results_to_hub(
             ):
                 continue
             metric, _, filt = key.partition(",")
+            stderr = metrics.get(f"{metric}_stderr,{filt}")
             rows.append(
                 {
                     "benchmark": benchmark,
@@ -211,7 +212,7 @@ def push_results_to_hub(
                     "task": task,
                     "metric": metric,
                     "score": value,
-                    "stderr": metrics.get(f"{metric}_stderr,{filt}"),
+                    "stderr": stderr if isinstance(stderr, (int, float)) else None,
                     "n_samples": n_samples,
                     "metadata": metadata,
                 }
