@@ -4,6 +4,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from huggingface_hub import list_repo_refs
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
 
@@ -74,13 +76,23 @@ def get_args():
     parser.add_argument("--revision_substring", type=str, default="master", help="Revision substring to search and evaluate.")
     parser.add_argument("--submit_slurm", action="store_true", help="If set, will submit Slurm job per matching revision. The default is to run sequentially in the current machine.")
     parser.add_argument("--limit", type=int, default=None, help="Number of instances to evaluate (for testing only).")
+    parser.add_argument("--push_to_hub", default="ljvmiranda921/gsd-sft-evals", help="HuggingFace dataset to push results to.")
     parser.add_argument("--output_dir", default="results", help="Where lm-eval writes results JSON.")
     # fmt: on
     return parser.parse_args()
 
 
 def main():
-    pass
+    args = get_args()
+
+    # Get matching revisions
+    refs = list_repo_refs(args.hf_repo_id)
+    revisions = sorted(branch.name for branch in refs.branches if args.revision_subtring in branch.name)  # fmt: skip
+    if not revisions:
+        log.warning(f"No revisions in {args.repo} match '{args.revision_substring}'")
+        return
+
+    log.info(f"{len(revisions)} revision(s) match '{args.revision_substring}'")
 
 
 if __name__ == "__main__":
