@@ -98,7 +98,7 @@ nohup python experiments/launch.py --main_lm kimi \
     > launch.log 2>&1 &
 ```
 
-### Supervised Finetuning with LoRA
+### Supervised finetuning with LoRA
 
 The script `experiments/jobs/finetune_datasmith.sh` performs a LoRA finetune of Gemma-3-12B-IT on the each languages. 
 Override the wrapper's default `--gpus=1` to get 2:
