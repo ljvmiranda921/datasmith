@@ -211,7 +211,7 @@ def push_results_to_hub(
         # "<metric>_stderr,<filter>"; pair them so a row carries score AND stderr.
         for key, value in metrics.items():
             if (
-                key == "alias"
+                key in ("alias", "sample_len")
                 or "_stderr" in key
                 or not isinstance(value, (int, float))
             ):
