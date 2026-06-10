@@ -103,7 +103,7 @@ def get_args():
     parser.add_argument("--revision_substring", type=str, default="master", help="Revision substring to search and evaluate.")
     parser.add_argument("--submit_slurm", action="store_true", help="If set, will submit Slurm job per matching revision. The default is to run sequentially in the current machine.")
     parser.add_argument("--limit", type=int, default=None, help="Number of instances to evaluate (for testing only).")
-    parser.add_argument("--push_to_hub", default="ljvmiranda921/gsd-sft-evals", help="HuggingFace dataset to push results to.")
+    parser.add_argument("--push_to_hub", default=None, help="HuggingFace dataset to push results to.")
     parser.add_argument("--output_dir", default="results", help="Where lm-eval writes results JSON.")
     # fmt: on
     return parser.parse_args()
@@ -153,7 +153,7 @@ def evaluate(
     revision: str,
     limit: int | None,
     output_dir: str,
-    results_repo: str,
+    results_repo: str | None,
 ):
     """Run lm-eval within a machine, and then push the results"""
     language = ISO3_TO_LANG[revision.rsplit("-", 1)[-1]]
@@ -178,13 +178,14 @@ def evaluate(
     if limit is not None:
         cmd += ["--limit", str(limit)]
     subprocess.run(cmd, check=True)
-    push_results_to_hub(
-        results_path,
-        hf_repo_id=results_repo,
-        model_name=repo_id,
-        revision=revision,
-        metadata={"language": language},
-    )
+    if results_repo:
+        push_results_to_hub(
+            results_path,
+            hf_repo_id=results_repo,
+            model_name=repo_id,
+            revision=revision,
+            metadata={"language": language},
+        )
 
 
 def push_results_to_hub(
