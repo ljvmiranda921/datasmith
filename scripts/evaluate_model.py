@@ -2,9 +2,11 @@ import argparse
 import json
 import logging
 import subprocess
+import time
 from pathlib import Path
 
 from huggingface_hub import HfApi, list_repo_refs
+from huggingface_hub.utils import HfHubHTTPError
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
@@ -236,19 +238,29 @@ def push_results_to_hub(
     # Upload to HF
     api = HfApi()
     api.create_repo(repo_id=hf_repo_id, repo_type="dataset", exist_ok=True)
-    api.upload_file(
-        path_or_fileobj=str(scores_file),
-        path_in_repo=f"data/{revision}.jsonl",
-        repo_id=hf_repo_id,
-        repo_type="dataset",
-    )
-    api.upload_folder(
-        folder_path=str(results_path),
-        path_in_repo=f"samples/{revision}",
-        repo_id=hf_repo_id,
-        repo_type="dataset",
-        allow_patterns=["**/samples_*.jsonl"],
-    )
+    delay = 5
+    for attempt in range(1, 6):
+        try:
+            api.upload_file(
+                path_or_fileobj=str(scores_file),
+                path_in_repo=f"data/{revision}.jsonl",
+                repo_id=hf_repo_id,
+                repo_type="dataset",
+            )
+            api.upload_folder(
+                folder_path=str(results_path),
+                path_in_repo=f"samples/{revision}",
+                repo_id=hf_repo_id,
+                repo_type="dataset",
+                allow_patterns=["**/samples_*.jsonl"],
+            )
+            return
+        except HfHubHTTPError as error:
+            if attempt == 5:
+                raise
+            log.warning(f"Push failed for {revision} (attempt {attempt}/5); retrying in {delay}s: {error}")  # fmt: skip
+            time.sleep(delay)
+            delay *= 2
 
 
 if __name__ == "__main__":
