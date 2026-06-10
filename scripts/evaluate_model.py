@@ -165,7 +165,7 @@ def evaluate(
         # fmt: off
         "lm_eval", "run",          
         "--model", "vllm",
-        "--model_args", f"pretrained={repo_id},revision={revision},"
+        "--model_args", f"pretrained={repo_id},revision={revision},tokenizer_revision={revision},"
                         f"tensor_parallel_size=1,dtype=bfloat16,max_model_len=4096",
         "--tasks", ",".join(tasks),
         "--include_path", "evals/tasks",
