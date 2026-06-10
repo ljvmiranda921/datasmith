@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 import logging
 import subprocess
@@ -103,7 +104,9 @@ def get_args():
     parser = argparse.ArgumentParser(description="Evaluate a model on a set of multilingual benchmarks.")
     parser.add_argument("--hf_repo_id", type=str, default="ljvmiranda921/gsd-sft-dev", help="HuggingFace repository for the model to evaluate")
     parser.add_argument("--revision_substring", type=str, default="master", help="Revision substring to search and evaluate.")
-    parser.add_argument("--submit_slurm", action="store_true", help="If set, will submit Slurm job per matching revision. The default is to run sequentially in the current machine.")
+    parser.add_argument("--base_model", type=str, default=None, help="If set, evaluate this untuned base model per language instead of searching revisions. Append '::<iso3>' to restrict to one language, e.g. 'google/gemma-3-12b-it::tgl'.")
+    parser.add_argument("--trial_name", type=str, default=None, help="Label for a repeat run. Hashes to a fixed seed, tags results with it, and writes a separate file so trials don't overwrite each other.")
+    parser.add_argument("--submit_slurm", action="store_true", help="If set, will submit one Slurm job per unit (revision, or language in base-model mode). The default is to run sequentially in the current machine.")
     parser.add_argument("--limit", type=int, default=None, help="Number of instances to evaluate (for testing only).")
     parser.add_argument("--push_to_hub", default=None, help="HuggingFace dataset to push results to.")
     parser.add_argument("--output_dir", default="results", help="Where lm-eval writes results JSON.")
@@ -113,81 +116,105 @@ def get_args():
 
 def main():
     args = get_args()
+    seed = None
+    if args.trial_name:
+        seed = int(hashlib.sha256(args.trial_name.encode()).hexdigest(), 16) % (2**31)
 
-    # Get matching revisions
+    if args.base_model:
+        model, _, only_iso3 = args.base_model.partition("::")
+        codes = [only_iso3] if only_iso3 else list(ISO3_TO_LANG)
+        for iso3 in codes:
+            language = ISO3_TO_LANG[iso3]
+            if args.submit_slurm:
+                log.info(f"Submitting Slurm job for base model on {language}")
+                submit_slurm_job("--base_model", f"{model}::{iso3}", trial_name=args.trial_name)  # fmt: skip
+            else:
+                evaluate(model, language=language, name=f"base_{iso3}", seed=seed, trial_name=args.trial_name, limit=args.limit, output_dir=args.output_dir, results_repo=args.push_to_hub)  # fmt: skip
+        return
+
     refs = list_repo_refs(args.hf_repo_id)
     revisions = sorted(branch.name for branch in refs.branches if args.revision_substring in branch.name)  # fmt: skip
     if not revisions:
-        log.warning(
-            f"No revisions in {args.hf_repo_id} match '{args.revision_substring}'"
-        )
+        log.warning(f"No revisions in {args.hf_repo_id} match '{args.revision_substring}'")  # fmt: skip
         return
 
     log.info(f"{len(revisions)} revision(s) match '{args.revision_substring}'")
     for revision in revisions:
+        language = ISO3_TO_LANG[revision.rsplit("-", 1)[-1]]
         if args.submit_slurm:
-            language = ISO3_TO_LANG[revision.rsplit("-", 1)[-1]]
             log.info(f"Submitting Slurm job for {revision} ({language})")
-            subprocess.run(
-                [
-                    "sbatch",
-                    "--gpus=1",
-                    "experiments/slurm_submit.isambard",
-                    "experiments/jobs/eval_models.sh",
-                    revision,
-                ],
-                check=True,
-            )
-
+            submit_slurm_job("--revision_substring", revision, trial_name=args.trial_name)  # fmt: skip
         else:
-            evaluate(
-                args.hf_repo_id,
-                revision=revision,
-                limit=args.limit,
-                output_dir=args.output_dir,
-                results_repo=args.push_to_hub,
-            )
+            evaluate(args.hf_repo_id, language=language, revision=revision, seed=seed, trial_name=args.trial_name, limit=args.limit, output_dir=args.output_dir, results_repo=args.push_to_hub)  # fmt: skip
+
+
+def submit_slurm_job(*worker_args: str, trial_name: str | None):
+    """Submit one eval job to Slurm, forwarding the trial name so the worker derives the
+    same seed."""
+    cmd = [
+        "sbatch",
+        "--gpus=1",
+        "experiments/slurm_submit.isambard",
+        "experiments/jobs/eval_models.sh",
+        *worker_args,
+    ]
+    if trial_name:
+        cmd += ["--trial_name", trial_name]
+    subprocess.run(cmd, check=True)
 
 
 def evaluate(
-    repo_id: str,
+    model: str,
     *,
-    revision: str,
+    language: str,
+    revision: str = "main",
+    name: str | None = None,
+    seed: int | None,
+    trial_name: str | None,
     limit: int | None,
     output_dir: str,
     results_repo: str | None,
 ):
-    """Run lm-eval within a machine, and then push the results"""
-    language = ISO3_TO_LANG[revision.rsplit("-", 1)[-1]]
+    name = name or revision
     tasks = [task for task in TASKS_DICT[language].values() if task]
-    results_path = Path(output_dir) / revision
-    log.info(f"Evaluating {repo_id}@{revision} ({language}) on: {', '.join(tasks)}")
+    result_id = f"{name}-{trial_name}" if trial_name else name
+    log.info(f"Evaluating {model}@{revision} ({language}) on: {', '.join(tasks)}")
+    results_path = run_lm_eval(model, revision=revision, tasks=tasks, seed=seed, limit=limit, output_dir=output_dir, result_id=result_id)  # fmt: skip
+    if results_repo:
+        push_results_to_hub(results_path, hf_repo_id=results_repo, model_name=model, revision=name, result_id=result_id, language=language, seed=seed, trial_name=trial_name)  # fmt: skip
 
+
+def run_lm_eval(
+    model: str,
+    *,
+    revision: str,
+    tasks: list[str],
+    seed: int | None,
+    limit: int | None,
+    output_dir: str,
+    result_id: str,
+) -> Path:
+    """Run lm-eval on one model+revision and return the directory holding its results JSON."""
+    results_path = Path(output_dir) / result_id
     cmd = [
         # fmt: off
-        "lm_eval", "run",          
+        "lm_eval", "run",
         "--model", "vllm",
-        "--model_args", f"pretrained={repo_id},revision={revision},tokenizer_revision={revision},"
+        "--model_args", f"pretrained={model},revision={revision},tokenizer_revision={revision},"
                         f"tensor_parallel_size=1,dtype=bfloat16,max_model_len=4096",
         "--tasks", ",".join(tasks),
         "--include_path", "evals/tasks",
-        "--apply_chat_template",          
+        "--apply_chat_template",
         "--output_path", str(results_path),
         "--log_samples",
         # fmt: on
     ]
-
+    if seed is not None:
+        cmd += ["--seed", str(seed)]
     if limit is not None:
         cmd += ["--limit", str(limit)]
     subprocess.run(cmd, check=True)
-    if results_repo:
-        push_results_to_hub(
-            results_path,
-            hf_repo_id=results_repo,
-            model_name=repo_id,
-            revision=revision,
-            metadata={"language": language},
-        )
+    return results_path
 
 
 def push_results_to_hub(
@@ -196,19 +223,23 @@ def push_results_to_hub(
     hf_repo_id: str,
     model_name: str,
     revision: str,
-    metadata: dict,
+    result_id: str,
+    language: str,
+    seed: int | None,
+    trial_name: str | None,
 ):
-    results_json = max(
-        results_path.glob("**/results_*.json"), key=lambda p: p.stat().st_mtime
-    )
+    results_json = max(results_path.glob("**/results_*.json"), key=lambda p: p.stat().st_mtime)  # fmt: skip
     data = json.loads(results_json.read_text())
+
+    metadata = {"language": language}
+    if trial_name:
+        metadata["seed"] = seed
+        metadata["trial_name"] = trial_name
 
     rows = []
     for task, metrics in data["results"].items():
         benchmark = next((b for b in BENCHMARKS if task.startswith(b)), task)
         n_samples = data.get("n-samples", {}).get(task, {}).get("effective")
-        # lm-eval stores each metric as "<metric>,<filter>" with a sibling
-        # "<metric>_stderr,<filter>"; pair them so a row carries score AND stderr.
         for key, value in metrics.items():
             if (
                 key in ("alias", "sample_len")
@@ -216,8 +247,8 @@ def push_results_to_hub(
                 or not isinstance(value, (int, float))
             ):
                 continue
-            metric, _, filt = key.partition(",")
-            stderr = metrics.get(f"{metric}_stderr,{filt}")
+            metric, _, _filter = key.partition(",")
+            stderr = metrics.get(f"{metric}_stderr,{_filter}")
             rows.append(
                 {
                     "benchmark": benchmark,
@@ -243,13 +274,13 @@ def push_results_to_hub(
         try:
             api.upload_file(
                 path_or_fileobj=str(scores_file),
-                path_in_repo=f"data/{revision}.jsonl",
+                path_in_repo=f"data/{result_id}.jsonl",
                 repo_id=hf_repo_id,
                 repo_type="dataset",
             )
             api.upload_folder(
                 folder_path=str(results_path),
-                path_in_repo=f"samples/{revision}",
+                path_in_repo=f"samples/{result_id}",
                 repo_id=hf_repo_id,
                 repo_type="dataset",
                 allow_patterns=["**/samples_*.jsonl"],
@@ -258,7 +289,7 @@ def push_results_to_hub(
         except HfHubHTTPError as error:
             if attempt == 5:
                 raise
-            log.warning(f"Push failed for {revision} (attempt {attempt}/5); retrying in {delay}s: {error}")  # fmt: skip
+            log.warning(f"Push failed for {result_id} (attempt {attempt}/5); retrying in {delay}s: {error}")  # fmt: skip
             time.sleep(delay)
             delay *= 2
 
