@@ -109,7 +109,7 @@ sbatch --array=0-10 --gpus=2 \
     experiments/slurm_submit.isambard experiments/jobs/finetune_datasmith.sh
 ```
 
-Each language is saved as a merged 16-bit model on its own branch of `ljvmiranda921/gsd-sft-gemma-3-12b`. 
+Each language is saved as a merged 16-bit model on its own branch of `ljvmiranda921/gsd-sft-dev`. 
 
 ### Evaluating on multilingual benchmarks
 
