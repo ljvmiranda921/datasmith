@@ -1,0 +1,3 @@
+include: _culturalbench_easy.yaml
+task: culturalbench_easy_czech_republic
+process_docs: !function utils.process_czech_republic

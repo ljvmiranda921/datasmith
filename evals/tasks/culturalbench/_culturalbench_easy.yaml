@@ -1,0 +1,13 @@
+dataset_path: kellycyy/CulturalBench
+dataset_name: CulturalBench-Easy
+test_split: test
+output_type: multiple_choice
+doc_to_text: "{{prompt_question}}\nA. {{prompt_option_a}}\nB. {{prompt_option_b}}\nC. {{prompt_option_c}}\nD. {{prompt_option_d}}\nAnswer:"
+doc_to_choice: ["A", "B", "C", "D"]
+doc_to_target: !function utils.doc_to_target_easy
+metric_list:
+  - metric: acc
+    aggregation: mean
+    higher_is_better: true
+metadata:
+  version: 0.1
