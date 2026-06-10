@@ -1,3 +1,5 @@
+"""Format CulturalBench into standard MCQ format."""
+
 import re
 from collections import defaultdict
 
@@ -15,7 +17,7 @@ COUNTRIES = [
 ]
 
 
-def _format_to_mcq(dataset: Dataset, country: str) -> Dataset:
+def format_to_mcq(dataset: Dataset, country: str) -> Dataset:
     """Format CulturalBench questions to MCQ (per country)"""
     question: dict[int, list] = defaultdict(list)
     for row in dataset:
@@ -34,3 +36,10 @@ def _format_to_mcq(dataset: Dataset, country: str) -> Dataset:
             }
         )
     return Dataset.from_list(docs)
+
+
+for country in COUNTRIES:
+    slug = re.sub(r"[^a-z0-9]+", "_", country.lower()).strip("_")
+    globals()[f"process_{slug}"] = (
+        lambda c: lambda dataset: format_to_mcq(dataset, country=c)
+    )(country)
