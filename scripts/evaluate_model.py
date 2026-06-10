@@ -54,7 +54,7 @@ TASKS_DICT = {
         "culturalbench_hard": "culturalbench_hard_indonesia",
     },
     "Tagalog": {
-        "mmlu": None,
+        "mmlu": "global_mmlu_full_fil",
         "piqa": "global_piqa_prompted_tgl_latn",
         "culturalbench_easy": "culturalbench_easy_philippines",
         "culturalbench_hard": "culturalbench_hard_philippines",
