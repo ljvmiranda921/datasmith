@@ -235,6 +235,7 @@ def push_results_to_hub(
 
     # Upload to HF
     api = HfApi()
+    api.create_repo(repo_id=hf_repo_id, repo_type="dataset", exist_ok=True)
     api.upload_file(
         path_or_fileobj=str(scores_file),
         path_in_repo=f"data/{revision}.jsonl",
