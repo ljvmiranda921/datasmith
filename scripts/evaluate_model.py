@@ -14,57 +14,57 @@ TASKS_DICT = {
     "Arabic": {
         "mmlu": "global_mmlu_ar",
         "piqa": "global_piqa_prompted_arb_arab",
-        "cb": None,
+        "culturalbench": None,
     },
     "German": {
         "mmlu": "global_mmlu_de",
         "piqa": "global_piqa_prompted_deu_latn",
-        "cb": "culturalbench_easy_germany",
+        "culturalbench": "culturalbench_easy_germany",
     },
     "French": {
         "mmlu": "global_mmlu_fr",
         "piqa": "global_piqa_prompted_fra_latn_fran",
-        "cb": "culturalbench_easy_france",
+        "culturalbench": "culturalbench_easy_france",
     },
     "Spanish": {
         "mmlu": "global_mmlu_es",
         "piqa": "global_piqa_prompted_spa_latn_spai",
-        "cb": "culturalbench_easy_spain",
+        "culturalbench": "culturalbench_easy_spain",
     },
     "Japanese": {
         "mmlu": "global_mmlu_ja",
         "piqa": "global_piqa_prompted_jpn_jpan",
-        "cb": "culturalbench_easy_japan",
+        "culturalbench": "culturalbench_easy_japan",
     },
     "Czech": {
         "mmlu": "global_mmlu_full_cs",
         "piqa": "global_piqa_prompted_ces_latn",
-        "cb": "culturalbench_easy_czech_republic",
+        "culturalbench": "culturalbench_easy_czech_republic",
     },
     "Indonesian": {
         "mmlu": "global_mmlu_id",
         "piqa": "global_piqa_prompted_ind_latn",
-        "cb": "culturalbench_easy_indonesia",
+        "culturalbench": "culturalbench_easy_indonesia",
     },
     "Tagalog": {
         "mmlu": None,
         "piqa": "global_piqa_prompted_tgl_latn",
-        "cb": "culturalbench_easy_philippines",
+        "culturalbench": "culturalbench_easy_philippines",
     },
     "Cebuano": {
         "mmlu": None,
         "piqa": None,
-        "cb": "culturalbench_easy_philippines",
+        "culturalbench": "culturalbench_easy_philippines",
     },
     "Swahili": {
         "mmlu": "global_mmlu_sw",
         "piqa": "global_piqa_prompted_swh_latn",
-        "cb": None,
+        "culturalbench": None,
     },
     "Yoruba": {
         "mmlu": "global_mmlu_yo",
         "piqa": "global_piqa_prompted_yor_latn",
-        "cb": "culturalbench_easy_nigeria",
+        "culturalbench": "culturalbench_easy_nigeria",
     },
 }
 
