@@ -1,12 +1,3 @@
-# Continuous LoRA finetune of gemma-3-12b-it on each DataSmith language, one
-# array task per language, using DDP across 2 GPUs.
-#
-# Usage (override the wrapper's --gpus=1 to get 2 GPUs for DDP):
-#   sbatch --array=0-11 --gpus=2 experiments/slurm_submit.isambard experiments/jobs/finetune_datasmith.sh
-#
-# Single language (e.g. Tagalog is index 7):
-#   sbatch --array=7 --gpus=2 experiments/slurm_submit.isambard experiments/jobs/finetune_datasmith.sh
-
 # torchrun/DDP needs NCCL (the wrapper only loads cray-python).
 module load brics/nccl
 

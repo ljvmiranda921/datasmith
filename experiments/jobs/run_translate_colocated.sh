@@ -5,10 +5,6 @@
 #SBATCH --time=8:00:00
 #SBATCH --output=logs_vllm/%x.%j.out
 
-# Translate baseline on a single allocation: serve TranslateGemma on this node and drive
-# every language against it from the same node, so no GPUs are wasted on idle HTTP clients.
-# Usage: sbatch experiments/jobs/run_translate_colocated.sh
-
 set -uo pipefail
 
 MODEL="${MODEL:-Infomaniak-AI/vllm-translategemma-27b-it}"

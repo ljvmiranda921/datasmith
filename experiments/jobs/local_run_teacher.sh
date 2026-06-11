@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Teacher baseline, run LOCALLY (no Slurm). Azure creds come from .env, so don't pass --api_base.
-#
-# Usage:     bash experiments/jobs/local_run_teacher.sh [LANGUAGE ...]
-# Detached:  nohup caffeinate -is bash experiments/jobs/local_run_teacher.sh Tagalog >/dev/null 2>&1 &
-# Cancel:    kill -- -<PGID>   (PGID is the number in the log name: logs/teacher-<PGID>.log)
 
 set -uo pipefail
 

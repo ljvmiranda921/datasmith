@@ -1,10 +1,4 @@
 #!/bin/bash
-# Submit a launch/serve sbatch script and wait until the server is up.
-# Tails the job's StdOut log until the SERVING line appears, prints the
-# endpoint env vars, then exits (the job keeps running).
-#
-# Usage:
-#   bash experiments/jobs/submit_and_wait.sh experiments/launch/isambard_translate_lm.sh
 
 set -euo pipefail
 

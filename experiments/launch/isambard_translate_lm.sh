@@ -5,11 +5,6 @@
 #SBATCH --time=4:00:00
 #SBATCH --output=logs_vllm/%x.%j.out
 
-# Launch a translation model via vLLM on Isambard (single node, 4 GPUs).
-# Usage: sbatch experiments/launch/isambard_translate_lm.sh [MODEL] [PORT]
-#   MODEL  HuggingFace model ID (default: Infomaniak-AI/vllm-translategemma-27b-it)
-#   PORT   Port to bind (default: 8081)
-
 MODEL="${1:-Infomaniak-AI/vllm-translategemma-27b-it}"
 PORT="${2:-8081}"
 SERVED_NAME="translategemma"
