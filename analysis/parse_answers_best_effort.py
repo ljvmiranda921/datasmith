@@ -1,11 +1,5 @@
 """Best-effort re-parse of the generative evals (Global PIQA, CulturalBench-Hard).
 
-lm-eval's extractors expect English/Latin answers, so a model that replies in the target
-language ("Faux", "أ", "Falsch") is scored 0 even when right. This re-parses the saved
-generations with a language-aware extractor and uploads the result as a new "best-effort"
-revision, leaving the originals (which fairly penalize not following the answer format)
-untouched.
-
 Done with the help of Claude
 """
 
@@ -82,7 +76,9 @@ def build_best_effort_revision(api, all_files, repo_id, data_file, *, push):
 def load_samples(all_files, repo_id, revision, task) -> pd.DataFrame:
     """Download the per-sample log for one revision and task."""
     match = [f for f in all_files if f.startswith(f"samples/{revision}/") and f"samples_{task}_" in f]  # fmt: skip
-    return pd.read_json(hf_hub_download(repo_id, match[0], repo_type="dataset"), lines=True)
+    return pd.read_json(
+        hf_hub_download(repo_id, match[0], repo_type="dataset"), lines=True
+    )
 
 
 def score_piqa(samples: pd.DataFrame) -> tuple[float, int, int]:
