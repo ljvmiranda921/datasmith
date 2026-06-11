@@ -69,7 +69,7 @@ def summarize_scores(scores: pd.DataFrame, substrings: list[str], aggregate: str
     into one accuracy per run; aggregate collapses the evals into one score per language, or
     further into one score per resource tier (each language weighted equally)."""
     scores = scores.copy()
-    scores["group"] = scores["revision"].apply(lambda rev: next((sub for sub in substrings if sub in rev), None))  # fmt: skip
+    scores["group"] = scores["revision"].apply(lambda rev: max((sub for sub in substrings if sub in rev), key=len, default=None))  # fmt: skip
     scores["trial"] = scores["metadata"].apply(lambda meta: meta.get("trial_name") or "")
     scores = scores[scores["group"].notna()]
 
