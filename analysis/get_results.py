@@ -13,13 +13,28 @@ EVAL_PREFIXES = [
     "culturalbench_hard",
 ]
 
+# High- vs low/mid-resource split; everything below the top tier (Czech included) is Low-Mid.
+RESOURCE = {
+    "Arabic": "High",
+    "German": "High",
+    "French": "High",
+    "Spanish": "High",
+    "Japanese": "High",
+    "Czech": "Low-Mid",
+    "Indonesian": "Low-Mid",
+    "Tagalog": "Low-Mid",
+    "Cebuano": "Low-Mid",
+    "Swahili": "Low-Mid",
+    "Yoruba": "Low-Mid",
+}
+
 
 def get_args():
     # fmt: off
     parser = argparse.ArgumentParser(description="Summarize benchmark scores into a Markdown table, per language and per eval.")
     parser.add_argument("--input_hf_repo_id", required=True, help="HuggingFace dataset holding the scores (data/*.jsonl).")
     parser.add_argument("--model_substring", nargs="+", required=True, help="One or more substrings matched against each result's revision. Several substrings are compared side by side.")
-    parser.add_argument("--aggregate_per_language", action="store_true", help="Collapse the evals into one score per language, averaged across evals.")
+    parser.add_argument("--aggregate", choices=["language", "resource"], default=None, help="Collapse the table to one score per language, or per resource tier (High vs Low-Mid). The default keeps one row per language and eval.")
     parser.add_argument("--output_path", default=None, help="Where to write the Markdown table. Prints to stdout if unset.")
     # fmt: on
     return parser.parse_args()
@@ -28,7 +43,7 @@ def get_args():
 def main():
     args = get_args()
     scores = load_scores(args.input_hf_repo_id)
-    table = summarize_scores(scores, args.model_substring, aggregate_per_language=args.aggregate_per_language)  # fmt: skip
+    table = summarize_scores(scores, args.model_substring, aggregate=args.aggregate)
     markdown = table.to_markdown()
     if args.output_path:
         Path(args.output_path).write_text(markdown)
@@ -48,12 +63,14 @@ def load_scores(repo_id: str) -> pd.DataFrame:
     return scores
 
 
-def summarize_scores(scores: pd.DataFrame, substrings: list[str], aggregate_per_language: bool = False) -> pd.DataFrame:  # fmt: skip
+def summarize_scores(scores: pd.DataFrame, substrings: list[str], aggregate: str | None = None) -> pd.DataFrame:  # fmt: skip
+    """Average each model's score over its trials and lay the substrings out as columns,
+    formatting cells as 'mean ± std (n)'. MMLU subjects are first weighted by sample count
+    into one accuracy per run; aggregate collapses the evals into one score per language, or
+    further into one score per resource tier (each language weighted equally)."""
     scores = scores.copy()
     scores["group"] = scores["revision"].apply(lambda rev: next((sub for sub in substrings if sub in rev), None))  # fmt: skip
-    scores["trial"] = scores["metadata"].apply(
-        lambda meta: meta.get("trial_name") or ""
-    )
+    scores["trial"] = scores["metadata"].apply(lambda meta: meta.get("trial_name") or "")
     scores = scores[scores["group"].notna()]
 
     # One overall score per run and eval: subject accuracies weighted by their sample count.
@@ -61,24 +78,29 @@ def summarize_scores(scores: pd.DataFrame, substrings: list[str], aggregate_per_
     runs = scores.groupby(["group", "language", "eval", "revision", "trial"], as_index=False).agg(weighted=("weighted", "sum"), n_samples=("n_samples", "sum"))  # fmt: skip
     runs["score"] = runs["weighted"] / runs["n_samples"]
 
-    if aggregate_per_language:
-        # Average the evals into one score per run, then index by language alone.
+    if aggregate:
+        # Average the evals into one score per language and run (equal weight per eval).
         runs = runs.groupby(["group", "language", "revision", "trial"], as_index=False)["score"].mean()  # fmt: skip
+
+    if aggregate == "resource":
+        runs["resource"] = runs["language"].map(RESOURCE)
+        index = ["resource"]
+    elif aggregate == "language":
         index = ["language"]
     else:
         index = ["language", "eval"]
 
-    # Mean and spread across the runs (trials).
+    # Mean and spread across the pooled runs.
     agg = runs.groupby([*index, "group"])["score"].agg(["mean", "std", "count"]).reset_index()  # fmt: skip
     agg["cell"] = [
-        f"{mean:.2f} ± {std:.2f} (n={trials})" if trials > 1 else f"{mean:.2f}"
-        for mean, std, trials in zip(agg["mean"], agg["std"], agg["count"].astype(int))
+        f"{mean:.2f} ± {std:.2f} (n={count})" if count > 1 else f"{mean:.2f}"
+        for mean, std, count in zip(agg["mean"], agg["std"], agg["count"].astype(int))
     ]
 
-    table = agg.pivot(index=index, columns="group", values="cell").reindex(
-        columns=substrings
-    )
-    if aggregate_per_language:
+    table = agg.pivot(index=index, columns="group", values="cell").reindex(columns=substrings)  # fmt: skip
+    if aggregate == "resource":
+        return table.reindex([tier for tier in ["High", "Low-Mid"] if tier in table.index])
+    if aggregate == "language":
         return table.reindex(sorted(table.index))
     order = [(lang, ev) for lang in sorted({lang for lang, _ in table.index}) for ev in EVAL_PREFIXES]  # fmt: skip
     return table.reindex([row for row in order if row in table.index])
