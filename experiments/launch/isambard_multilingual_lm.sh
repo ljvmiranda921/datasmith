@@ -5,11 +5,6 @@
 #SBATCH --time=4:00:00
 #SBATCH --output=logs_vllm/%x.%j.out
 
-# Launch a multilingual LM via vLLM on Isambard (single node, 4 GPUs).
-# Usage: sbatch experiments/launch/isambard_multilingual_lm.sh [MODEL] [PORT]
-#   MODEL  HuggingFace model ID (default: google/gemma-3-27b-it)
-#   PORT   Port to bind (default: 8082)
-
 MODEL="${1:-google/gemma-3-27b-it}"
 PORT="${2:-8082}"
 SERVED_NAME="multilingual-lm"

@@ -1,6 +1,3 @@
-# Usage:
-#   sbatch --array=0-11 experiments/slurm_submit.ltl experiments/jobs/run_smith.sh
-
 source endpoints/main-lm.env
 source endpoints/translategemma.env
 source endpoints/multilingual-lm.env
