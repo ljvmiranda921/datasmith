@@ -19,7 +19,6 @@ ALL_CODES=(ar de fr es ja cs id tl ceb sw yo)
 ALL_NAMES=(Arabic German French Spanish Japanese Czech Indonesian Tagalog Cebuano Swahili Yoruba)
 DATA="ljvmiranda921/gsd-seed-english"
 
-# Languages to translate: pass ISO codes as arguments (e.g. id tl ceb sw yo), else all.
 REQUESTED=("$@")
 CODES=()
 NAMES=()
@@ -43,7 +42,6 @@ fi
 module reset
 module load brics/nccl
 
-# Serve TranslateGemma in the background on this node, and stop it when the job ends.
 srun --nodes=1 --gpus=2 --cpus-per-task 72 --ntasks-per-node 1 \
     vllm serve "$MODEL" \
     --served-model-name "$SERVED_NAME" \
@@ -54,7 +52,6 @@ srun --nodes=1 --gpus=2 --cpus-per-task 72 --ntasks-per-node 1 \
 server_pid=$!
 trap 'kill $server_pid 2>/dev/null' EXIT
 
-# Wait until the server is serving (give it ~30 min to load the 27B).
 echo "Waiting for ${SERVED_NAME} to come up..."
 for _ in $(seq 1 180); do
     if curl -sf "${API_BASE}/models" | grep -q "$SERVED_NAME"; then
@@ -64,7 +61,6 @@ for _ in $(seq 1 180); do
     sleep 10
 done
 
-# Drive every language at once; the server batches across them, so the GPUs stay saturated.
 client_pids=()
 for i in "${!CODES[@]}"; do
     python -m scripts.synthesize_with_translate_baseline \
