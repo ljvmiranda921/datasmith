@@ -1,7 +1,5 @@
-# torchrun/DDP needs NCCL (the wrapper only loads cray-python).
 module load brics/nccl
 
-# finetune.py needs HF_TOKEN and WANDB_API_KEY; pull from .env if not exported.
 if [[ -f .env ]]; then
     [[ -z "${HF_TOKEN:-}" ]]      && export HF_TOKEN=$(grep -E '^HF_TOKEN=' .env      | head -1 | cut -d= -f2- | tr -d '"' | tr -d "'")
     [[ -z "${WANDB_API_KEY:-}" ]] && export WANDB_API_KEY=$(grep -E '^WANDB_API_KEY=' .env | head -1 | cut -d= -f2- | tr -d '"' | tr -d "'")
@@ -10,7 +8,6 @@ fi
 LANGUAGES=("Arabic" "German" "French" "Spanish" "Japanese" "Czech" "Indonesian" "Tagalog" "Cebuano" "Swahili" "Yoruba")
 LANGUAGE="${LANGUAGES[${SLURM_ARRAY_TASK_ID:-0}]}"
 
-# ISO 639-3 codes for the run name (revision = ours-<code>).
 declare -A ISO3=(
     [Arabic]=ara [German]=deu [French]=fra [Spanish]=spa [Japanese]=jpn
     [Czech]=ces [Indonesian]=ind [Tagalog]=tgl [Cebuano]=ceb [Swahili]=swa [Yoruba]=yor
@@ -33,7 +30,6 @@ nvidia-smi --query-gpu=timestamp,index,name,utilization.gpu,memory.used --format
 trap 'kill $! 2>/dev/null || true' EXIT
 echo "Live per-GPU utilisation -> ${GPU_LOG}"
 
-# torchrun -> Unsloth auto-enables DDP for >1 GPU.
 torchrun \
     --standalone \
     --nproc_per_node="$NPROC" \
