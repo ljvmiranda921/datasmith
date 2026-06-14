@@ -44,10 +44,6 @@ def main():
 
 
 def build_best_effort_revision(api, all_files, repo_id, data_file, *, push):
-    """Build a best-effort copy of one revision: keep MMLU and CulturalBench-Easy as they
-    are, replace PIQA and CulturalBench-Hard with the re-parsed scores, rename the revision
-    with a 'best-effort' tag, and (with push) upload it as a new data file. The original is
-    left untouched. Return one summary row per re-scored eval."""
     revision = Path(data_file).stem
     prefix, iso3 = revision.rsplit("-", 1)
     best_effort = f"{prefix}-best-effort-{iso3}"
@@ -74,7 +70,6 @@ def build_best_effort_revision(api, all_files, repo_id, data_file, *, push):
 
 
 def load_samples(all_files, repo_id, revision, task) -> pd.DataFrame:
-    """Download the per-sample log for one revision and task."""
     match = [f for f in all_files if f.startswith(f"samples/{revision}/") and f"samples_{task}_" in f]  # fmt: skip
     return pd.read_json(
         hf_hub_download(repo_id, match[0], repo_type="dataset"), lines=True
