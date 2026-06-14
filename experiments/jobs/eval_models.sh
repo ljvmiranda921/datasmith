@@ -1,5 +1,5 @@
 source .venv-eval/bin/activate          
-if [[ -f .env && -z "${HF_TOKEN:-}" ]]; then
-    export HF_TOKEN=$(grep -E '^HF_TOKEN=' .env | head -1 | cut -d= -f2- | tr -d '"' | tr -d "'")
+if [[ -f .env ]]; then
+    set -a; source .env; set +a
 fi
 python -m scripts.evaluate_model "$@" --push_to_hub ljvmiranda921/gsd-sft-evals

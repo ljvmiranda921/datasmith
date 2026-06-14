@@ -1,10 +1,5 @@
 module load brics/nccl
 
-if [[ -f .env ]]; then
-    [[ -z "${HF_TOKEN:-}" ]]      && export HF_TOKEN=$(grep -E '^HF_TOKEN=' .env      | head -1 | cut -d= -f2- | tr -d '"' | tr -d "'")
-    [[ -z "${WANDB_API_KEY:-}" ]] && export WANDB_API_KEY=$(grep -E '^WANDB_API_KEY=' .env | head -1 | cut -d= -f2- | tr -d '"' | tr -d "'")
-fi
-
 LANGUAGES=("Arabic" "German" "French" "Spanish" "Japanese" "Czech" "Indonesian" "Tagalog" "Cebuano" "Swahili" "Yoruba")
 LANGUAGE="${LANGUAGES[${SLURM_ARRAY_TASK_ID:-0}]}"
 

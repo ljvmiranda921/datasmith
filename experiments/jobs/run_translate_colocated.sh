@@ -35,8 +35,8 @@ export HF_HUB_CACHE=$PROJECTDIR/ljvm2/hf_hub
 export VLLM_CACHE_ROOT=$PROJECTDIR/ljvm2/vllm
 export TMPDIR=$PROJECTDIR/ljvm2/tmp
 mkdir -p logs outputs "$TMPDIR"
-if [[ -z "${HF_TOKEN:-}" && -f .env ]]; then
-    export HF_TOKEN=$(grep -E '^HF_TOKEN=' .env | head -1 | cut -d= -f2- | tr -d '"' | tr -d "'")
+if [[ -f .env ]]; then
+    set -a; source .env; set +a
 fi
 
 module reset
