@@ -13,8 +13,8 @@ import pandas as pd
 from huggingface_hub import HfApi, hf_hub_download
 
 # Localized words for the CulturalBench-Hard True/False answer.
-TRUE_WORDS = ["true", "vrai", "wahr", "verdadero", "pravda", "正しい", "本当", "はい", "صحيح"]  # fmt: skip
-FALSE_WORDS = ["false", "faux", "falsch", "falso", "lež", "lez", "nepravda", "間違", "誤", "いいえ", "خطأ"]  # fmt: skip
+TRUE_WORDS = ["true", "vrai", "wahr", "verdadero", "pravda", "正しい", "本当", "はい", "صحيح", "totoo", "tinuod", "benar"]  # fmt: skip
+FALSE_WORDS = ["false", "faux", "falsch", "falso", "lež", "lez", "nepravda", "間違", "誤", "いいえ", "خطأ", "mali", "salah", "bakak", "dili"]  # fmt: skip
 
 # Localized option letters for Global PIQA (Arabic labels its choices أ ب ج د).
 ARABIC_LETTERS = {"أ": "A", "إ": "A", "ب": "B", "ج": "C", "د": "D"}
