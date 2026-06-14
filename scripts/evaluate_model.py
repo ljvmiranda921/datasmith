@@ -3,11 +3,16 @@ import hashlib
 import json
 import logging
 import subprocess
-import time
 from pathlib import Path
 
 from huggingface_hub import HfApi, list_repo_refs
 from huggingface_hub.utils import HfHubHTTPError
+from tenacity import (
+    Retrying,
+    retry_if_exception_type,
+    stop_after_attempt,
+    wait_exponential,
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
@@ -269,9 +274,14 @@ def push_results_to_hub(
     # Upload to HF
     api = HfApi()
     api.create_repo(repo_id=hf_repo_id, repo_type="dataset", exist_ok=True)
-    delay = 5
-    for attempt in range(1, 6):
-        try:
+    for attempt in Retrying(
+        retry=retry_if_exception_type(HfHubHTTPError),
+        stop=stop_after_attempt(5),
+        wait=wait_exponential(multiplier=5),
+        before_sleep=lambda state: log.warning(f"Push failed for {result_id} (attempt {state.attempt_number}/5); retrying in {state.next_action.sleep:.0f}s: {state.outcome.exception()}"),  # fmt: skip
+        reraise=True,
+    ):
+        with attempt:
             api.upload_file(
                 path_or_fileobj=str(scores_file),
                 path_in_repo=f"data/{result_id}.jsonl",
@@ -285,13 +295,6 @@ def push_results_to_hub(
                 repo_type="dataset",
                 allow_patterns=["**/samples_*.jsonl"],
             )
-            return
-        except HfHubHTTPError as error:
-            if attempt == 5:
-                raise
-            log.warning(f"Push failed for {result_id} (attempt {attempt}/5); retrying in {delay}s: {error}")  # fmt: skip
-            time.sleep(delay)
-            delay *= 2
 
 
 if __name__ == "__main__":
