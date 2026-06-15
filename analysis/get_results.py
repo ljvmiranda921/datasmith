@@ -79,17 +79,11 @@ def main():
     scores = load_scores(args.input_hf_repo_id)
     if args.paper:
         labels = args.method_labels or args.model_substring
-        table1 = format_table1_per_lang(
-            scores, args.model_substring, labels, resolve_by=args.resolve_by
-        )
-        table2 = format_table2_per_bench(
-            scores, args.model_substring, labels, resolve_by=args.resolve_by
-        )
+        table1 = format_table1_per_lang(scores, args.model_substring, labels, resolve_by=args.resolve_by)  # fmt: skip
+        table2 = format_table2_per_bench(scores, args.model_substring, labels, resolve_by=args.resolve_by)  # fmt: skip
         markdown = f"{table1}\n\n{table2}"
     else:
-        markdown = summarize_scores(
-            scores, args.model_substring, aggregate=args.aggregate
-        ).to_markdown()
+        markdown = summarize_scores(scores, args.model_substring, aggregate=args.aggregate).to_markdown()  # fmt: skip
     if args.output_path:
         Path(args.output_path).write_text(markdown)
     print(markdown)
