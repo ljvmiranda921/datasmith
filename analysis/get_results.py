@@ -51,6 +51,14 @@ PAPER_BENCHES = [
     ("culturalbench", "CulturalBench"),
 ]
 
+# Maps short method codes (passed via --method_labels) to the LaTeX row labels.
+LATEX_LABELS = {
+    "base": r"$S_\phi$ (no SFT)",
+    "ours": r"\quad + \methodname{} \textbf{(Ours)}",
+    "teac": r"\quad + Teacher-only $\Phi_{\emptyset}$",
+    "trans": r"\quad + Translated English",
+}
+
 
 def get_args():
     # fmt: off
@@ -134,22 +142,24 @@ def summarize_scores(scores: pd.DataFrame, substrings: list[str], aggregate: str
 def format_table1_per_lang(
     scores: pd.DataFrame, substrings: list[str], labels: list[str]
 ) -> str:
-    """Render a Markdown table with one method per row and one language per column."""
     runs = aggregate_paper_runs(scores, substrings)
     per_lang = runs.groupby(["group", "language"], as_index=False)["score"].mean()
     table = per_lang.pivot(index="group", columns="language", values="score").reindex(substrings)  # fmt: skip
     table["Avg"] = table[ALL_LANGS].mean(axis=1)
-    table = table[["Avg"] + ALL_LANGS]
-    table.columns = ["Avg"] + [LANG_CODE[lang] for lang in ALL_LANGS]
-    table.index = labels
-    table.index.name = "Method"
-    return table.to_markdown(floatfmt=".1f")
+
+    latex_labels = [LATEX_LABELS.get(label, label) for label in labels]
+    label_width = max(len(lbl) for lbl in latex_labels)
+    lines = []
+    for sub, latex_label in zip(substrings, latex_labels):
+        cells = [f"{table.loc[sub, 'Avg']:.1f}"] + [f"{table.loc[sub, lang]:.1f}" for lang in ALL_LANGS]  # fmt: skip
+        lines.append(f"{latex_label:<{label_width}}  & " + " & ".join(cells) + r" \\")  # fmt: skip
+    lines.append(r"\bottomrule")
+    return "\n".join(lines)
 
 
 def format_table2_per_bench(
     scores: pd.DataFrame, substrings: list[str], labels: list[str]
 ) -> str:
-    """Render a Markdown table with one method per row and benchmark-by-resource columns."""
     runs = aggregate_paper_runs(scores, substrings)
     runs["resource"] = runs["language"].map(RESOURCE)
     by_res = runs.groupby(["group", "bench", "resource"], as_index=False)["score"].mean()  # fmt: skip
@@ -159,15 +169,18 @@ def format_table2_per_bench(
     columns = [(bench, res) for bench, _ in PAPER_BENCHES for res in ["High", "Low-Mid", "Avg"]]  # fmt: skip
     table = long.pivot(index="group", columns=["bench", "resource"], values="score").reindex(substrings)  # fmt: skip
     table = table.reindex(columns=columns)
-    bench_label = dict(PAPER_BENCHES)
-    table.columns = [f"{bench_label[bench]} {res}" for bench, res in table.columns]
-    table.index = labels
-    table.index.name = "Method"
-    return table.to_markdown(floatfmt=".1f")
+
+    latex_labels = [LATEX_LABELS.get(label, label) for label in labels]
+    label_width = max(len(lbl) for lbl in latex_labels)
+    lines = []
+    for sub, latex_label in zip(substrings, latex_labels):
+        cells = [f"{table.loc[sub, col]:.1f}" for col in columns]
+        lines.append(f"{latex_label:<{label_width}}  & " + " & ".join(cells) + r" \\")  # fmt: skip
+    lines.append(r"\bottomrule")
+    return "\n".join(lines)
 
 
 def aggregate_paper_runs(scores: pd.DataFrame, substrings: list[str]) -> pd.DataFrame:
-    """Collapse raw scores to one number per (method group, language, paper benchmark)."""
     scores = scores.copy()
     scores["group"] = scores["revision"].apply(lambda rev: max((sub for sub in substrings if sub in rev), key=len, default=None))  # fmt: skip
     scores["trial"] = scores["metadata"].apply(lambda meta: meta.get("trial_name") or "")  # fmt: skip
