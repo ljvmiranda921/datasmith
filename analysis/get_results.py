@@ -66,9 +66,10 @@ def get_args():
     parser.add_argument("--input_hf_repo_id", required=True, help="HuggingFace dataset holding the scores (data/*.jsonl).")
     parser.add_argument("--model_substring", nargs="+", required=True, help="One or more substrings matched against each result's revision. Several substrings are compared side by side.")
     parser.add_argument("--aggregate", choices=["language", "resource"], default=None, help="Collapse the table to one score per language, or per resource tier (High vs Low-Mid). The default keeps one row per language and eval.")
-    parser.add_argument("--paper", action="store_true", help="Emit the two paper Markdown tables (per-language and per-benchmark-by-resource) instead of the default summary.")
+    parser.add_argument("--paper", action="store_true", help="Output the two paper Markdown tables instead of the default summary.")
     parser.add_argument("--method_labels", nargs="+", default=None, help="Row labels for paper tables, matching --model_substring order. Defaults to the substrings themselves.")
-    parser.add_argument("--output_path", default=None, help="Where to write the Markdown table. Prints to stdout if unset.")
+    parser.add_argument("--resolve_by", choices=["average", "latest"], default="average", help="How to handle reruns (multiple revisions for the same group/language/task). Only affects --paper.")
+    parser.add_argument("--output_path", default=Path("analysis/outputs/paper_tables_latex.txt"), help="Where to write the Markdown table. Prints to stdout if unset.")
     # fmt: on
     return parser.parse_args()
 
@@ -78,8 +79,12 @@ def main():
     scores = load_scores(args.input_hf_repo_id)
     if args.paper:
         labels = args.method_labels or args.model_substring
-        table1 = format_table1_per_lang(scores, args.model_substring, labels)
-        table2 = format_table2_per_bench(scores, args.model_substring, labels)
+        table1 = format_table1_per_lang(
+            scores, args.model_substring, labels, resolve_by=args.resolve_by
+        )
+        table2 = format_table2_per_bench(
+            scores, args.model_substring, labels, resolve_by=args.resolve_by
+        )
         markdown = f"{table1}\n\n{table2}"
     else:
         markdown = summarize_scores(
@@ -140,9 +145,12 @@ def summarize_scores(scores: pd.DataFrame, substrings: list[str], aggregate: str
 
 
 def format_table1_per_lang(
-    scores: pd.DataFrame, substrings: list[str], labels: list[str]
+    scores: pd.DataFrame,
+    substrings: list[str],
+    labels: list[str],
+    resolve_by: str = "average",
 ) -> str:
-    runs = aggregate_paper_runs(scores, substrings)
+    runs = aggregate_paper_runs(scores, substrings, resolve_by=resolve_by)
     per_lang = runs.groupby(["group", "language"], as_index=False)["score"].mean()
     table = per_lang.pivot(index="group", columns="language", values="score").reindex(substrings)  # fmt: skip
     table["Avg"] = table[ALL_LANGS].mean(axis=1)
@@ -158,9 +166,12 @@ def format_table1_per_lang(
 
 
 def format_table2_per_bench(
-    scores: pd.DataFrame, substrings: list[str], labels: list[str]
+    scores: pd.DataFrame,
+    substrings: list[str],
+    labels: list[str],
+    resolve_by: str = "average",
 ) -> str:
-    runs = aggregate_paper_runs(scores, substrings)
+    runs = aggregate_paper_runs(scores, substrings, resolve_by=resolve_by)
     runs["resource"] = runs["language"].map(RESOURCE)
     by_res = runs.groupby(["group", "bench", "resource"], as_index=False)["score"].mean()  # fmt: skip
     by_avg = runs.groupby(["group", "bench"], as_index=False)["score"].mean()
@@ -180,11 +191,18 @@ def format_table2_per_bench(
     return "\n".join(lines)
 
 
-def aggregate_paper_runs(scores: pd.DataFrame, substrings: list[str]) -> pd.DataFrame:
+def aggregate_paper_runs(
+    scores: pd.DataFrame,
+    substrings: list[str],
+    resolve_by: str = "average",
+) -> pd.DataFrame:
     scores = scores.copy()
     scores["group"] = scores["revision"].apply(lambda rev: max((sub for sub in substrings if sub in rev), key=len, default=None))  # fmt: skip
     scores["trial"] = scores["metadata"].apply(lambda meta: meta.get("trial_name") or "")  # fmt: skip
     scores = scores[scores["group"].notna()]
+
+    if resolve_by == "latest":
+        scores = scores.sort_values("revision").drop_duplicates(subset=["group", "language", "task", "trial"], keep="last")  # fmt: skip
 
     scores["weighted"] = scores["score"] * scores["n_samples"]
     runs = scores.groupby(["group", "language", "eval", "revision", "trial"], as_index=False).agg(weighted=("weighted", "sum"), n_samples=("n_samples", "sum"))  # fmt: skip
