@@ -56,7 +56,7 @@ LATEX_LABELS = {
     "base": r"$S_\phi$ (no SFT)",
     "ours": r"\quad + \methodname{} \textbf{(Ours)}",
     "teac": r"\quad + Teacher-only $\Phi_{\emptyset}$",
-    "trans": r"\quad + Translated English",
+    "trans": r"\quad + Translate-Train",
 }
 
 
