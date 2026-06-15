@@ -26,6 +26,31 @@ RESOURCE = {
     "Yoruba": "Low-Mid",
 }
 
+LANG_CODE = {
+    "Arabic": "ara",
+    "German": "deu",
+    "French": "fra",
+    "Spanish": "spa",
+    "Japanese": "jpn",
+    "Czech": "ces",
+    "Indonesian": "ind",
+    "Tagalog": "tgl",
+    "Cebuano": "ceb",
+    "Swahili": "swa",
+    "Yoruba": "yor",
+}
+
+HIGH_LANGS = ["Arabic", "German", "French", "Spanish", "Japanese"]
+LOW_MID_LANGS = ["Czech", "Indonesian", "Tagalog", "Cebuano", "Swahili", "Yoruba"]
+ALL_LANGS = HIGH_LANGS + LOW_MID_LANGS
+
+# Paper benchmarks: culturalbench_easy/hard collapse into one "CulturalBench" column block.
+PAPER_BENCHES = [
+    ("global_mmlu", "Global MMLU"),
+    ("global_piqa", "Global PIQA"),
+    ("culturalbench", "CulturalBench"),
+]
+
 
 def get_args():
     # fmt: off
@@ -33,6 +58,8 @@ def get_args():
     parser.add_argument("--input_hf_repo_id", required=True, help="HuggingFace dataset holding the scores (data/*.jsonl).")
     parser.add_argument("--model_substring", nargs="+", required=True, help="One or more substrings matched against each result's revision. Several substrings are compared side by side.")
     parser.add_argument("--aggregate", choices=["language", "resource"], default=None, help="Collapse the table to one score per language, or per resource tier (High vs Low-Mid). The default keeps one row per language and eval.")
+    parser.add_argument("--paper", action="store_true", help="Emit the two paper Markdown tables (per-language and per-benchmark-by-resource) instead of the default summary.")
+    parser.add_argument("--method_labels", nargs="+", default=None, help="Row labels for paper tables, matching --model_substring order. Defaults to the substrings themselves.")
     parser.add_argument("--output_path", default=None, help="Where to write the Markdown table. Prints to stdout if unset.")
     # fmt: on
     return parser.parse_args()
@@ -41,8 +68,15 @@ def get_args():
 def main():
     args = get_args()
     scores = load_scores(args.input_hf_repo_id)
-    table = summarize_scores(scores, args.model_substring, aggregate=args.aggregate)
-    markdown = table.to_markdown()
+    if args.paper:
+        labels = args.method_labels or args.model_substring
+        table1 = format_table1_per_lang(scores, args.model_substring, labels)
+        table2 = format_table2_per_bench(scores, args.model_substring, labels)
+        markdown = f"{table1}\n\n{table2}"
+    else:
+        markdown = summarize_scores(
+            scores, args.model_substring, aggregate=args.aggregate
+        ).to_markdown()
     if args.output_path:
         Path(args.output_path).write_text(markdown)
     print(markdown)
@@ -95,6 +129,57 @@ def summarize_scores(scores: pd.DataFrame, substrings: list[str], aggregate: str
         return table.reindex(sorted(table.index))
     order = [(lang, ev) for lang in sorted({lang for lang, _ in table.index}) for ev in EVAL_PREFIXES]  # fmt: skip
     return table.reindex([row for row in order if row in table.index])
+
+
+def format_table1_per_lang(
+    scores: pd.DataFrame, substrings: list[str], labels: list[str]
+) -> str:
+    """Render a Markdown table with one method per row and one language per column."""
+    runs = aggregate_paper_runs(scores, substrings)
+    per_lang = runs.groupby(["group", "language"], as_index=False)["score"].mean()
+    table = per_lang.pivot(index="group", columns="language", values="score").reindex(substrings)  # fmt: skip
+    table["Avg"] = table[ALL_LANGS].mean(axis=1)
+    table = table[["Avg"] + ALL_LANGS]
+    table.columns = ["Avg"] + [LANG_CODE[lang] for lang in ALL_LANGS]
+    table.index = labels
+    table.index.name = "Method"
+    return table.to_markdown(floatfmt=".1f")
+
+
+def format_table2_per_bench(
+    scores: pd.DataFrame, substrings: list[str], labels: list[str]
+) -> str:
+    """Render a Markdown table with one method per row and benchmark-by-resource columns."""
+    runs = aggregate_paper_runs(scores, substrings)
+    runs["resource"] = runs["language"].map(RESOURCE)
+    by_res = runs.groupby(["group", "bench", "resource"], as_index=False)["score"].mean()  # fmt: skip
+    by_avg = runs.groupby(["group", "bench"], as_index=False)["score"].mean()
+    by_avg["resource"] = "Avg"
+    long = pd.concat([by_res, by_avg], ignore_index=True)
+    columns = [(bench, res) for bench, _ in PAPER_BENCHES for res in ["High", "Low-Mid", "Avg"]]  # fmt: skip
+    table = long.pivot(index="group", columns=["bench", "resource"], values="score").reindex(substrings)  # fmt: skip
+    table = table.reindex(columns=columns)
+    bench_label = dict(PAPER_BENCHES)
+    table.columns = [f"{bench_label[bench]} {res}" for bench, res in table.columns]
+    table.index = labels
+    table.index.name = "Method"
+    return table.to_markdown(floatfmt=".1f")
+
+
+def aggregate_paper_runs(scores: pd.DataFrame, substrings: list[str]) -> pd.DataFrame:
+    """Collapse raw scores to one number per (method group, language, paper benchmark)."""
+    scores = scores.copy()
+    scores["group"] = scores["revision"].apply(lambda rev: max((sub for sub in substrings if sub in rev), key=len, default=None))  # fmt: skip
+    scores["trial"] = scores["metadata"].apply(lambda meta: meta.get("trial_name") or "")  # fmt: skip
+    scores = scores[scores["group"].notna()]
+
+    scores["weighted"] = scores["score"] * scores["n_samples"]
+    runs = scores.groupby(["group", "language", "eval", "revision", "trial"], as_index=False).agg(weighted=("weighted", "sum"), n_samples=("n_samples", "sum"))  # fmt: skip
+    runs["score"] = runs["weighted"] / runs["n_samples"]
+
+    per_eval = runs.groupby(["group", "language", "eval"], as_index=False)["score"].mean()  # fmt: skip
+    per_eval["bench"] = per_eval["eval"].apply(lambda e: "culturalbench" if e.startswith("culturalbench") else e)  # fmt: skip
+    return per_eval.groupby(["group", "language", "bench"], as_index=False)["score"].mean()  # fmt: skip
 
 
 if __name__ == "__main__":
