@@ -109,7 +109,11 @@ def plot_figure(proportions: dict[str, np.ndarray], order: list[str], ylabels: d
         bottom = np.zeros(max_turns)
         for cat in CATS:
             heights = proportions[group][:, CATS.index(cat)]
-            ax.bar(turns, heights, bottom=bottom, width=1.0, color=CAT_COLOR[cat], edgecolor="white", linewidth=0.5)  # fmt: skip
+            if cat == "Stopped":
+                ax.bar(turns, heights, bottom=bottom, width=1.0, color=CAT_COLOR[cat], edgecolor="#d9d9d9", linewidth=0, hatch=".....")
+                ax.bar(turns, heights, bottom=bottom, width=1.0, facecolor="none", edgecolor="white", linewidth=0.5)
+            else:
+                ax.bar(turns, heights, bottom=bottom, width=1.0, color=CAT_COLOR[cat], edgecolor="white", linewidth=0.5)
             for x, height, base in zip(turns, heights, bottom):
                 if height >= ANNOT_MIN:
                     ax.text(x, base + height / 2, f"{round(height * 100)}%", ha="center", va="center", fontsize=SMALL, color=TEXT_COLOR[cat])  # fmt: skip
@@ -142,7 +146,7 @@ def plot_figure(proportions: dict[str, np.ndarray], order: list[str], ylabels: d
         Patch(facecolor=CAT_COLOR["Web"], label="Web"),
         blank,
         Patch(facecolor=CAT_COLOR["Linguistic"], label="Linguistic"),
-        Patch(facecolor=CAT_COLOR["Stopped"], label=LABEL["Stopped"]),
+        Patch(facecolor=CAT_COLOR["Stopped"], edgecolor="#d9d9d9", hatch=".....", label=LABEL["Stopped"]),
         Patch(facecolor=CAT_COLOR["Expert"], label="Expert"),
         blank,
     ]
