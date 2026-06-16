@@ -141,16 +141,28 @@ def plot_figure(proportions: dict[str, np.ndarray], order: list[str], ylabels: d
         ticklabels[0].set_transform(ticklabels[0].get_transform() + nudge)
 
     # Column-major + blanks: row 1 = Web/Linguistic/Expert, endturn drops under Linguistic.
-    blank = Patch(facecolor="none", edgecolor="none", label="")
+    class OverlayHandler:
+        def legend_artist(self, legend, orig_handle, fontsize, handlebox):
+            x0, y0 = handlebox.xdescent, handlebox.ydescent
+            w, h = handlebox.width, handlebox.height
+            p1, p2 = orig_handle
+            b1 = plt.Rectangle([x0, y0], w, h, facecolor=p1.get_facecolor(), edgecolor=p1.get_edgecolor(), hatch=p1.get_hatch(), linewidth=p1.get_linewidth(), transform=handlebox.get_transform())
+            b2 = plt.Rectangle([x0, y0], w, h, facecolor=p2.get_facecolor(), edgecolor=p2.get_edgecolor(), hatch=p2.get_hatch(), linewidth=p2.get_linewidth(), transform=handlebox.get_transform())
+            handlebox.add_artist(b1)
+            handlebox.add_artist(b2)
+            return [b1, b2]
+
+    blank = Patch(facecolor="none", edgecolor="none")
     handles = [
-        Patch(facecolor=CAT_COLOR["Web"], label="Web"),
+        Patch(facecolor=CAT_COLOR["Web"], edgecolor="black", linewidth=0.5),
         blank,
-        Patch(facecolor=CAT_COLOR["Linguistic"], label="Linguistic"),
-        Patch(facecolor=CAT_COLOR["Stopped"], edgecolor="#d9d9d9", hatch=".....", label=LABEL["Stopped"]),
-        Patch(facecolor=CAT_COLOR["Expert"], label="Expert"),
+        Patch(facecolor=CAT_COLOR["Linguistic"], edgecolor="black", linewidth=0.5),
+        (Patch(facecolor=CAT_COLOR["Stopped"], edgecolor="#d9d9d9", hatch=".....", linewidth=0), Patch(facecolor="none", edgecolor="black", linewidth=0.5)),
+        Patch(facecolor=CAT_COLOR["Expert"], edgecolor="black", linewidth=0.5),
         blank,
     ]
-    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.08), columnspacing=1.0, handletextpad=0.4, handlelength=1.2)  # fmt: skip
+    labels = ["Web", "", "Linguistic", LABEL["Stopped"], "Expert", ""]
+    fig.legend(handles=handles, labels=labels, loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.08), columnspacing=1.0, handletextpad=0.4, handlelength=1.2, handler_map={tuple: OverlayHandler()})  # fmt: skip
     return fig, axes
 
 
