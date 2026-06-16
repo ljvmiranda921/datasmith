@@ -43,6 +43,7 @@ def get_args():
     parser.add_argument("--refresh", action="store_true", help="Recompute the embedding cache.")
     parser.add_argument("--figsize", type=float, nargs=2, default=(4, 4), metavar=("W", "H"))
     parser.add_argument("--limit", type=int, default=None, help="Cap rows per language for quick tests.")
+    parser.add_argument("--sample", type=int, default=None, help="Randomly sample this many prompts before plotting.")
     # fmt: on
     return parser.parse_args()
 
@@ -54,6 +55,8 @@ def main():
 
     repo_specs = args.repo_id or [f"ljvmiranda921/gsd-smith-{lang}::{lang}" for lang in HIGH + LOW_MID]  # fmt: skip
     df = build_records(repo_specs, args.limit)
+    if args.sample:
+        df = df.sample(n=min(args.sample, len(df)), random_state=0).reset_index(drop=True)
 
     embeddings = load_or_embed(
         df, args.cache_dir, args.embed_model, device, args.refresh
@@ -91,7 +94,6 @@ def build_records(repo_specs: list[str], limit: int | None) -> pd.DataFrame:
 def load_or_embed(
     df: pd.DataFrame, cache_dir: Path, model_name: str, device: str, refresh: bool
 ) -> np.ndarray:
-    """Embed prompts, reusing cached vectors by id so reruns only embed new ones."""
     rec_path, emb_path = cache_dir / "records.parquet", cache_dir / "embeddings.npy"
     cache = {}
     if not refresh and rec_path.exists() and emb_path.exists():
@@ -109,7 +111,6 @@ def load_or_embed(
 
 
 def fit_topics(prompts: list[str], n_topics: int) -> tuple[np.ndarray, dict[int, str]]:
-    """Fit LDA; return each prompt's top topic and each topic's top words."""
     vectorizer = CountVectorizer(stop_words="english", max_df=0.95, min_df=2)
     counts = vectorizer.fit_transform(prompts)
     lda = LatentDirichletAllocation(n_components=n_topics, random_state=0)
@@ -120,7 +121,6 @@ def fit_topics(prompts: list[str], n_topics: int) -> tuple[np.ndarray, dict[int,
 
 
 def plot_figure(df: pd.DataFrame, labels: dict[int, str], figsize: tuple) -> tuple:
-    """Scatter prompts (PCA layout), colored by family, with topic labels."""
     fig, ax = plt.subplots(figsize=figsize)
     for family in PLOT_ORDER:
         sub = df[df["family"] == family]
@@ -139,7 +139,6 @@ def plot_figure(df: pd.DataFrame, labels: dict[int, str], figsize: tuple) -> tup
 
 
 def get_dominant_family(agent_trace: list) -> str:
-    """Return the tool family with the most calls in a trajectory, or 'None'."""
     totals = {family: 0 for family in FAMILIES}
     steps = agent_trace
     if agent_trace and "role" in agent_trace[0]:
