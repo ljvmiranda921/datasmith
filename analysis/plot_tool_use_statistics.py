@@ -82,7 +82,6 @@ def plot_figure(averages: dict, languages: list, figsize: tuple = (5, 5)):
     low_mid = sorted(lang for lang in languages if lang in LOW_MID)
     ordered = high + low_mid
 
-    # x positions: high block, a gap, then the low/mid block.
     positions, x = [], 0.0
     for i in range(len(ordered)):
         if high and low_mid and i == len(high):
