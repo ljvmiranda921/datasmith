@@ -8,9 +8,10 @@ from analysis.utils import PLOT_CONFIG, LOW_MID, HIGH, TOOL_FAMILY, FAMILIES, BL
 
 plt.rcParams.update(PLOT_CONFIG)
 
-# All bars use the brand blue; families are told apart by hatch pattern.
+# Web is solid blue; the others are white with blue hatching. Edges + hatches blue.
+FAMILY_FACE = {"Web": BLUE, "Linguistic": "white", "Expert": "white"}
 FAMILY_HATCH = {"Web": "", "Linguistic": "//", "Expert": ".."}
-EDGE_COLOR = "white"
+EDGE_COLOR = BLUE
 
 
 def get_args():
@@ -19,6 +20,7 @@ def get_args():
     parser.add_argument("--repo_id", action="append", default=None, help="A '<repo_id>::<language>' pair. Defaults to all 11.")  # fmt: skip
     parser.add_argument("--output_path", type=Path, default=Path("analysis/outputs/tool_use_by_language.pdf"))  # fmt: skip
     parser.add_argument("--limit", type=int, default=None, help="Cap rows per language for quick test runs.")  # fmt: skip
+    parser.add_argument("--figsize", type=float, nargs=2, default=(5, 5), metavar=("W", "H"), help="Figure size in inches.")  # fmt: skip
     # fmt: on
     return parser.parse_args()
 
@@ -46,7 +48,7 @@ def main():
     if unknown_tools:
         print(f"Skipped unknown tools: {sorted(unknown_tools)}")
 
-    fig, _ = plot_figure(averages, languages)
+    fig, _ = plot_figure(averages, languages, figsize=args.figsize)
     args.output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.output_path)
 
@@ -74,26 +76,39 @@ def get_average_tool_calls_per_family(dataset: "Dataset", unknown_tools: dict):
     return averages, n_dialogues
 
 
-def plot_figure(averages: dict, languages: list):
-    """Draw one stacked bar per language; return the figure and axes."""
-    positions, x, prev = [], 0.0, None
-    for language in languages:
-        if prev in LOW_MID and language in HIGH:
-            x += 1.0  # gap between the low/mid and high blocks
-        positions.append(x)
-        x, prev = x + 1.0, language
+def plot_figure(averages: dict, languages: list, figsize: tuple = (5, 5)):
+    """Draw stacked bars grouped by resource tier; return the figure and axes."""
+    high = sorted(lang for lang in languages if lang in HIGH)
+    low_mid = sorted(lang for lang in languages if lang in LOW_MID)
+    ordered = high + low_mid
 
-    fig, ax = plt.subplots(figsize=(7, 3.5))
-    bottoms = [0.0] * len(languages)
+    # x positions: high block, a gap, then the low/mid block.
+    positions, x = [], 0.0
+    for i in range(len(ordered)):
+        if high and low_mid and i == len(high):
+            x += 1.0  # gap between the two tiers
+        positions.append(x)
+        x += 1.0
+
+    fig, ax = plt.subplots(figsize=(5, 5))
+    bottoms = [0.0] * len(ordered)
     for family in FAMILIES:
-        heights = [averages[language][family] for language in languages]
-        ax.bar(positions, heights, bottom=bottoms, label=family, color=BLUE, hatch=FAMILY_HATCH[family], edgecolor=EDGE_COLOR, linewidth=0.5)  # fmt: skip
+        heights = [averages[lang][family] for lang in ordered]
+        ax.bar(positions, heights, bottom=bottoms, label=family, color=FAMILY_FACE[family], hatch=FAMILY_HATCH[family], edgecolor=EDGE_COLOR, linewidth=1.0)  # fmt: skip
         bottoms = [b + h for b, h in zip(bottoms, heights)]
 
     ax.set_xticks(positions)
-    ax.set_xticklabels(languages, rotation=45, ha="right")
+    ax.set_xticklabels(ordered, rotation=45, ha="right")
     ax.set_ylabel("Avg. tool calls per dialogue")
-    ax.legend(title="Tool family", frameon=False)
+
+    # Tier labels centered above each block.
+    trans = ax.get_xaxis_transform()
+    if high:
+        ax.text(sum(positions[: len(high)]) / len(high), 1.02, "High Resource", ha="center", va="bottom", transform=trans)  # fmt: skip
+    if low_mid:
+        ax.text(sum(positions[len(high):]) / len(low_mid), 1.02, "Low-Mid Resource", ha="center", va="bottom", transform=trans)  # fmt: skip
+
+    ax.legend(title="Tool family", frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.30))  # fmt: skip
     return fig, ax
 
 

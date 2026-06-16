@@ -23,8 +23,6 @@ PLOT_CONFIG = {
     "text.color": DARK,
     "xtick.color": DARK,
     "ytick.color": DARK,
-    "axes.spines.top": False,
-    "axes.spines.right": False,
     "savefig.format": "pdf",
     "savefig.bbox": "tight",
     "savefig.dpi": 300,
