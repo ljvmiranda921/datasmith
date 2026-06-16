@@ -4,6 +4,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 from datasets import load_dataset
+from matplotlib.colors import to_rgba
 from matplotlib.patches import Patch
 
 from analysis.utils import (
@@ -13,9 +14,11 @@ from analysis.utils import (
     TOOL_FAMILY,
     FAMILIES,
     BLUE,
+    SMALL,
 )
 
 plt.rcParams.update(PLOT_CONFIG)
+plt.rcParams["hatch.linewidth"] = 0.1  # smaller dots for the Stopped hatch
 
 GRAY = "#9c9591"
 GOLD = "#c9a227"
@@ -23,6 +26,10 @@ TIERS = ["High", "Low-Mid"]
 CATS = FAMILIES + ["Stopped"]
 # Each bar segment is a share of dialogues, colored by the tool used that turn.
 CAT_COLOR = {"Web": BLUE, "Linguistic": GOLD, "Expert": GRAY, "Stopped": "white"}
+STOPPED_EDGE = to_rgba(BLUE, 0.25)
+TEXT_COLOR = {"Web": "white", "Linguistic": "black", "Expert": "white", "Stopped": "black"}  # fmt: skip
+LABEL = {"Stopped": "<|endturn|>"}  # fancy legend label
+ANNOT_MIN = 0.10  # only annotate segments at least this tall
 
 
 def get_args():
@@ -78,18 +85,28 @@ def plot_figure(proportions: dict[str, np.ndarray], max_turns: int, figsize: tup
         for cat in CATS:
             heights = proportions[tier][:, CATS.index(cat)]
             if cat == "Stopped":
-                ax.bar(turns, heights, bottom=bottom, width=1.0, facecolor="white", edgecolor=BLUE, hatch="..", linewidth=0)  # fmt: skip
+                ax.bar(turns, heights, bottom=bottom, width=1.0, facecolor="white", edgecolor=STOPPED_EDGE, hatch="..", linewidth=0)  # fmt: skip
             else:
                 ax.bar(turns, heights, bottom=bottom, width=1.0, color=CAT_COLOR[cat], edgecolor="white", linewidth=0.5)  # fmt: skip
+            for x, height, base in zip(turns, heights, bottom):
+                if height >= ANNOT_MIN:
+                    ax.text(x, base + height / 2, f"{round(height * 100)}%", ha="center", va="center", fontsize=SMALL, color=TEXT_COLOR[cat])  # fmt: skip
             bottom += heights
+        for boundary in np.arange(0.5, max_turns + 1, 1.0):
+            ax.axvline(boundary, color="black", linewidth=0.8)
         ax.set_ylim(0, 1)
         ax.set_xlim(0.5, max_turns + 0.5)
+        ax.set_yticks([0, 0.5, 1.0])
+        ax.set_yticklabels(["0", "50%", "100%"])
         ax.set_ylabel(tier)
 
-    axes[-1].set_xlabel("Turn #")
-    axes[-1].set_xticks(turns)
-    handles = [Patch(facecolor="white", edgecolor=BLUE, hatch="..", label=cat) if cat == "Stopped" else Patch(facecolor=CAT_COLOR[cat], label=cat) for cat in CATS]  # fmt: skip
-    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(0.5, 1.0))  # fmt: skip
+    axes[0].set_xticks(turns)
+    axes[0].xaxis.tick_top()
+    axes[0].set_xticklabels([f"Turn {t}" for t in turns])
+    axes[1].tick_params(bottom=False, labelbottom=False)
+
+    handles = [Patch(facecolor="white", edgecolor=STOPPED_EDGE, hatch="..", label=LABEL.get(cat, cat)) if cat == "Stopped" else Patch(facecolor=CAT_COLOR[cat], label=cat) for cat in CATS]  # fmt: skip
+    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(0.5, -0.05))  # fmt: skip
     return fig, axes
 
 
