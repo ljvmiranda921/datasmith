@@ -28,7 +28,7 @@ CATS = FAMILIES + ["Stopped"]
 CAT_COLOR = {"Web": BLUE, "Linguistic": GOLD, "Expert": GRAY, "Stopped": "#e6e6e6"}
 TEXT_COLOR = {"Web": "white", "Linguistic": "black", "Expert": "white", "Stopped": "black"}  # fmt: skip
 LABEL = {"Stopped": "<|endturn|>"}  # fancy legend label
-ANNOT_MIN = 0.10  # only annotate segments at least this tall
+ANNOT_MIN = 0.15  # only annotate segments at least this tall
 
 
 def get_args():
@@ -56,7 +56,7 @@ def main():
         order = TIERS
         labels = {tier: tier for tier in TIERS}
 
-    figsize = tuple(args.figsize) if args.figsize else (6, max(3, 0.9 * len(order)))
+    figsize = tuple(args.figsize) if args.figsize else (5, 2)
     fig, _ = plot_figure(proportions, order, labels, args.max_turns, figsize=figsize)
     args.output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.output_path, pad_inches=0.2, bbox_inches="tight")
