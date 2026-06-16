@@ -42,7 +42,7 @@ def get_args():
     parser.add_argument("--input_dataset", type=str, required=True, help="HuggingFace dataset to use for finetuning. Must contain a 'messages' field in the OpenAI format.")
     parser.add_argument("--base_model", type=str, default="google/gemma-3-12b-it", help="Base model to use for finetuning.")
     parser.add_argument("--run_name", type=str, required=True, help="Name of the run. This will be used to identify the model in W&B and also as a revision to the HuggingFace model in --output_model_name. Will be added as a suffix to a timestamp.")
-    parser.add_argument("--chat_template", type=str, choices=list(CHAT_TEMPLATES.keys()), default="llama-3.1", help="Chat template to use for formatting the messages.")
+    parser.add_argument("--chat_template", type=str, choices=list(CHAT_TEMPLATES.keys()), default="gemma-3", help="Chat template to use for formatting the messages.")
     parser.add_argument("--instruction_part", type=lambda s: s.encode().decode("unicode_escape"), default="<start_of_turn>user\n", help="Turn marker that begins a user message. Must match the chat template. Defaults to gemma-3. Pass '\\n' for newlines.")
     parser.add_argument("--response_part", type=lambda s: s.encode().decode("unicode_escape"), default="<start_of_turn>model\n", help="Turn marker that begins an assistant message; everything before it is masked from the loss. Must match the chat template.")
     parser.add_argument("--output_model_name", type=str, default="ljvmiranda921/gsd-sft-dev", help="Name of the output model (HuggingFace ID) to save after finetuning.")
