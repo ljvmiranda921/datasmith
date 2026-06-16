@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from datasets import load_dataset
 from matplotlib.patches import Patch
+from matplotlib.transforms import ScaledTranslation
 
 from analysis.utils import (
     PLOT_CONFIG,
@@ -72,7 +73,7 @@ def main():
     elif args.by_language:
         figsize = (6, 0.9 * len(order))
     else:
-        figsize = (3.3, 3.6)  # single-column width, placed 1:1
+        figsize = (3.3, 3.0)  # single-column width, placed 1:1
     fig, _ = plot_figure(proportions, order, ylabels, titles, args.max_turns, figsize=figsize)  # fmt: skip
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, pad_inches=0.2, bbox_inches="tight")
@@ -102,7 +103,7 @@ def build_proportions(repo_specs: list[str], limit: int | None, max_turns: int, 
 
 def plot_figure(proportions: dict[str, np.ndarray], order: list[str], ylabels: dict[str, str] | None, titles: dict[str, str] | None, max_turns: int, figsize: tuple) -> tuple:  # fmt: skip
     turns = np.arange(1, max_turns + 1)
-    fig, axes = plt.subplots(len(order), sharex=True, sharey=True, figsize=figsize, gridspec_kw={"hspace": 1.0})  
+    fig, axes = plt.subplots(len(order), sharex=True, sharey=True, figsize=figsize, gridspec_kw={"hspace": 0.75})  # fmt: skip
 
     for ax, group in zip(axes, order):
         bottom = np.zeros(max_turns)
@@ -126,12 +127,14 @@ def plot_figure(proportions: dict[str, np.ndarray], order: list[str], ylabels: d
     # Turn numbers on top of every panel; the first reads "Turn 1", right-anchored
     # so the tick lands by the "1" while "Turn" hangs to its left.
     turn_labels = ["Turn 1"] + [str(t) for t in turns[1:]]
+    nudge = ScaledTranslation(3 / 72, 0, fig.dpi_scale_trans)  # shift "Turn 1" so the tick sits under the 1
     for ax in axes:
         ax.set_xticks(turns)
         ax.xaxis.set_ticks_position("top")
         ax.tick_params(axis="x", top=True, labeltop=True, bottom=False, labelbottom=False)  # fmt: skip
         ticklabels = ax.set_xticklabels(turn_labels)
         ticklabels[0].set_ha("right")
+        ticklabels[0].set_transform(ticklabels[0].get_transform() + nudge)
 
     # Column-major + blanks: row 1 = Web/Linguistic/Expert, endturn drops under Linguistic.
     blank = Patch(facecolor="none", edgecolor="none", label="")
