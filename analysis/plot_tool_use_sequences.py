@@ -4,7 +4,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 from datasets import load_dataset
-from matplotlib.patches import Patch
+from matplotlib.lines import Line2D
 
 from analysis.utils import (
     PLOT_CONFIG,
@@ -15,16 +15,15 @@ from analysis.utils import (
     TOOL_FAMILY,
     FAMILIES,
     BLUE,
-    OFFWHITE,
-    DARK,
 )
 
 plt.rcParams.update(PLOT_CONFIG)
 
 GRAY = "#9c9591"
+GOLD = "#c9a227"  # cream is invisible as a line, so Linguistic gets a darker gold
 CATS = FAMILIES + ["Stopped"]
-# Web blue, Linguistic cream, Expert gray; white = the dialogue already ended.
-CAT_COLOR = {"Web": BLUE, "Linguistic": OFFWHITE, "Expert": GRAY, "Stopped": "white"}
+# One line color per family (Stopped is not drawn — it shows as the lines decaying).
+LINE_COLOR = {"Web": BLUE, "Linguistic": GOLD, "Expert": GRAY}
 
 
 def get_args():
@@ -70,25 +69,21 @@ def build_proportions(repo_specs: list[str], limit: int | None, max_pos: int) ->
 
 
 def plot_figure(proportions: dict[str, np.ndarray], max_pos: int, figsize: tuple) -> tuple:  # fmt: skip
-    """One stacked strip per language (high to low resource); x is call position."""
+    """One line-chart panel per language (high to low resource); x is the turn number."""
     order = sorted(proportions, key=lambda lang: (0 if lang in HIGH else 1, -RESOURCE_CLASS[lang], lang))  # fmt: skip
     positions = np.arange(1, max_pos + 1)
-    fig, axes = plt.subplots(nrows=len(order), sharex=True, figsize=figsize, gridspec_kw={"hspace": 0.3})  # fmt: skip
+    fig, axes = plt.subplots(nrows=len(order), sharex=True, sharey=True, figsize=figsize, gridspec_kw={"hspace": 0.3})  # fmt: skip
 
     for ax, language in zip(axes, order):
-        bottom = np.zeros(max_pos)
-        for ci, cat in enumerate(CATS):
-            ax.bar(positions, proportions[language][:, ci], bottom=bottom, width=1.0, color=CAT_COLOR[cat], linewidth=0)  # fmt: skip
-            bottom += proportions[language][:, ci]
+        for ci, family in enumerate(FAMILIES):
+            ax.plot(positions, proportions[language][:, ci], marker="o", markersize=2, color=LINE_COLOR[family])  # fmt: skip
         ax.set_ylim(0, 1)
-        ax.set_yticks([])
         ax.set_ylabel(ISO3[language], rotation=0, ha="right", va="center")
-        ax.set_xlim(0.5, max_pos + 0.5)
 
-    axes[-1].set_xlabel("Call position")
+    axes[-1].set_xlabel("Turn #")
     axes[-1].set_xticks(positions)
-    handles = [Patch(facecolor=CAT_COLOR[cat], edgecolor=DARK, label=cat) for cat in CATS]  # fmt: skip
-    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(0.5, 1.0))  # fmt: skip
+    handles = [Line2D([0], [0], color=LINE_COLOR[f], marker="o", markersize=3, label=f) for f in FAMILIES]  # fmt: skip
+    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 1.0))  # fmt: skip
     return fig, axes
 
 
