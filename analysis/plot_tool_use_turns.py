@@ -35,7 +35,7 @@ def get_args():
     # fmt: off
     parser = argparse.ArgumentParser(description="Stacked bars of tool use per turn.")
     parser.add_argument("--repo_id", action="append", default=None, help="A '<repo_id>::<language>' pair. Defaults to all 11.")
-    parser.add_argument("--output_path", type=Path, default=Path("analysis/outputs/tool_use_turns.pdf"))
+    parser.add_argument("--output_path", type=Path, default=None, help="Defaults to tool_use_turns[_by_language].pdf")
     parser.add_argument("--max_turns", type=int, default=8, help="Number of turns (bars per panel).")
     parser.add_argument("--by_language", action="store_true", help="One panel per language instead of per tier.")
     parser.add_argument("--figsize", type=float, nargs=2, default=None, metavar=("W", "H"))
@@ -56,11 +56,14 @@ def main():
         order = TIERS
         labels = {tier: tier for tier in TIERS}
 
+    suffix = "_by_language" if args.by_language else ""
+    output_path = args.output_path or Path(f"analysis/outputs/tool_use_turns{suffix}.pdf")  # fmt: skip
+
     figsize = tuple(args.figsize) if args.figsize else (5, 2)
     fig, _ = plot_figure(proportions, order, labels, args.max_turns, figsize=figsize)
-    args.output_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(args.output_path, pad_inches=0.2, bbox_inches="tight")
-    print(f"Wrote {args.output_path}")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output_path, pad_inches=0.2, bbox_inches="tight")
+    print(f"Wrote {output_path}")
 
 
 def build_proportions(repo_specs: list[str], limit: int | None, max_turns: int, by_language: bool) -> dict[str, np.ndarray]:  # fmt: skip
