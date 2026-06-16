@@ -1,3 +1,5 @@
+"""Claude did a lot of hacks here for the spacing..."""
+
 import argparse
 from pathlib import Path
 
@@ -16,9 +18,13 @@ from analysis.utils import (
     FAMILIES,
     BLUE,
     SMALL,
+    MEDIUM,
+    LARGE,
 )
 
 plt.rcParams.update(PLOT_CONFIG)
+# Bigger than the shared defaults — this figure is sized to a single column.
+plt.rcParams.update({"xtick.labelsize": MEDIUM, "ytick.labelsize": MEDIUM, "legend.fontsize": MEDIUM, "axes.titlesize": LARGE})  # fmt: skip
 
 GRAY = "#9c9591"
 GOLD = "#c9a227"
@@ -27,6 +33,7 @@ CATS = FAMILIES + ["Stopped"]
 CAT_COLOR = {"Web": BLUE, "Linguistic": GOLD, "Expert": GRAY, "Stopped": "#e6e6e6"}
 TEXT_COLOR = {"Web": "white", "Linguistic": "black", "Expert": "white", "Stopped": "black"}  # fmt: skip
 LABEL = {"Stopped": "<|endturn|>"}
+TITLE = {"High": "High-Resource Languages", "Low-Mid": "Low-Medium Resource Languages"}
 ANNOT_MIN = 0.15  # only annotate segments at least this tall
 
 
@@ -50,16 +57,23 @@ def main():
 
     if args.by_language:
         order = sorted(proportions, key=lambda lang: (0 if lang in HIGH else 1, -RESOURCE_CLASS[lang], lang))  # fmt: skip
-        labels = {lang: ISO3[lang] for lang in order}
+        ylabels = {lang: ISO3[lang] for lang in order}
+        titles = None
     else:
         order = TIERS
-        labels = {tier: tier for tier in TIERS}
+        ylabels = None
+        titles = TITLE
 
     suffix = "_by_language" if args.by_language else ""
     output_path = args.output_path or Path(f"analysis/outputs/tool_use_turns{suffix}.pdf")  # fmt: skip
 
-    figsize = tuple(args.figsize) if args.figsize else (5, 2)
-    fig, _ = plot_figure(proportions, order, labels, args.max_turns, figsize=figsize)
+    if args.figsize:
+        figsize = tuple(args.figsize)
+    elif args.by_language:
+        figsize = (6, 0.9 * len(order))
+    else:
+        figsize = (3.3, 3.6)  # single-column width, placed 1:1
+    fig, _ = plot_figure(proportions, order, ylabels, titles, args.max_turns, figsize=figsize)  # fmt: skip
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, pad_inches=0.2, bbox_inches="tight")
     print(f"Wrote {output_path}")
@@ -86,9 +100,9 @@ def build_proportions(repo_specs: list[str], limit: int | None, max_turns: int, 
     return {group: counts[group] / totals[group] for group in counts}
 
 
-def plot_figure(proportions: dict[str, np.ndarray], order: list[str], labels: dict[str, str], max_turns: int, figsize: tuple) -> tuple:  # fmt: skip
+def plot_figure(proportions: dict[str, np.ndarray], order: list[str], ylabels: dict[str, str] | None, titles: dict[str, str] | None, max_turns: int, figsize: tuple) -> tuple:  # fmt: skip
     turns = np.arange(1, max_turns + 1)
-    fig, axes = plt.subplots(len(order), sharex=True, sharey=True, figsize=figsize, gridspec_kw={"hspace": 0.25})  # fmt: skip
+    fig, axes = plt.subplots(len(order), sharex=True, sharey=True, figsize=figsize, gridspec_kw={"hspace": 1.0})  # fmt: skip
 
     for ax, group in zip(axes, order):
         bottom = np.zeros(max_turns)
@@ -103,19 +117,32 @@ def plot_figure(proportions: dict[str, np.ndarray], order: list[str], labels: di
             ax.axvline(boundary, color="black", linewidth=0.8)
         ax.set_ylim(0, 1)
         ax.set_xlim(0.5, max_turns + 0.5)
-        ax.set_yticks([0, 0.5, 1.0])
-        ax.set_yticklabels(["0", "50%", "100%"])
-        ax.set_ylabel(labels[group], rotation=0, ha="right", va="center")
+        ax.set_yticks([])
+        if ylabels:
+            ax.set_ylabel(ylabels[group], rotation=0, ha="right", va="center")
+        if titles:
+            ax.set_title(titles[group], pad=14)
 
+    # Turn numbers on top of every panel; the first reads "Turn 1", right-anchored
+    # so the tick lands by the "1" while "Turn" hangs to its left.
+    turn_labels = ["Turn 1"] + [str(t) for t in turns[1:]]
     for ax in axes:
-        ax.tick_params(bottom=False, labelbottom=False)
-    axes[0].set_xticks(turns)
-    axes[0].set_xticklabels([f"Turn {t}" for t in turns])
-    axes[0].xaxis.set_ticks_position("top")
-    axes[0].tick_params(axis="x", top=True, labeltop=True)
+        ax.set_xticks(turns)
+        ax.xaxis.set_ticks_position("top")
+        ax.tick_params(axis="x", top=True, labeltop=True, bottom=False, labelbottom=False)  # fmt: skip
+        ticklabels = ax.set_xticklabels(turn_labels)
+        ticklabels[0].set_ha("right")
 
-    handles = [Patch(facecolor=CAT_COLOR[cat], label=LABEL.get(cat, cat)) for cat in CATS]  # fmt: skip
-    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(0.5, -0.05))  # fmt: skip
+    blank = Patch(facecolor="none", edgecolor="none", label="")
+    handles = [
+        Patch(facecolor=CAT_COLOR["Web"], label="Web"),
+        Patch(facecolor=CAT_COLOR["Stopped"], label=LABEL["Stopped"]),
+        Patch(facecolor=CAT_COLOR["Linguistic"], label="Linguistic"),
+        blank,
+        Patch(facecolor=CAT_COLOR["Expert"], label="Expert"),
+        blank,
+    ]
+    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.08))  # fmt: skip
     return fig, axes
 
 
