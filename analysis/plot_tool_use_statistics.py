@@ -107,8 +107,8 @@ def plot_figure(averages: dict, languages: list, figsize: tuple = (5, 5)):
             bottom=bottoms,
             label=family,
             color=FAMILY_FACE[family],
-            # edgecolor=EDGE_COLOR,
-            linewidth=1.0,
+            edgecolor=EDGE_COLOR,
+            linewidth=0.5,
         )
         bottoms = [b + h for b, h in zip(bottoms, heights)]
 
@@ -119,6 +119,7 @@ def plot_figure(averages: dict, languages: list, figsize: tuple = (5, 5)):
     ax.set_xticks(positions)
     ax.set_xticklabels(ordered, rotation=45, ha="right")
     ax.set_ylabel("Avg. tool calls per dialogue")
+    ax.set_ylim([0, 7.5])
 
     # Tier labels centered below each block, under the language ticks.
     trans = ax.get_xaxis_transform()
@@ -142,11 +143,10 @@ def plot_figure(averages: dict, languages: list, figsize: tuple = (5, 5)):
     #     )
 
     ax.legend(
-        title="Tool family",
+        # title="Tool family",
         frameon=False,
-        ncol=3,
-        loc="upper center",
-        bbox_to_anchor=(0.5, -0.20),
+        ncol=1,
+        loc="upper left",
     )
     return fig, ax
 
