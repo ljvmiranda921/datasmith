@@ -4,14 +4,22 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 from datasets import Dataset, load_dataset
 
-from analysis.utils import PLOT_CONFIG, LOW_MID, HIGH, TOOL_FAMILY, FAMILIES, BLUE
+from analysis.utils import (
+    PLOT_CONFIG,
+    LOW_MID,
+    HIGH,
+    TOOL_FAMILY,
+    FAMILIES,
+    BLUE,
+    OFFWHITE,
+    DARK,
+)
 
 plt.rcParams.update(PLOT_CONFIG)
 
-# Web is solid blue; the others are white with blue hatching. Edges + hatches blue.
-FAMILY_FACE = {"Web": BLUE, "Linguistic": "white", "Expert": "white"}
-FAMILY_HATCH = {"Web": "", "Linguistic": "//", "Expert": ".."}
-EDGE_COLOR = BLUE
+GRAY = "#9c9591"
+FAMILY_FACE = {"Web": BLUE, "Linguistic": OFFWHITE, "Expert": GRAY}
+EDGE_COLOR = DARK
 
 
 def get_args():
@@ -89,25 +97,57 @@ def plot_figure(averages: dict, languages: list, figsize: tuple = (5, 5)):
         positions.append(x)
         x += 1.0
 
-    fig, ax = plt.subplots(figsize=(5, 5))
+    fig, ax = plt.subplots(figsize=figsize)
     bottoms = [0.0] * len(ordered)
     for family in FAMILIES:
         heights = [averages[lang][family] for lang in ordered]
-        ax.bar(positions, heights, bottom=bottoms, label=family, color=FAMILY_FACE[family], hatch=FAMILY_HATCH[family], edgecolor=EDGE_COLOR, linewidth=1.0)  # fmt: skip
+        ax.bar(
+            positions,
+            heights,
+            bottom=bottoms,
+            label=family,
+            color=FAMILY_FACE[family],
+            # edgecolor=EDGE_COLOR,
+            linewidth=1.0,
+        )
         bottoms = [b + h for b, h in zip(bottoms, heights)]
+
+    # Total average per dialogue on top of each stacked bar.
+    for pos, total in zip(positions, bottoms):
+        ax.text(pos, total, f"{total:.1f}", ha="center", va="bottom")
 
     ax.set_xticks(positions)
     ax.set_xticklabels(ordered, rotation=45, ha="right")
     ax.set_ylabel("Avg. tool calls per dialogue")
 
-    # Tier labels centered above each block.
+    # Tier labels centered below each block, under the language ticks.
     trans = ax.get_xaxis_transform()
-    if high:
-        ax.text(sum(positions[: len(high)]) / len(high), 1.02, "High Resource", ha="center", va="bottom", transform=trans)  # fmt: skip
-    if low_mid:
-        ax.text(sum(positions[len(high):]) / len(low_mid), 1.02, "Low-Mid Resource", ha="center", va="bottom", transform=trans)  # fmt: skip
+    # if high:
+    #     ax.text(
+    #         sum(positions[: len(high)]) / len(high),
+    #         -0.22,
+    #         "High Resource",
+    #         ha="center",
+    #         va="top",
+    #         transform=trans,
+    #     )
+    # if low_mid:
+    #     ax.text(
+    #         sum(positions[len(high) :]) / len(low_mid),
+    #         -0.22,
+    #         "Low-Mid Resource",
+    #         ha="center",
+    #         va="top",
+    #         transform=trans,
+    #     )
 
-    ax.legend(title="Tool family", frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.30))  # fmt: skip
+    ax.legend(
+        title="Tool family",
+        frameon=False,
+        ncol=3,
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.20),
+    )
     return fig, ax
 
 
