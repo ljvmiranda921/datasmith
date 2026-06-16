@@ -13,6 +13,9 @@ from analysis.utils import (
     BLUE,
     OFFWHITE,
     DARK,
+    RESOURCE_CLASS,
+    ISO3,
+    MEDIUM,
 )
 
 plt.rcParams.update(PLOT_CONFIG)
@@ -86,8 +89,8 @@ def get_average_tool_calls_per_family(dataset: "Dataset", unknown_tools: dict):
 
 def plot_figure(averages: dict, languages: list, figsize: tuple = (5, 5)):
     """Draw stacked bars grouped by resource tier; return the figure and axes."""
-    high = sorted(lang for lang in languages if lang in HIGH)
-    low_mid = sorted(lang for lang in languages if lang in LOW_MID)
+    high = sorted((lang for lang in languages if lang in HIGH), key=lambda lang: (-RESOURCE_CLASS[lang], lang))  # fmt: skip
+    low_mid = sorted((lang for lang in languages if lang in LOW_MID), key=lambda lang: (-RESOURCE_CLASS[lang], lang))  # fmt: skip
     ordered = high + low_mid
 
     positions, x = [], 0.0
@@ -117,11 +120,10 @@ def plot_figure(averages: dict, languages: list, figsize: tuple = (5, 5)):
         ax.text(pos, total, f"{total:.1f}", ha="center", va="bottom")
 
     ax.set_xticks(positions)
-    ax.set_xticklabels(ordered, rotation=45, ha="right")
+    ax.set_xticklabels([ISO3[lang] for lang in ordered], rotation=45, ha="right", fontsize=MEDIUM)
     ax.set_ylabel("Avg. tool calls per dialogue")
     ax.set_ylim([0, 7.5])
 
-    # Tier labels centered below each block, under the language ticks.
     trans = ax.get_xaxis_transform()
     # if high:
     #     ax.text(

@@ -31,6 +31,34 @@ PLOT_CONFIG = {
 LOW_MID = ["Yoruba", "Swahili", "Cebuano", "Tagalog", "Indonesian", "Czech"]
 HIGH = ["Arabic", "Japanese", "Spanish", "French", "German"]
 
+RESOURCE_CLASS = {
+    "Arabic": 5,
+    "German": 5,
+    "French": 5,
+    "Spanish": 5,
+    "Japanese": 5,
+    "Czech": 4,
+    "Indonesian": 3,
+    "Tagalog": 3,
+    "Cebuano": 3,
+    "Swahili": 2,
+    "Yoruba": 2,
+}
+
+ISO3 = {
+    "Arabic": "ara",
+    "German": "deu",
+    "French": "fra",
+    "Spanish": "spa",
+    "Japanese": "jpn",
+    "Czech": "ces",
+    "Indonesian": "ind",
+    "Tagalog": "tgl",
+    "Cebuano": "ceb",
+    "Swahili": "swa",
+    "Yoruba": "yor",
+}
+
 
 FAMILIES = ["Web", "Linguistic", "Expert"]
 TOOL_FAMILY = {
