@@ -51,7 +51,7 @@ def main():
 
     fig, _ = plot_figure(proportions, args.max_turns, figsize=args.figsize)
     args.output_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(args.output_path)
+    fig.savefig(args.output_path, pad_inches=0.2, bbox_inches="tight")
     print(f"Wrote {args.output_path}")
 
 
