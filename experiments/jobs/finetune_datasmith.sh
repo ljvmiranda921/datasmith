@@ -11,6 +11,8 @@ RUN_NAME="ours-${ISO3[$LANGUAGE]}"
 
 BASE_MODEL="google/gemma-3-12b-it"
 CHAT_TEMPLATE="gemma-3"
+INSTRUCTION_PART="<start_of_turn>user\n"
+RESPONSE_PART="<start_of_turn>model\n"
 DATA="ljvmiranda921/gsd-smith-${LANGUAGE}"
 OUTPUT_MODEL="ljvmiranda921/gsd-sft-dev"
 NUM_EPOCHS=2
@@ -33,6 +35,8 @@ torchrun \
     --base_model "$BASE_MODEL" \
     --run_name "$RUN_NAME" \
     --chat_template "$CHAT_TEMPLATE" \
+    --instruction_part "$INSTRUCTION_PART" \
+    --response_part "$RESPONSE_PART" \
     --output_model_name "$OUTPUT_MODEL" \
     --num_epochs "$NUM_EPOCHS" \
     --learning_rate "$LEARNING_RATE" \
