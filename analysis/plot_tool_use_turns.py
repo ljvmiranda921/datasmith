@@ -24,10 +24,9 @@ GRAY = "#9c9591"
 GOLD = "#c9a227"
 TIERS = ["High", "Low-Mid"]
 CATS = FAMILIES + ["Stopped"]
-# Each bar segment is a share of dialogues, colored by the tool used that turn.
 CAT_COLOR = {"Web": BLUE, "Linguistic": GOLD, "Expert": GRAY, "Stopped": "#e6e6e6"}
 TEXT_COLOR = {"Web": "white", "Linguistic": "black", "Expert": "white", "Stopped": "black"}  # fmt: skip
-LABEL = {"Stopped": "<|endturn|>"}  # fancy legend label
+LABEL = {"Stopped": "<|endturn|>"}
 ANNOT_MIN = 0.15  # only annotate segments at least this tall
 
 
