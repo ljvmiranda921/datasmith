@@ -9,8 +9,8 @@ declare -A ISO3=(
 )
 RUN_NAME="ours-${ISO3[$LANGUAGE]}"
 
-BASE_MODEL="Qwen/Qwen3.5-9B"
-CHAT_TEMPLATE="qwen-3"
+BASE_MODEL="Qwen/Qwen3-8B"
+CHAT_TEMPLATE="qwen3-instruct"
 INSTRUCTION_PART="<|im_start|>user\n"
 RESPONSE_PART="<|im_start|>assistant\n"
 DATA="ljvmiranda921/gsd-smith-${LANGUAGE}"
