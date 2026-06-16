@@ -16,9 +16,18 @@ from analysis.utils import (
     RESOURCE_CLASS,
     ISO3,
     MEDIUM,
+    LARGE,
 )
 
 plt.rcParams.update(PLOT_CONFIG)
+plt.rcParams.update(
+    {
+        "xtick.labelsize": LARGE,
+        "ytick.labelsize": LARGE,
+        "legend.fontsize": MEDIUM,
+        "axes.labelsize": LARGE,
+    }
+)
 
 GRAY = "#9c9591"
 FAMILY_FACE = {"Web": BLUE, "Linguistic": OFFWHITE, "Expert": GRAY}
@@ -31,7 +40,7 @@ def get_args():
     parser.add_argument("--repo_id", action="append", default=None, help="A '<repo_id>::<language>' pair. Defaults to all 11.")  # fmt: skip
     parser.add_argument("--output_path", type=Path, default=Path("analysis/outputs/tool_use_by_language.pdf"))  # fmt: skip
     parser.add_argument("--limit", type=int, default=None, help="Cap rows per language for quick test runs.")  # fmt: skip
-    parser.add_argument("--figsize", type=float, nargs=2, default=(5, 5), metavar=("W", "H"), help="Figure size in inches.")  # fmt: skip
+    parser.add_argument("--figsize", type=float, nargs=2, default=(3.4, 3.2), metavar=("W", "H"), help="Figure size in inches.")  # fmt: skip
     # fmt: on
     return parser.parse_args()
 
@@ -120,9 +129,11 @@ def plot_figure(averages: dict, languages: list, figsize: tuple = (5, 5)):
         ax.text(pos, total, f"{total:.1f}", ha="center", va="bottom")
 
     ax.set_xticks(positions)
-    ax.set_xticklabels([ISO3[lang] for lang in ordered], rotation=45, ha="right", fontsize=MEDIUM)
+    ax.set_xticklabels(
+        [ISO3[lang] for lang in ordered], rotation=45, ha="right", fontsize=MEDIUM
+    )
     ax.set_ylabel("Avg. tool calls per dialogue")
-    ax.set_ylim([0, 7.5])
+    ax.set_ylim([0, 7.8])
 
     trans = ax.get_xaxis_transform()
     # if high:
