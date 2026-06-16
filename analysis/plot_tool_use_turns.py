@@ -102,7 +102,7 @@ def build_proportions(repo_specs: list[str], limit: int | None, max_turns: int, 
 
 def plot_figure(proportions: dict[str, np.ndarray], order: list[str], ylabels: dict[str, str] | None, titles: dict[str, str] | None, max_turns: int, figsize: tuple) -> tuple:  # fmt: skip
     turns = np.arange(1, max_turns + 1)
-    fig, axes = plt.subplots(len(order), sharex=True, sharey=True, figsize=figsize, gridspec_kw={"hspace": 1.0})  # fmt: skip
+    fig, axes = plt.subplots(len(order), sharex=True, sharey=True, figsize=figsize, gridspec_kw={"hspace": 1.0})  
 
     for ax, group in zip(axes, order):
         bottom = np.zeros(max_turns)
@@ -133,16 +133,17 @@ def plot_figure(proportions: dict[str, np.ndarray], order: list[str], ylabels: d
         ticklabels = ax.set_xticklabels(turn_labels)
         ticklabels[0].set_ha("right")
 
+    # Column-major + blanks: row 1 = Web/Linguistic/Expert, endturn drops under Linguistic.
     blank = Patch(facecolor="none", edgecolor="none", label="")
     handles = [
         Patch(facecolor=CAT_COLOR["Web"], label="Web"),
-        Patch(facecolor=CAT_COLOR["Stopped"], label=LABEL["Stopped"]),
-        Patch(facecolor=CAT_COLOR["Linguistic"], label="Linguistic"),
         blank,
+        Patch(facecolor=CAT_COLOR["Linguistic"], label="Linguistic"),
+        Patch(facecolor=CAT_COLOR["Stopped"], label=LABEL["Stopped"]),
         Patch(facecolor=CAT_COLOR["Expert"], label="Expert"),
         blank,
     ]
-    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.08))  # fmt: skip
+    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.08), columnspacing=1.0, handletextpad=0.4, handlelength=1.2)  # fmt: skip
     return fig, axes
 
 
