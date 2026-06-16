@@ -18,20 +18,20 @@ from analysis.utils import (
     TOOL_FAMILY,
     FAMILIES,
     BLUE,
+    OFFWHITE,
     SMALL,
     MEDIUM,
     LARGE,
 )
 
 plt.rcParams.update(PLOT_CONFIG)
-# Bigger than the shared defaults — this figure is sized to a single column.
 plt.rcParams.update({"xtick.labelsize": MEDIUM, "ytick.labelsize": MEDIUM, "legend.fontsize": MEDIUM, "axes.titlesize": LARGE})  # fmt: skip
 
 GRAY = "#9c9591"
 GOLD = "#c9a227"
 TIERS = ["High", "Low-Mid"]
 CATS = FAMILIES + ["Stopped"]
-CAT_COLOR = {"Web": BLUE, "Linguistic": GOLD, "Expert": GRAY, "Stopped": "#e6e6e6"}
+CAT_COLOR = {"Web": BLUE, "Linguistic": OFFWHITE, "Expert": GRAY, "Stopped": "#e6e6e6"}
 TEXT_COLOR = {"Web": "white", "Linguistic": "black", "Expert": "white", "Stopped": "black"}  # fmt: skip
 LABEL = {"Stopped": "<|endturn|>"}
 TITLE = {"High": "High-Resource Languages", "Low-Mid": "Low-Medium Resource Languages"}
