@@ -30,8 +30,13 @@ def main():
         f"ljvmiranda921/gsd-smith-{lang}::{lang}" for lang in LOW_MID + HIGH
     ]
 
-    for spec in args.repo_id or default_repo_ids:
-        pass
+    for args_repo_id in args.repo_id or default_repo_ids:
+        repo_id, language = args_repo_id.split("::")
+        languages.append(language)
+        dataset = load_dataset(repo_id, split="train")
+
+        if args.limit:
+            dataset = dataset.select(range(min(args.limit, len(dataset))))
 
 
 if __name__ == "__main__":
