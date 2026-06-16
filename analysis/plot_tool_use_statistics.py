@@ -4,7 +4,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 from datasets import load_dataset
 
-from analysis.utils import PLOT_CONFIG
+from analysis.utils import PLOT_CONFIG, LOW_MID, HIGH
 
 plt.rcParams.update(PLOT_CONFIG)
 
@@ -21,6 +21,17 @@ def get_args():
 
 def main():
     args = get_args()
+
+    averages = {}
+    languages = []
+    unknown_tools = set()
+
+    default_repo_ids = [
+        f"ljvmiranda921/gsd-smith-{lang}::{lang}" for lang in LOW_MID + HIGH
+    ]
+
+    for spec in args.repo_id or default_repo_ids:
+        pass
 
 
 if __name__ == "__main__":

@@ -29,3 +29,23 @@ PLOT_CONFIG = {
     "savefig.bbox": "tight",
     "savefig.dpi": 300,
 }
+
+LOW_MID = ["Yoruba", "Swahili", "Cebuano", "Tagalog", "Indonesian", "Czech"]
+HIGH = ["Arabic", "Japanese", "Spanish", "French", "German"]
+
+
+FAMILIES = ["Web", "Linguistic", "Expert"]
+TOOL_FAMILY = {
+    "web_search": "Web",
+    "web_news_search": "Web",
+    "web_read_url": "Web",
+    "wikipedia_search": "Web",
+    "wikipedia_fetch_page": "Web",
+    "linguistic_wiktionary_lookup": "Linguistic",
+    "linguistic_translate_word": "Linguistic",
+    "linguistic_search_grammar": "Linguistic",
+    "linguistic_read_grammar_page": "Linguistic",
+    "expert_translate_text": "Expert",
+    "expert_consult_multilingual_lm": "Expert",
+    "expert_language_id": "Expert",
+}
