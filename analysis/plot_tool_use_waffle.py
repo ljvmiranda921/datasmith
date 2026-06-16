@@ -64,7 +64,6 @@ def main():
 
 
 def build_proportions(repo_specs: list[str], limit: int | None, max_turns: int, by_language: bool) -> dict[str, np.ndarray]:  # fmt: skip
-    """Per group (tier, or language if by_language), share of dialogues using each family (or Stopped) at each turn."""  # fmt: skip
     counts, totals = {}, {}
     for spec in repo_specs:
         repo_id, language = spec.split("::")
@@ -86,7 +85,6 @@ def build_proportions(repo_specs: list[str], limit: int | None, max_turns: int, 
 
 
 def plot_figure(proportions: dict[str, np.ndarray], order: list[str], labels: dict[str, str], max_turns: int, figsize: tuple) -> tuple:  # fmt: skip
-    """One stacked-bar panel per group: x is the turn, bars split by family (+ Stopped)."""
     turns = np.arange(1, max_turns + 1)
     fig, axes = plt.subplots(len(order), sharex=True, sharey=True, figsize=figsize, gridspec_kw={"hspace": 0.25})  # fmt: skip
 
@@ -110,8 +108,9 @@ def plot_figure(proportions: dict[str, np.ndarray], order: list[str], labels: di
     for ax in axes:
         ax.tick_params(bottom=False, labelbottom=False)
     axes[0].set_xticks(turns)
-    axes[0].xaxis.tick_top()
     axes[0].set_xticklabels([f"Turn {t}" for t in turns])
+    axes[0].xaxis.set_ticks_position("top")
+    axes[0].tick_params(axis="x", top=True, labeltop=True)
 
     handles = [Patch(facecolor=CAT_COLOR[cat], label=LABEL.get(cat, cat)) for cat in CATS]  # fmt: skip
     fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(0.5, -0.05))  # fmt: skip
@@ -119,7 +118,6 @@ def plot_figure(proportions: dict[str, np.ndarray], order: list[str], labels: di
 
 
 def get_call_families(agent_trace: list) -> list[str]:
-    """Ordered tool families for each tool call in a trajectory."""
     steps = agent_trace
     if agent_trace and "role" in agent_trace[0]:
         steps = [step for turn in agent_trace for step in turn["trace"]]
