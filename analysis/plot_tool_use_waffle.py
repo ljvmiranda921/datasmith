@@ -4,7 +4,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 from datasets import load_dataset
-from matplotlib.patches import Patch, Rectangle
+from matplotlib.patches import Patch
 
 from analysis.utils import (
     PLOT_CONFIG,
@@ -21,18 +21,17 @@ GRAY = "#9c9591"
 GOLD = "#c9a227"
 TIERS = ["High", "Low-Mid"]
 CATS = FAMILIES + ["Stopped"]
-# Each square is one slice of dialogues, colored by the tool used that turn.
-CAT_COLOR = {"Web": BLUE, "Linguistic": GOLD, "Expert": GRAY, "Stopped": "#dcdcdc"}
+# Each bar segment is a share of dialogues, colored by the tool used that turn.
+CAT_COLOR = {"Web": BLUE, "Linguistic": GOLD, "Expert": GRAY, "Stopped": "white"}
 
 
 def get_args():
     # fmt: off
-    parser = argparse.ArgumentParser(description="One waffle per turn, split High vs Low-Mid.")
+    parser = argparse.ArgumentParser(description="Stacked bars of tool use per turn, split High vs Low-Mid.")
     parser.add_argument("--repo_id", action="append", default=None, help="A '<repo_id>::<language>' pair. Defaults to all 11.")
-    parser.add_argument("--output_path", type=Path, default=Path("analysis/outputs/tool_use_waffle.pdf"))
-    parser.add_argument("--max_turns", type=int, default=8, help="Number of turns (waffles per row).")
-    parser.add_argument("--side", type=int, default=10, help="Squares per side in each waffle.")
-    parser.add_argument("--figsize", type=float, nargs=2, default=(14, 4), metavar=("W", "H"))
+    parser.add_argument("--output_path", type=Path, default=Path("analysis/outputs/tool_use_turns.pdf"))
+    parser.add_argument("--max_turns", type=int, default=8, help="Number of turns (bars per panel).")
+    parser.add_argument("--figsize", type=float, nargs=2, default=(6, 3), metavar=("W", "H"))
     parser.add_argument("--limit", type=int, default=None, help="Cap rows per language for quick tests.")
     # fmt: on
     return parser.parse_args()
@@ -43,7 +42,7 @@ def main():
     repo_specs = args.repo_id or [f"ljvmiranda921/gsd-smith-{lang}::{lang}" for lang in HIGH + LOW_MID]  # fmt: skip
     proportions = build_proportions(repo_specs, args.limit, args.max_turns)
 
-    fig, _ = plot_figure(proportions, args.side, args.max_turns, figsize=args.figsize)
+    fig, _ = plot_figure(proportions, args.max_turns, figsize=args.figsize)
     args.output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.output_path)
     print(f"Wrote {args.output_path}")
@@ -69,30 +68,27 @@ def build_proportions(repo_specs: list[str], limit: int | None, max_turns: int) 
     return {tier: counts[tier] / totals[tier] for tier in TIERS}
 
 
-def plot_figure(proportions: dict[str, np.ndarray], side: int, max_turns: int, figsize: tuple) -> tuple:  # fmt: skip
-    """A grid of waffles: rows are tiers, columns are turns; squares colored by family."""
-    fig, axes = plt.subplots(len(TIERS), max_turns, figsize=figsize, gridspec_kw={"hspace": 0.15, "wspace": 0.15})  # fmt: skip
+def plot_figure(proportions: dict[str, np.ndarray], max_turns: int, figsize: tuple) -> tuple:  # fmt: skip
+    """One stacked-bar panel per tier: x is the turn, bars split by family (+ Stopped)."""
+    turns = np.arange(1, max_turns + 1)
+    fig, axes = plt.subplots(len(TIERS), sharex=True, sharey=True, figsize=figsize, gridspec_kw={"hspace": 0.25})  # fmt: skip
 
-    for r, tier in enumerate(TIERS):
-        for k in range(max_turns):
-            ax = axes[r, k]
-            squares = []
-            for cat in CATS:
-                squares += [cat] * round(proportions[tier][k, CATS.index(cat)] * side * side)  # fmt: skip
-            for idx, cat in enumerate(squares[: side * side]):
-                ax.add_patch(Rectangle((idx % side, idx // side), 1, 1, facecolor=CAT_COLOR[cat], edgecolor="white", linewidth=0.3))  # fmt: skip
-            ax.set_xlim(0, side)
-            ax.set_ylim(0, side)
-            ax.set_aspect("equal")
-            ax.set_xticks([])
-            ax.set_yticks([])
-            if r == 0:
-                ax.set_title(str(k + 1))
-            if k == 0:
-                ax.set_ylabel(tier)
+    for ax, tier in zip(axes, TIERS):
+        bottom = np.zeros(max_turns)
+        for cat in CATS:
+            heights = proportions[tier][:, CATS.index(cat)]
+            if cat == "Stopped":
+                ax.bar(turns, heights, bottom=bottom, width=1.0, facecolor="white", edgecolor=BLUE, hatch="..", linewidth=0)  # fmt: skip
+            else:
+                ax.bar(turns, heights, bottom=bottom, width=1.0, color=CAT_COLOR[cat], edgecolor="white", linewidth=0.5)  # fmt: skip
+            bottom += heights
+        ax.set_ylim(0, 1)
+        ax.set_xlim(0.5, max_turns + 0.5)
+        ax.set_ylabel(tier)
 
-    fig.supxlabel("Turn #")
-    handles = [Patch(facecolor=CAT_COLOR[cat], label=cat) for cat in CATS]
+    axes[-1].set_xlabel("Turn #")
+    axes[-1].set_xticks(turns)
+    handles = [Patch(facecolor="white", edgecolor=BLUE, hatch="..", label=cat) if cat == "Stopped" else Patch(facecolor=CAT_COLOR[cat], label=cat) for cat in CATS]  # fmt: skip
     fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(0.5, 1.0))  # fmt: skip
     return fig, axes
 
