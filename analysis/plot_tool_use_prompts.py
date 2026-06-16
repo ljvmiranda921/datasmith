@@ -27,7 +27,6 @@ from analysis.utils import (
 plt.rcParams.update(PLOT_CONFIG)
 
 GRAY = "#9c9591"
-# Dots colored by the family the dialogue leaned on most; grey = used no tools.
 FAMILY_FACE = {"Web": BLUE, "Linguistic": OFFWHITE, "Expert": GRAY, "None": "#dddddd"}
 PLOT_ORDER = ["Web", "Linguistic", "Expert", "None"]
 
@@ -41,7 +40,7 @@ def get_args():
     parser.add_argument("--embed_model", default="sentence-transformers/all-mpnet-base-v2")  # fmt: skip
     parser.add_argument("--n_topics", type=int, default=8, help="LDA topic count.")  # fmt: skip
     parser.add_argument("--refresh", action="store_true", help="Recompute the embedding cache.")  # fmt: skip
-    parser.add_argument("--figsize", type=float, nargs=2, default=(6, 6), metavar=("W", "H"))  # fmt: skip
+    parser.add_argument("--figsize", type=float, nargs=2, default=(4, 4), metavar=("W", "H"))  # fmt: skip
     parser.add_argument("--limit", type=int, default=None, help="Cap rows per language for quick tests.")  # fmt: skip
     # fmt: on
     return parser.parse_args()
@@ -136,7 +135,9 @@ def main():
     repo_specs = args.repo_id or [f"ljvmiranda921/gsd-smith-{lang}::{lang}" for lang in HIGH + LOW_MID]  # fmt: skip
     df = build_records(repo_specs, args.limit)
 
-    embeddings = load_or_embed(df, args.cache_dir, args.embed_model, device, args.refresh)
+    embeddings = load_or_embed(
+        df, args.cache_dir, args.embed_model, device, args.refresh
+    )
     df["x"], df["y"] = PCA(n_components=2, random_state=0).fit_transform(embeddings).T
     df["topic"], labels = fit_topics(df["prompt"].tolist(), args.n_topics)
 
