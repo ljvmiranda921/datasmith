@@ -128,10 +128,8 @@ def plot_figure(proportions: dict[str, np.ndarray], order: list[str], ylabels: d
         if titles:
             ax.set_title(titles[group], pad=14)
 
-    # Turn numbers on top of every panel; the first reads "Turn 1", right-anchored
-    # so the tick lands by the "1" while "Turn" hangs to its left.
-    turn_labels = ["Turn 1"] + [str(t) for t in turns[1:]]
-    nudge = ScaledTranslation(3 / 72, 0, fig.dpi_scale_trans)  # shift "Turn 1" so the tick sits under the 1
+    turn_labels = ["Step 1"] + [str(t) for t in turns[1:]]
+    nudge = ScaledTranslation(3 / 72, 0, fig.dpi_scale_trans)  
     for ax in axes:
         ax.set_xticks(turns)
         ax.xaxis.set_ticks_position("top")
