@@ -52,6 +52,21 @@ def load_seed_dataset(
     return examples
 
 
+def load_jsonl(jsonl_path: str | Path) -> list[dict]:
+    """Read a JSONL file into a list of dicts, one per line."""
+    with open(jsonl_path) as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def write_jsonl(records: list[dict], jsonl_path: str | Path) -> None:
+    """Write a list of dicts to a JSONL file, one record per line."""
+    Path(jsonl_path).parent.mkdir(parents=True, exist_ok=True)
+    with open(jsonl_path, "w") as f:
+        for record in records:
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    log.info(f"Wrote {len(records)} records to {jsonl_path}")
+
+
 def push_jsonl_to_hub(
     jsonl_path: Path,
     repo_id: str,
