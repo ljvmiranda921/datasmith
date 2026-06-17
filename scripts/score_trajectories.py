@@ -26,6 +26,7 @@ def get_args():
     parser = argparse.ArgumentParser(description="Score agent research trajectories with an LLM judge")
     parser.add_argument("-i", "--input_dataset", type=str, required=True, help="HuggingFace dataset of the repository containing agent traces.")
     parser.add_argument("-o", "--output_path", default="data/teacher.jsonl", help="Output JSONL path.")
+    parser.add_argument("-m", "--model", type=str, required=True, help="LiteLLM model string for the judge.")
     parser.add_argument("--push_to_hub", type=str, default=None, help="Optional HuggingFace Hub repo to push to (e.g. 'username/dataset-name').")
     parser.add_argument("--append", action="store_true", help="When --output is a HuggingFace dataset, merge with existing rows and dedupe by id (newer wins).")
     parser.add_argument("--temperature", type=float, default=0.0, help="Sampling temperature for the judge (0 for determinism).")
@@ -34,3 +35,7 @@ def get_args():
     parser.add_argument("--trajectory_column", type=str, default="agent_trace", help="Record field holding the list of trajectory steps.")
     # fmt: on
     return parser.parse_args()
+
+
+def main():
+    args = get_args()
