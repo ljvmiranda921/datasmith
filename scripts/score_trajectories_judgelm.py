@@ -2,13 +2,16 @@ import argparse
 import asyncio
 import json
 import logging
+import statistics
 import sys
 from pathlib import Path
 
 import litellm
-from dotenv import load_dotenv
 from datasets import load_dataset
+from dotenv import load_dotenv
 from tqdm import tqdm
+
+from smith.utils.dataloader import push_jsonl_to_hub
 
 load_dotenv()
 litellm.suppress_debug_info = True
@@ -21,20 +24,68 @@ logging.basicConfig(
 )
 log = logging.getLogger(__name__)
 
+DIMENSIONS = (
+    "evidence_groundedness",
+    "information_density",
+    "non_redundancy_efficiency",
+    "query_timing_quality",
+    "trajectory_coherence",
+    "uncertainty_handling",
+)
+
+JUDGE_SYSTEM_PROMPT = """You are an expert evaluator of research trajectories produced by a tool-using agent. The agent synthesizes multilingual instruction-tuning data: each trajectory is a sequence of reasoning, external tool calls, and tool outputs, ending in a synthesized instruction-response sample. You grade the PROCESS of the trajectory, not the final sample. In this domain, "retrieved information" means external tool outputs.
+
+Score each of the following six dimensions from 1 to 5 (5 = best), evaluating each dimension INDEPENDENTLY and based ONLY on the trajectory provided. Anchors: 1 = very poor, 2 = poor, 3 = adequate, 4 = good, 5 = excellent.
+
+1. Evidence Groundedness - whether key claims and intermediate conclusions in the trajectory are explicitly supported by retrieved information. High = reasoning steps consistently rely on evidence obtained through tools; low = unsupported/hallucinated claims.
+2. Information Density - usefulness of retrieved information relative to total results. High = retrievals directly contribute to solving the task; low = noisy, weakly relevant, or distracting retrievals.
+3. Non-Redundancy Efficiency - how effectively the trajectory uses its search budget. High = avoids repeated/unnecessary queries with efficient progression; low = redundant searches or inefficient exploration.
+4. Query Timing Quality - whether queries are issued at appropriate moments and only when needed (good timing and necessity of retrieval); low = mistimed or unnecessary retrieval.
+5. Trajectory Coherence - global consistency of the reasoning process. High = alignment between early hypotheses, retrieved evidence, and final conclusions; low = logical drift, contradictions, or premature commitment to incorrect assumptions.
+6. Uncertainty Handling - how the model responds to incomplete or ambiguous information. High = appropriately acknowledges uncertainty, seeks more evidence, or hedges when warranted; low = overconfident conclusions unsupported by evidence.
+
+Return a STRICT JSON object and nothing else. For each dimension provide an integer "score" (1-5) and a one-sentence "justification". Use exactly these keys: evidence_groundedness, information_density, non_redundancy_efficiency, query_timing_quality, trajectory_coherence, uncertainty_handling."""
+
+JUDGE_RESPONSE_FORMAT = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "trajectory_scores",
+        "strict": True,
+        "schema": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                dim: {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "properties": {
+                        "score": {"type": "integer", "minimum": 1, "maximum": 5},
+                        "justification": {"type": "string"},
+                    },
+                    "required": ["score", "justification"],
+                }
+                for dim in DIMENSIONS
+            },
+            "required": list(DIMENSIONS),
+        },
+    },
+}
+
 
 def get_args():
     # fmt: off
     parser = argparse.ArgumentParser(description="Score agent research trajectories with an LLM judge")
     parser.add_argument("-i", "--input_dataset", type=str, required=True, help="HuggingFace dataset of the repository containing agent traces.")
-    parser.add_argument("-o", "--output_path", default="data/teacher.jsonl", help="Output JSONL path.")
+    parser.add_argument("-o", "--output_path", default="data/trajectory_scores.jsonl", help="Output JSONL path.")
     parser.add_argument("-m", "--model", type=str, required=True, help="LiteLLM model string for the judge.")
-    parser.add_argument("--push_to_hub", type=str, default=None, help="Optional HuggingFace Hub repo to push to (e.g. 'username/dataset-name').")
-    parser.add_argument("--append", action="store_true", help="When --output is a HuggingFace dataset, merge with existing rows and dedupe by id (newer wins).")
     parser.add_argument("--temperature", type=float, default=0.0, help="Sampling temperature for the judge (0 for determinism).")
-    parser.add_argument("--limit", type=int, default=None, help="Score only the first N records (dry run).")
+    parser.add_argument("--batch_size", type=int, default=64, help="Trajectories per flush to the output JSONL and per push to the Hub.")
     parser.add_argument("--max_concurrency", type=int, default=8, help="Maximum number of concurrent judge calls.")
+    parser.add_argument("--limit", type=int, default=None, help="Score only the first N records (dry run).")
     parser.add_argument("--trajectory_column", type=str, default="agent_trace", help="Record field holding the list of trajectory steps.")
-    parser.add_argument("--id_column", type=str, default="id", help="The ID field containing the unique ID from the input dataset. The output LM judgments will have the same field.")
+    parser.add_argument("--id_column", type=str, default="id", help="The ID field containing the unique ID from the input dataset. The output LM judgments carry the same field.")
+    parser.add_argument("--push_to_hub", type=str, default=None, help="Optional HuggingFace Hub repo to push to (e.g. 'username/dataset-name').")
+    parser.add_argument("--append", action="store_true", default=False, help="When pushing to Hub, merge with existing rows and dedupe by id (newer wins).")
     # fmt: on
     return parser.parse_args()
 
@@ -54,14 +105,159 @@ def main():
         }
         for row in trajectories
     ]
-    results = asyncio.run(
+
+    asyncio.run(
         llm_judge_batch(
             records,
             model=args.model,
-            max_concurrency=args.max_concurrency,
             temperature=args.temperature,
+            batch_size=args.batch_size,
+            max_concurrency=args.max_concurrency,
+            id_column=args.id_column,
+            trajectory_column=args.trajectory_column,
+            output_path=Path(args.output_path),
+            push_to_hub=args.push_to_hub,
+            append=args.append,
         )
     )
 
-    output_path = Path(args.output_path)
+
+async def llm_judge_batch(
+    records: list[dict],
+    *,
+    model: str,
+    temperature: float,
+    batch_size: int,
+    max_concurrency: int,
+    id_column: str,
+    trajectory_column: str,
+    output_path: Path,
+    push_to_hub: str | None = None,
+    append: bool = False,
+):
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    semaphore = asyncio.Semaphore(max_concurrency)
+    pbar = tqdm(total=len(records), desc="Scoring trajectories")
+    scored = 0
+    failures = 0
+    for start in range(0, len(records), batch_size):
+        batch = records[start : start + batch_size]
+        tasks = [
+            llm_judge_trajectory(
+                record,
+                model=model,
+                temperature=temperature,
+                semaphore=semaphore,
+                id_column=id_column,
+                trajectory_column=trajectory_column,
+            )
+            for record in batch
+        ]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        with open(output_path, "a") as f:
+            for r in results:
+                if isinstance(r, Exception):
+                    log.exception(f"Failed: {r}")
+                    continue
+                f.write(json.dumps(r, ensure_ascii=False) + "\n")
+                failures += r["scores"] is None
+                scored += r["scores"] is not None
+        if push_to_hub:
+            push_jsonl_to_hub(
+                jsonl_path=output_path,
+                repo_id=push_to_hub,
+                config_name="default",
+                append=append,
+            )
+        pbar.update(len(batch))
+    pbar.close()
+    log.info(f"Scored {scored}/{len(records)} trajectories ({failures} parse failures)")
+
+
+async def llm_judge_trajectory(
+    record: dict,
+    *,
+    model: str,
+    temperature: float,
+    semaphore: asyncio.Semaphore,
+    id_column: str,
+    trajectory_column: str,
+) -> dict:
+    """Score one trajectory on the six rubric dimensions, retrying once with a JSON-only
+    reminder on a parse failure. Always returns a row carrying the source id."""
+    user_message = (
+        f"Task (synthesis spec): {record['seed_prompt']}\n"
+        f"Target language: {record['language']}\n\n"
+        f"Trajectory:\n{format_trajectory(record[trajectory_column])}"
+    )
+    messages = [
+        {"role": "system", "content": JUDGE_SYSTEM_PROMPT},
+        {"role": "user", "content": user_message},
+    ]
+
+    async with semaphore:
+        raw = await call_judge(model, messages, temperature)
+        scores = parse_scores(raw)
+        if scores is None:
+            messages += [
+                {"role": "assistant", "content": raw},
+                {
+                    "role": "user",
+                    "content": "Your previous reply was not valid JSON. Return ONLY the JSON object matching the required schema, with no other text.",
+                },
+            ]
+            raw = await call_judge(model, messages, temperature)
+            scores = parse_scores(raw)
+
+    if scores is None:
+        log.error(f"Failed to parse judge output for {record[id_column]}")
+        return {id_column: record[id_column], "scores": None, "overall": None, "raw_response": raw}  # fmt: skip
+
+    overall = float(statistics.mean(scores[dim]["score"] for dim in DIMENSIONS))
+    return {id_column: record[id_column], "scores": scores, "overall": overall, "raw_response": raw}  # fmt: skip
+
+
+async def call_judge(model: str, messages: list[dict], temperature: float) -> str:
+    response = await litellm.acompletion(
+        model=model,
+        messages=messages,
+        response_format=JUDGE_RESPONSE_FORMAT,
+        temperature=temperature,
+        num_retries=4,
+    )
+    return response.choices[0].message.content
+
+
+def parse_scores(raw: str) -> dict | None:
+    start, end = raw.find("{"), raw.rfind("}")
+    if start == -1 or end == -1:
+        return None
+    try:
+        data = json.loads(raw[start : end + 1])
+    except json.JSONDecodeError:
+        return None
+    for dim in DIMENSIONS:
+        entry = data.get(dim)
+        if not isinstance(entry, dict) or not isinstance(entry.get("score"), int):
+            return None
+    return data
+
+
+def format_trajectory(agent_trace: list[dict]) -> str:
+    lines = []
+    for i, step in enumerate(agent_trace, start=1):
+        kind = step["type"]
+        if kind == "thinking":
+            lines.append(f"[{i}] THINKING: {step['content']}")
+        elif kind == "text":
+            lines.append(f"[{i}] ASSISTANT: {step['content']}")
+        elif kind == "tool_call":
+            arguments = json.dumps(step["arguments"], ensure_ascii=False, default=str)
+            lines.append(f"[{i}] TOOL CALL {step['name']}({arguments})")
+        elif kind == "tool_result":
+            lines.append(f"[{i}] TOOL RESULT {step['name']}: {step['content']}")
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    main()
