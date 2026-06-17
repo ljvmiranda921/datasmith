@@ -195,10 +195,21 @@ async def llm_judge_trajectory(
         {"role": "user", "content": user_message},
     ]
 
+    raw = ""
+    scores = None
     async with semaphore:
-        raw = await call_judge(model, messages, temperature)
-        scores = parse_scores(raw)
-        if scores is None:
+        for _ in range(2):
+            response = await litellm.acompletion(
+                model=model,
+                messages=messages,
+                response_format=JUDGE_RESPONSE_FORMAT,
+                temperature=temperature,
+                num_retries=4,
+            )
+            raw = response.choices[0].message.content
+            scores = parse_scores(raw)
+            if scores is not None:
+                break
             messages += [
                 {"role": "assistant", "content": raw},
                 {
@@ -206,8 +217,6 @@ async def llm_judge_trajectory(
                     "content": "Your previous reply was not valid JSON. Return ONLY the JSON object matching the required schema, with no other text.",
                 },
             ]
-            raw = await call_judge(model, messages, temperature)
-            scores = parse_scores(raw)
 
     if scores is None:
         log.error(f"Failed to parse judge output for {record[id_column]}")
@@ -215,17 +224,6 @@ async def llm_judge_trajectory(
 
     overall = float(statistics.mean(scores[dim]["score"] for dim in DIMENSIONS))
     return {id_column: record[id_column], "scores": scores, "overall": overall, "raw_response": raw}  # fmt: skip
-
-
-async def call_judge(model: str, messages: list[dict], temperature: float) -> str:
-    response = await litellm.acompletion(
-        model=model,
-        messages=messages,
-        response_format=JUDGE_RESPONSE_FORMAT,
-        temperature=temperature,
-        num_retries=4,
-    )
-    return response.choices[0].message.content
 
 
 def parse_scores(raw: str) -> dict | None:
