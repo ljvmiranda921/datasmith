@@ -7,6 +7,7 @@ import hashlib
 
 import litellm
 from dotenv import load_dotenv
+from datasets import load_dataset
 from tqdm import tqdm
 
 load_dotenv()
@@ -33,9 +34,14 @@ def get_args():
     parser.add_argument("--limit", type=int, default=None, help="Score only the first N records (dry run).")
     parser.add_argument("--max_concurrency", type=int, default=8, help="Maximum number of concurrent judge calls.")
     parser.add_argument("--trajectory_column", type=str, default="agent_trace", help="Record field holding the list of trajectory steps.")
+    parser.add_argument("--id_column", type=str, default="id", help="The ID field containing the unique ID from the input dataset. The output LM judgments will have the same field.")
     # fmt: on
     return parser.parse_args()
 
 
 def main():
     args = get_args()
+    trajectories = load_dataset(args.input_dataset, split="train")
+    if args.limit is not None:
+        trajectories = trajectories.select(range(args.limit))
+
