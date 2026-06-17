@@ -3,7 +3,7 @@ import asyncio
 import json
 import logging
 import sys
-import hashlib
+from pathlib import Path
 
 import litellm
 from dotenv import load_dotenv
@@ -45,3 +45,23 @@ def main():
     if args.limit is not None:
         trajectories = trajectories.select(range(args.limit))
 
+    records = [
+        {
+            args.id_column: row[args.id_column],
+            "seed_prompt": row["seed_prompt"],
+            "language": row["language"],
+            args.trajectory_column: row[args.trajectory_column],
+        }
+        for row in trajectories
+    ]
+    results = asyncio.run(
+        llm_judge_batch(
+            records,
+            model=args.model,
+            max_concurrency=args.max_concurrency,
+            temperature=args.temperature,
+        )
+    )
+
+    output_path = Path(args.output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
