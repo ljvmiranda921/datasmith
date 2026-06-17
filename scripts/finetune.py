@@ -151,7 +151,7 @@ def main():
             greater_is_better=False,
             # Reproducibility, output & reporting
             seed=args.seed,
-            output_dir="outputs",
+            output_dir=f"outputs/{run_name}",
             report_to="wandb",
             run_name=run_name,
             hub_private_repo=False,
