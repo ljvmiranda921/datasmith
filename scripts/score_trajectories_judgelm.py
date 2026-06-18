@@ -24,27 +24,50 @@ logging.basicConfig(
 )
 log = logging.getLogger(__name__)
 
-DIMENSIONS = (
-    "evidence_groundedness",
-    "information_density",
-    "non_redundancy_efficiency",
-    "query_timing_quality",
-    "trajectory_coherence",
-    "uncertainty_handling",
+# DIMENSIONS = (
+#     "evidence_groundedness",
+#     "information_density",
+#     "non_redundancy_efficiency",
+#     "query_timing_quality",
+#     "trajectory_coherence",
+#     "uncertainty_handling",
+# )
+#
+# JUDGE_SYSTEM_PROMPT = """You are an expert evaluator of research trajectories produced by a tool-using agent. The agent synthesizes multilingual instruction-tuning data: each trajectory is a sequence of reasoning, external tool calls, and tool outputs, ending in a synthesized instruction-response sample. You grade the PROCESS of the trajectory, not the final sample. In this domain, "retrieved information" means external tool outputs.
+#
+# Score each of the following six dimensions from 1 to 5 (5 = best), evaluating each dimension INDEPENDENTLY and based ONLY on the trajectory provided. Anchors: 1 = very poor, 2 = poor, 3 = adequate, 4 = good, 5 = excellent.
+#
+# 1. Evidence Groundedness - whether key claims and intermediate conclusions in the trajectory are explicitly supported by retrieved information. High = reasoning steps consistently rely on evidence obtained through tools; low = unsupported/hallucinated claims.
+# 2. Information Density - usefulness of retrieved information relative to total results. High = retrievals directly contribute to solving the task; low = noisy, weakly relevant, or distracting retrievals.
+# 3. Non-Redundancy Efficiency - how effectively the trajectory uses its search budget. High = avoids repeated/unnecessary queries with efficient progression; low = redundant searches or inefficient exploration.
+# 4. Query Timing Quality - whether queries are issued at appropriate moments and only when needed (good timing and necessity of retrieval); low = mistimed or unnecessary retrieval.
+# 5. Trajectory Coherence - global consistency of the reasoning process. High = alignment between early hypotheses, retrieved evidence, and final conclusions; low = logical drift, contradictions, or premature commitment to incorrect assumptions.
+# 6. Uncertainty Handling - how the model responds to incomplete or ambiguous information. High = appropriately acknowledges uncertainty, seeks more evidence, or hedges when warranted; low = overconfident conclusions unsupported by evidence.
+#
+# Return a STRICT JSON object and nothing else. For each dimension provide an integer "score" (1-5) and a one-sentence "justification". Use exactly these keys: evidence_groundedness, information_density, non_redundancy_efficiency, query_timing_quality, trajectory_coherence, uncertainty_handling."""
+
+RUBRIC: dict[str, str] = {
+    "evidence_groundedness": "Whether the factual claims, cultural references, and content of the synthesized dialogue are supported by information the agent actually retrieved through tools, rather than asserted from the model's priors. High = the dialogue's substantive content traces back to tool outputs, and when the agent lacked a fact it searched instead of guessing; low = key claims are unsupported, fabricated, or contradicted by the retrieved evidence.",
+    "research_density": "The proportion of the agent's retrieved information that is relevant and useful for producing the sample. High = retrievals are on-target and directly inform the synthesis; low = noisy, off-topic, or padded with weakly relevant results that do not contribute.",
+    "non_redundancy_efficiency": "How efficiently the trajectory uses its tool calls. High = each query adds new information and research progresses without repetition; low = duplicate or near-duplicate queries and wheel-spinning that do not advance the synthesis.",
+    "cultural_linguistic_localization": "Whether the synthesized dialogue is authentic to the target language and culture, grounded in the agent's language and culture research. High = natural, correct target-language usage with culturally apt references localized to native speakers, backed by linguistic and cultural tool use; low = translationese, generic or Western-default framing, or language errors that betray ungrounded generation.",
+    "trajectory_coherence": "Whether the trajectory flows logically from research to a coherent, on-spec synthesis. High = reasoning, retrieved evidence, and the final dialogue are aligned, on the seed topic, and in the target language, with a well-formed dialogue; low = logical drift, evidence and output contradictions, off-topic or wrong-language drift, or a malformed result.",
+}
+
+DIMENSIONS = tuple(RUBRIC)
+
+_RUBRIC_BLOCK = "\n".join(
+    f"{i}. {name}: {description}"
+    for i, (name, description) in enumerate(RUBRIC.items(), start=1)
 )
 
-JUDGE_SYSTEM_PROMPT = """You are an expert evaluator of research trajectories produced by a tool-using agent. The agent synthesizes multilingual instruction-tuning data: each trajectory is a sequence of reasoning, external tool calls, and tool outputs, ending in a synthesized instruction-response sample. You grade the PROCESS of the trajectory, not the final sample. In this domain, "retrieved information" means external tool outputs.
+JUDGE_SYSTEM_PROMPT = f"""You are an expert evaluator of research trajectories produced by a tool-using agent. The agent synthesizes multilingual instruction-tuning data: each trajectory is a sequence of reasoning, external tool calls, and tool outputs, ending in a synthesized instruction-response dialogue. You grade the PROCESS of the trajectory and how well it grounds that dialogue. In this domain, "retrieved information" means external tool outputs.
 
-Score each of the following six dimensions from 1 to 5 (5 = best), evaluating each dimension INDEPENDENTLY and based ONLY on the trajectory provided. Anchors: 1 = very poor, 2 = poor, 3 = adequate, 4 = good, 5 = excellent.
+Score each of the following dimensions from 1 to 5 (5 = best), evaluating each dimension INDEPENDENTLY and based ONLY on the trajectory and synthesized dialogue provided. Anchors: 1 = very poor, 2 = poor, 3 = adequate, 4 = good, 5 = excellent.
 
-1. Evidence Groundedness - whether key claims and intermediate conclusions in the trajectory are explicitly supported by retrieved information. High = reasoning steps consistently rely on evidence obtained through tools; low = unsupported/hallucinated claims.
-2. Information Density - usefulness of retrieved information relative to total results. High = retrievals directly contribute to solving the task; low = noisy, weakly relevant, or distracting retrievals.
-3. Non-Redundancy Efficiency - how effectively the trajectory uses its search budget. High = avoids repeated/unnecessary queries with efficient progression; low = redundant searches or inefficient exploration.
-4. Query Timing Quality - whether queries are issued at appropriate moments and only when needed (good timing and necessity of retrieval); low = mistimed or unnecessary retrieval.
-5. Trajectory Coherence - global consistency of the reasoning process. High = alignment between early hypotheses, retrieved evidence, and final conclusions; low = logical drift, contradictions, or premature commitment to incorrect assumptions.
-6. Uncertainty Handling - how the model responds to incomplete or ambiguous information. High = appropriately acknowledges uncertainty, seeks more evidence, or hedges when warranted; low = overconfident conclusions unsupported by evidence.
+{_RUBRIC_BLOCK}
 
-Return a STRICT JSON object and nothing else. For each dimension provide an integer "score" (1-5) and a one-sentence "justification". Use exactly these keys: evidence_groundedness, information_density, non_redundancy_efficiency, query_timing_quality, trajectory_coherence, uncertainty_handling."""
+Return a STRICT JSON object and nothing else. For each dimension provide an integer "score" (1-5) and a one-sentence "justification". Use exactly these keys: {", ".join(DIMENSIONS)}."""
 
 JUDGE_RESPONSE_FORMAT = {
     "type": "json_schema",
@@ -183,8 +206,6 @@ async def llm_judge_trajectory(
     id_column: str,
     trajectory_column: str,
 ) -> dict:
-    """Score one trajectory on the six rubric dimensions, retrying once with a JSON-only
-    reminder on a parse failure. Always returns a row carrying the source id."""
     user_message = (
         f"Task (synthesis spec): {record['seed_prompt']}\n"
         f"Target language: {record['language']}\n\n"
@@ -226,21 +247,6 @@ async def llm_judge_trajectory(
     return {id_column: record[id_column], "scores": scores, "overall": overall, "raw_response": raw}  # fmt: skip
 
 
-def parse_scores(raw: str) -> dict | None:
-    start, end = raw.find("{"), raw.rfind("}")
-    if start == -1 or end == -1:
-        return None
-    try:
-        data = json.loads(raw[start : end + 1])
-    except json.JSONDecodeError:
-        return None
-    for dim in DIMENSIONS:
-        entry = data.get(dim)
-        if not isinstance(entry, dict) or not isinstance(entry.get("score"), int):
-            return None
-    return data
-
-
 def format_trajectory(agent_trace: list[dict]) -> str:
     lines = []
     for i, step in enumerate(agent_trace, start=1):
@@ -255,6 +261,21 @@ def format_trajectory(agent_trace: list[dict]) -> str:
         elif kind == "tool_result":
             lines.append(f"[{i}] TOOL RESULT {step['name']}: {step['content']}")
     return "\n".join(lines)
+
+
+def parse_scores(raw: str) -> dict | None:
+    start, end = raw.find("{"), raw.rfind("}")
+    if start == -1 or end == -1:
+        return None
+    try:
+        data = json.loads(raw[start : end + 1])
+    except json.JSONDecodeError:
+        return None
+    for dim in DIMENSIONS:
+        entry = data.get(dim)
+        if not isinstance(entry, dict) or not isinstance(entry.get("score"), int):
+            return None
+    return data
 
 
 if __name__ == "__main__":
