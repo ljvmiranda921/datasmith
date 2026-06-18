@@ -2,6 +2,7 @@ import argparse
 import asyncio
 import json
 import logging
+import os
 import statistics
 import sys
 from pathlib import Path
@@ -47,11 +48,49 @@ log = logging.getLogger(__name__)
 # Return a STRICT JSON object and nothing else. For each dimension provide an integer "score" (1-5) and a one-sentence "justification". Use exactly these keys: evidence_groundedness, information_density, non_redundancy_efficiency, query_timing_quality, trajectory_coherence, uncertainty_handling."""
 
 RUBRIC: dict[str, str] = {
-    "evidence_groundedness": "Whether the factual claims, cultural references, and content of the synthesized dialogue are supported by information the agent actually retrieved through tools, rather than asserted from the model's priors. High = the dialogue's substantive content traces back to tool outputs, and when the agent lacked a fact it searched instead of guessing; low = key claims are unsupported, fabricated, or contradicted by the retrieved evidence.",
-    "research_density": "The proportion of the agent's retrieved information that is relevant and useful for producing the sample. High = retrievals are on-target and directly inform the synthesis; low = noisy, off-topic, or padded with weakly relevant results that do not contribute.",
-    "non_redundancy_efficiency": "How efficiently the trajectory uses its tool calls. High = each query adds new information and research progresses without repetition; low = duplicate or near-duplicate queries and wheel-spinning that do not advance the synthesis.",
-    "cultural_linguistic_localization": "Whether the synthesized dialogue is authentic to the target language and culture, grounded in the agent's language and culture research. High = natural, correct target-language usage with culturally apt references localized to native speakers, backed by linguistic and cultural tool use; low = translationese, generic or Western-default framing, or language errors that betray ungrounded generation.",
-    "trajectory_coherence": "Whether the trajectory flows logically from research to a coherent, on-spec synthesis. High = reasoning, retrieved evidence, and the final dialogue are aligned, on the seed topic, and in the target language, with a well-formed dialogue; low = logical drift, evidence and output contradictions, off-topic or wrong-language drift, or a malformed result.",
+    "evidence_groundedness": (
+        "Whether the factual claims, cultural references, and "
+        "content of the synthesized dialogue are supported by "
+        "information the agent actually retrieved through tools, "
+        "rather than asserted from the model's priors. "
+        "High = the dialogue's substantive content traces back to "
+        "tool outputs, and when the agent lacked a fact it searched "
+        "instead of guessing; low = key claims are unsupported, "
+        "fabricated, or contradicted by the retrieved evidence."
+    ),
+    "research_density": (
+        "The proportion of the agent's retrieved information that "
+        "is relevant and useful for producing the sample. "
+        "High = retrievals are on-target and directly inform the "
+        "synthesis; low = noisy, off-topic, or padded with weakly "
+        "relevant results that do not contribute."
+    ),
+    "non_redundancy_efficiency": (
+        "How efficiently the trajectory uses its tool calls. "
+        "High = each query adds new information and research "
+        "progresses without repetition; low = duplicate or "
+        "near-duplicate queries and wheel-spinning that do not "
+        "advance the synthesis."
+    ),
+    "cultural_linguistic_localization": (
+        "Whether the synthesized dialogue is authentic to the "
+        "target language and culture, grounded in the agent's "
+        "language and culture research. "
+        "High = natural, correct target-language usage with "
+        "culturally apt references localized to native speakers, "
+        "backed by linguistic and cultural tool use; low = "
+        "translationese, generic or Western-default framing, or "
+        "language errors that betray ungrounded generation."
+    ),
+    "trajectory_coherence": (
+        "Whether the trajectory flows logically from research to "
+        "a coherent, on-spec synthesis. "
+        "High = reasoning, retrieved evidence, and the final "
+        "dialogue are aligned, on the seed topic, and in the "
+        "target language, with a well-formed dialogue; low = "
+        "logical drift, evidence and output contradictions, "
+        "off-topic or wrong-language drift, or a malformed result."
+    ),
 }
 
 DIMENSIONS = tuple(RUBRIC)
@@ -101,6 +140,7 @@ def get_args():
     parser.add_argument("-i", "--input_dataset", type=str, required=True, help="HuggingFace dataset of the repository containing agent traces.")
     parser.add_argument("-o", "--output_path", default="data/trajectory_scores.jsonl", help="Output JSONL path.")
     parser.add_argument("-m", "--model", type=str, required=True, help="LiteLLM model string for the judge.")
+    parser.add_argument("--api_base", type=str, default=os.environ.get("OPENAI_API_BASE"), help="OpenAI-style endpoint for the judge model (e.g. a colocated vLLM server). Defaults to $OPENAI_API_BASE.")
     parser.add_argument("--temperature", type=float, default=0.0, help="Sampling temperature for the judge (0 for determinism).")
     parser.add_argument("--batch_size", type=int, default=64, help="Trajectories per flush to the output JSONL and per push to the Hub.")
     parser.add_argument("--max_concurrency", type=int, default=8, help="Maximum number of concurrent judge calls.")
@@ -124,6 +164,7 @@ def main():
             args.id_column: row[args.id_column],
             "seed_prompt": row["seed_prompt"],
             "language": row["language"],
+            "messages": row["messages"],
             args.trajectory_column: row[args.trajectory_column],
         }
         for row in trajectories
@@ -133,6 +174,7 @@ def main():
         llm_judge_batch(
             records,
             model=args.model,
+            api_base=args.api_base,
             temperature=args.temperature,
             batch_size=args.batch_size,
             max_concurrency=args.max_concurrency,
@@ -149,6 +191,7 @@ async def llm_judge_batch(
     records: list[dict],
     *,
     model: str,
+    api_base: str | None,
     temperature: float,
     batch_size: int,
     max_concurrency: int,
@@ -169,6 +212,7 @@ async def llm_judge_batch(
             llm_judge_trajectory(
                 record,
                 model=model,
+                api_base=api_base,
                 temperature=temperature,
                 semaphore=semaphore,
                 id_column=id_column,
@@ -201,6 +245,7 @@ async def llm_judge_trajectory(
     record: dict,
     *,
     model: str,
+    api_base: str | None,
     temperature: float,
     semaphore: asyncio.Semaphore,
     id_column: str,
@@ -209,7 +254,8 @@ async def llm_judge_trajectory(
     user_message = (
         f"Task (synthesis spec): {record['seed_prompt']}\n"
         f"Target language: {record['language']}\n\n"
-        f"Trajectory:\n{format_trajectory(record[trajectory_column])}"
+        f"Trajectory:\n{format_trajectory(record[trajectory_column])}\n\n"
+        f"Synthesized dialogue:\n{format_message(record['messages'])}"
     )
     messages = [
         {"role": "system", "content": JUDGE_SYSTEM_PROMPT},
@@ -222,6 +268,7 @@ async def llm_judge_trajectory(
         for _ in range(2):
             response = await litellm.acompletion(
                 model=model,
+                api_base=api_base,
                 messages=messages,
                 response_format=JUDGE_RESPONSE_FORMAT,
                 temperature=temperature,
@@ -261,6 +308,10 @@ def format_trajectory(agent_trace: list[dict]) -> str:
         elif kind == "tool_result":
             lines.append(f"[{i}] TOOL RESULT {step['name']}: {step['content']}")
     return "\n".join(lines)
+
+
+def format_message(messages: list[dict]) -> str:
+    return "\n".join(f"{m['role'].upper()}: {m['content']}" for m in messages)
 
 
 def parse_scores(raw: str) -> dict | None:
