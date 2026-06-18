@@ -123,7 +123,6 @@ def main():
             per_device_train_batch_size=2,
             gradient_accumulation_steps=4,
             dataset_num_proc=2,
-            group_by_length=True,
             # Optimization schedule
             num_train_epochs=args.num_epochs,
             learning_rate=args.learning_rate,
