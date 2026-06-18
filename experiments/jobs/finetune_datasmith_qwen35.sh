@@ -2,8 +2,13 @@ module load brics/nccl
 
 # Smoke test: does unsloth FastLanguageModel load + LoRA-finetune Qwen3.5-9B?
 # Requires transformers in [5.2, 5.5] (qwen3_5 arch + unsloth cap). One language, tiny sample.
-LANGUAGE="Tagalog"
-declare -A ISO3=([Tagalog]=tgl)
+LANGUAGES=("Arabic" "German" "French" "Spanish" "Japanese" "Czech" "Indonesian" "Tagalog" "Cebuano" "Swahili" "Yoruba")
+LANGUAGE="${LANGUAGES[${SLURM_ARRAY_TASK_ID:-0}]}"   # default = one language (Arabic); pick others via SLURM_ARRAY_TASK_ID / --array
+
+declare -A ISO3=(
+    [Arabic]=ara [German]=deu [French]=fra [Spanish]=spa [Japanese]=jpn
+    [Czech]=ces [Indonesian]=ind [Tagalog]=tgl [Cebuano]=ceb [Swahili]=swa [Yoruba]=yor
+)
 RUN_NAME="test-qwen35-${ISO3[$LANGUAGE]}"
 
 BASE_MODEL="Qwen/Qwen3.5-9B"
@@ -19,7 +24,7 @@ NPROC=${SLURM_GPUS:-1}   # GPUs per node -> DDP world size
 
 echo "smoke test -> $BASE_MODEL ($LANGUAGE) | template=$CHAT_TEMPLATE | SLURM_GPUS=${SLURM_GPUS:-<unset>}"
 echo "torch.cuda.device_count() = $(python -c 'import torch; print(torch.cuda.device_count())')"
-GPU_LOG="logs/gpu-usage-${SLURM_ARRAY_JOB_ID:-$SLURM_JOB_ID}.csv"
+GPU_LOG="logs/gpu-usage-${SLURM_ARRAY_JOB_ID:-$SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID:-0}.csv"
 nvidia-smi --query-gpu=timestamp,index,name,utilization.gpu,memory.used --format=csv -l 30 > "$GPU_LOG" &
 trap 'kill $! 2>/dev/null || true' EXIT
 
