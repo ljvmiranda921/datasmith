@@ -73,24 +73,23 @@ RUBRIC: dict[str, str] = {
         "advance the synthesis."
     ),
     "cultural_linguistic_localization": (
-        "Whether the synthesized dialogue is authentic to the "
-        "target language and culture, grounded in the agent's "
-        "language and culture research. "
+        "Whether the research trajectory led to a synthesized dialogue that is authentic to the "
+        "target language and culture."
         "High = natural, correct target-language usage with "
         "culturally apt references localized to native speakers, "
         "backed by linguistic and cultural tool use; low = "
         "translationese, generic or Western-default framing, or "
         "language errors that betray ungrounded generation."
     ),
-    "trajectory_coherence": (
-        "Whether the trajectory flows logically from research to "
-        "a coherent, on-spec synthesis. "
-        "High = reasoning, retrieved evidence, and the final "
-        "dialogue are aligned, on the seed topic, and in the "
-        "target language, with a well-formed dialogue; low = "
-        "logical drift, evidence and output contradictions, "
-        "off-topic or wrong-language drift, or a malformed result."
-    ),
+    # "trajectory_coherence": (
+    #     "Whether the trajectory flows logically from research to "
+    #     "a coherent, on-spec synthesis. "
+    #     "High = reasoning, retrieved evidence, and the final "
+    #     "dialogue are aligned, on the seed topic, and in the "
+    #     "target language, with a well-formed dialogue; low = "
+    #     "logical drift, evidence and output contradictions, "
+    #     "off-topic or wrong-language drift, or a malformed result."
+    # ),
 }
 
 DIMENSIONS = tuple(RUBRIC)
