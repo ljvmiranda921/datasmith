@@ -60,6 +60,7 @@ python -m scripts.score_trajectories_judgelm \
     --api_base "$API_BASE" \
     --input_dataset "$INPUT_DATASET" \
     --output_path "$OUTPUT_PATH" \
+    --reference_trajectories scripts/reference_trajectories.jsonl \
     --batch_size "$BATCH_SIZE" \
     --max_concurrency "$MAX_CONCURRENCY" \
     --temperature "$TEMPERATURE" \

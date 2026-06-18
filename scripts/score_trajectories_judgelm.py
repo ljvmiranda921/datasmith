@@ -147,6 +147,7 @@ def get_args():
     parser.add_argument("--limit", type=int, default=None, help="Score only the first N records (dry run).")
     parser.add_argument("--trajectory_column", type=str, default="agent_trace", help="Record field holding the list of trajectory steps.")
     parser.add_argument("--id_column", type=str, default="id", help="The ID field containing the unique ID from the input dataset. The output LM judgments carry the same field.")
+    parser.add_argument("--reference_trajectories", type=str, default=None, help="Optional JSONL of reference trajectories with gold scores, injected as few-shot examples to calibrate the judge (e.g. scripts/reference_trajectories.jsonl).")
     parser.add_argument("--push_to_hub", type=str, default=None, help="Optional HuggingFace Hub repo to push to (e.g. 'username/dataset-name').")
     parser.add_argument("--append", action="store_true", default=False, help="When pushing to Hub, merge with existing rows and dedupe by id (newer wins).")
     # fmt: on
@@ -170,6 +171,12 @@ def main():
         for row in trajectories
     ]
 
+    reference_messages = (
+        build_reference_messages(args.reference_trajectories, args.trajectory_column)
+        if args.reference_trajectories
+        else []
+    )
+
     asyncio.run(
         llm_judge_batch(
             records,
@@ -180,6 +187,7 @@ def main():
             max_concurrency=args.max_concurrency,
             id_column=args.id_column,
             trajectory_column=args.trajectory_column,
+            reference_messages=reference_messages,
             output_path=Path(args.output_path),
             push_to_hub=args.push_to_hub,
             append=args.append,
@@ -197,6 +205,7 @@ async def llm_judge_batch(
     max_concurrency: int,
     id_column: str,
     trajectory_column: str,
+    reference_messages: list[dict],
     output_path: Path,
     push_to_hub: str | None = None,
     append: bool = False,
@@ -217,6 +226,7 @@ async def llm_judge_batch(
                 semaphore=semaphore,
                 id_column=id_column,
                 trajectory_column=trajectory_column,
+                reference_messages=reference_messages,
             )
             for record in batch
         ]
@@ -250,16 +260,12 @@ async def llm_judge_trajectory(
     semaphore: asyncio.Semaphore,
     id_column: str,
     trajectory_column: str,
+    reference_messages: list[dict],
 ) -> dict:
-    user_message = (
-        f"Task (synthesis spec): {record['seed_prompt']}\n"
-        f"Target language: {record['language']}\n\n"
-        f"Trajectory:\n{format_trajectory(record[trajectory_column])}\n\n"
-        f"Synthesized dialogue:\n{format_message(record['messages'])}"
-    )
     messages = [
         {"role": "system", "content": JUDGE_SYSTEM_PROMPT},
-        {"role": "user", "content": user_message},
+        *reference_messages,
+        {"role": "user", "content": build_user_message(record, trajectory_column)},
     ]
 
     raw = ""
@@ -312,6 +318,27 @@ def format_trajectory(agent_trace: list[dict]) -> str:
 
 def format_message(messages: list[dict]) -> str:
     return "\n".join(f"{m['role'].upper()}: {m['content']}" for m in messages)
+
+
+def build_user_message(record: dict, trajectory_column: str) -> str:
+    return (
+        f"Task (synthesis spec): {record['seed_prompt']}\n"
+        f"Target language: {record['language']}\n\n"
+        f"Trajectory:\n{format_trajectory(record[trajectory_column])}\n\n"
+        f"Synthesized dialogue:\n{format_message(record['messages'])}\n\n"
+        "Score the trajectory and synthesized dialogue above on each rubric "
+        "dimension. Return only the JSON object."
+    )
+
+
+def build_reference_messages(path: str, trajectory_column: str) -> list[dict]:
+    messages = []
+    with open(path) as f:
+        for line in f:
+            reference = json.loads(line)
+            messages.append({"role": "user", "content": build_user_message(reference, trajectory_column)})  # fmt: skip
+            messages.append({"role": "assistant", "content": json.dumps(reference["scores"], ensure_ascii=False)})  # fmt: skip
+    return messages
 
 
 def parse_scores(raw: str) -> dict | None:
