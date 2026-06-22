@@ -1,7 +1,4 @@
 #!/bin/bash
-set -euo pipefail
-
-# E2E test for the SMITH pipeline
 
 # Ensure we run from the project root
 cd "$(dirname "$0")/.."

@@ -1,6 +1,5 @@
 #!/bin/bash
 
-set -euo pipefail
 
 MODEL="${1:-openai/Kimi-K2.5}"
 

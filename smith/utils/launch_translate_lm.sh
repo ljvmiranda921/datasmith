@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# Launch a translation model via vLLM Docker.
-# Usage: bash smith/utils/launch_translate_lm.sh [MODEL] [PORT]
-#   MODEL  HuggingFace model ID (default: Infomaniak-AI/vllm-translategemma-27b-it)
-#   PORT   Port to bind (default: 8081)
-
-set -euo pipefail
-
 MODEL="${1:-Infomaniak-AI/vllm-translategemma-27b-it}"
 PORT="${2:-8081}"
 CONTAINER_NAME="smith-translate-lm"
