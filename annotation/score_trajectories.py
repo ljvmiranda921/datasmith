@@ -12,7 +12,11 @@ log = logging.getLogger(__name__)
 
 def get_args():
     # fmt: off
-    parser = argparse.ArgumentParser(description="Annotation UI for scoring agent trajectories.", formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    parser = argparse.ArgumentParser(description="Annotation UI for scoring agent trajectories.")
+    subparser = parser.add_subparsers(dest="command", required=True)
+
+    annotate = subparser.add_parser("annotate", help="Launch the Gradio annotation UI.", formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+
     parser.add_argument("--input_dataset", required=True, help="HuggingFace dataset IDwith agent trace fields.")
     parser.add_argument("--split", default="train", help="HuggingFace ID split.")
     parser.add_argument("--limit", type=int, default=None, help="Annotate at most N rows")
