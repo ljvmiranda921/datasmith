@@ -1,3 +1,4 @@
+import os
 import argparse
 import logging
 
@@ -16,7 +17,13 @@ def get_args():
     parser.add_argument("--split", default="train", help="HuggingFace ID split.")
     parser.add_argument("--limit", type=int, default=None, help="Annotate at most N rows")
     parser.add_argument("--trajectory_column", default="agent_trace", help="Record field holding list of trajectory steps.")
+    parser.add_argument("--shuffle", action="store_true", help="Shuffle rows before applying --limit.")
+    parser.add_argument("--seed", type=int, default=42, help="Seed for --shuffle. Default: 42.")
+    parser.add_argument("--annotator", default=os.environ.get("USER", ""), help="Recorded in each row. Default: $USER.")
+    parser.add_argument("--hf_output_repo_id", default=None, help="If set, push --output to this repo after each save.")
+    parser.add_argument("--port", type=int, default=7860, help="Port for the Gradio server. Default: 7860.")
     # fmt: on
+    return parser.parse_args()
 
 
 def main():
