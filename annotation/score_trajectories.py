@@ -15,24 +15,29 @@ def get_args():
     parser = argparse.ArgumentParser(description="Annotation UI for scoring agent trajectories.")
     subparser = parser.add_subparsers(dest="command", required=True)
 
-    annotate = subparser.add_parser("annotate", help="Launch the Gradio annotation UI.", formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    annotate_parser = subparser.add_parser("annotate", help="Launch the Gradio annotation UI.", formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    annotate_parser.add_argument("--input_dataset", required=True, help="HuggingFace dataset IDwith agent trace fields.")
+    annotate_parser.add_argument("--split", default="train", help="HuggingFace ID split.")
+    annotate_parser.add_argument("--limit", type=int, default=None, help="Annotate at most N rows")
+    annotate_parser.add_argument("--trajectory_column", default="agent_trace", help="Record field holding list of trajectory steps.")
+    annotate_parser.add_argument("--shuffle", action="store_true", help="Shuffle rows before applying --limit.")
+    annotate_parser.add_argument("--seed", type=int, default=42, help="Seed for --shuffle. Default: 42.")
+    annotate_parser.add_argument("--annotator", default=os.environ.get("USER", ""), help="Recorded in each row. Default: $USER.")
+    annotate_parser.add_argument("--output", default="data/reference_trajectories.jsonl", help="Local JSONL the annotations are written to.")
+    annotate_parser.add_argument("--hf_output_repo_id", default=None, help="If set, push --output to this repo after each save.")
+    annotate_parser.add_argument("--save_every", type=int, default=16, help="Upload to --hf_output_repo_id after every N items.")
+    annotate_parser.add_argument("--port", type=int, default=7860, help="Port for the Gradio server. Default: 7860.")
 
-    parser.add_argument("--input_dataset", required=True, help="HuggingFace dataset IDwith agent trace fields.")
-    parser.add_argument("--split", default="train", help="HuggingFace ID split.")
-    parser.add_argument("--limit", type=int, default=None, help="Annotate at most N rows")
-    parser.add_argument("--trajectory_column", default="agent_trace", help="Record field holding list of trajectory steps.")
-    parser.add_argument("--shuffle", action="store_true", help="Shuffle rows before applying --limit.")
-    parser.add_argument("--seed", type=int, default=42, help="Seed for --shuffle. Default: 42.")
-    parser.add_argument("--annotator", default=os.environ.get("USER", ""), help="Recorded in each row. Default: $USER.")
-    parser.add_argument("--hf_output_repo_id", default=None, help="If set, push --output to this repo after each save.")
-    parser.add_argument("--port", type=int, default=7860, help="Port for the Gradio server. Default: 7860.")
-    parser.add_argument("--save_every", type=int, default=16, help="Upload to --hf_output_repo_id after every N items.")
+    upload_parser = subparser.add_parser("upload", help="Push an annotation JSONL to the HuggingFace Hub.", formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    upload_parser.add_argument("jsonl_path", help="Local annotation JSONL to upload.")
+    upload_parser.add_argument("--hf_output_repo_id", required=True, help="Target HuggingFace dataset repo id.")
+    upload_parser.add_argument("--append", action="store_true", help="Merge with existing rows and dedupe by id (newer wins).")
     # fmt: on
     return parser.parse_args()
 
 
 def main():
-    pass
+    args = get_args()
 
 
 if __name__ == "__main__":
