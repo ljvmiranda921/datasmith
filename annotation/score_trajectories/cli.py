@@ -22,6 +22,7 @@ def get_args():
     parser.add_argument("--annotator", default=os.environ.get("USER", ""), help="Recorded in each row. Default: $USER.")
     parser.add_argument("--hf_output_repo_id", default=None, help="If set, push --output to this repo after each save.")
     parser.add_argument("--port", type=int, default=7860, help="Port for the Gradio server. Default: 7860.")
+    parser.add_argument("--save_every", type=int, default=16, help="Upload to --hf_output_repo_id after every N items.")
     # fmt: on
     return parser.parse_args()
 
