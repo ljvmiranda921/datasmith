@@ -1,10 +1,12 @@
 import os
 import argparse
 import logging
+from pathlib import Path
 
 
 import gradio as gr
 from datasets import Dataset, load_dataset
+from smith.utils.dataloader import push_jsonl_to_hub
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
@@ -38,6 +40,13 @@ def get_args():
 
 def main():
     args = get_args()
+    if args.command == "upload":
+        push_jsonl_to_hub(
+            Path(args.jsonl_path),
+            args.hf_output_repo_id,
+            config_name="default",
+            append=args.append,
+        )
 
 
 if __name__ == "__main__":
