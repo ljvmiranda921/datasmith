@@ -18,40 +18,24 @@ log = logging.getLogger(__name__)
 
 RUBRIC: dict[str, str] = {
     "evidence_groundedness": (
-        "Whether the factual claims, cultural references, and content of the synthesized "
-        "dialogue are supported by information the agent actually retrieved through tools, "
-        "rather than asserted from the model's priors. High = the dialogue's substantive "
-        "content traces back to tool outputs, and when the agent lacked a fact it searched "
-        "instead of guessing; low = key claims are unsupported, fabricated, or contradicted "
-        "by the retrieved evidence."
+        "Are the claims, cultural references, and content of the synthesized "
+        "dialogue are supported by information the agent actually retrieved through tools?"
     ),
     "research_density": (
-        "The proportion of the agent's retrieved information that is relevant and useful for "
-        "producing the sample. High = retrievals are on-target and directly inform the "
-        "synthesis; low = noisy, off-topic, or padded with weakly relevant results that do "
-        "not contribute."
+        "Does a large proportion of the agent's retrieved information relevant and useful for "
+        "producing the sample?"
     ),
     "non_redundancy_efficiency": (
-        "How efficiently the trajectory uses its tool calls. High = each query adds new "
-        "information and research progresses without repetition; low = duplicate or "
-        "near-duplicate queries and wheel-spinning that do not advance the synthesis."
+        "Is the agent efficient in using tool calls during the whole trajectory? Does it constantly repeat tool-use calls in an irrelevant manner?"
     ),
     "cultural_linguistic_localization": (
-        "Whether the research trajectory led to a synthesized dialogue that is authentic to "
-        "the target language and culture. High = natural, correct target-language usage with "
-        "culturally apt references localized to native speakers, backed by linguistic and "
-        "cultural tool use; low = translationese, generic or Western-default framing, or "
-        "language errors that betray ungrounded generation."
+        "Does the research trajectory lead to a dialogue that is authentic to "
+        "the target language and culture? Is the use of language fluent and apt to the target language?"
     ),
 }
 
 DIMENSIONS = tuple(RUBRIC.keys())
 SCALE = {1: "very poor", 2: "poor", 3: "adequate", 4: "good", 5: "excellent"}
-
-
-ANNOTATION_CSS = """
-* { font-family: Arial, sans-serif !important; }
-"""
 
 
 def get_args():
@@ -105,7 +89,7 @@ def main():
         save_every=args.save_every,
         anonymize=args.anonymize,
     )
-    app.launch(server_port=args.port, theme="allenai/gradio-theme", css=ANNOTATION_CSS)  # fmt: skip
+    app.launch(server_port=args.port, theme="allenai/gradio-theme")
 
 
 def build_app(
@@ -154,12 +138,14 @@ def build_app(
         progress = gr.Markdown()
         score_radios = []
         justification_boxes = []
-        for dimension in DIMENSIONS:
-            gr.Markdown(f"### {dimension.replace('_', ' ').title()}\n\n*{RUBRIC[dimension]}*")  # fmt: skip
-            score_radios.append(gr.Radio(choices=[1, 2, 3, 4, 5], label="Score", info=f"1 = {SCALE[1]} … 5 = {SCALE[5]}"))  # fmt: skip
-            justification_boxes.append(gr.Textbox(label="Justification (optional)", lines=2))  # fmt: skip
+        with gr.Row(equal_height=True):
+            for dimension in DIMENSIONS:
+                with gr.Column():
+                    gr.Markdown(f"### {dimension.replace('_', ' ').title()}\n\n*{RUBRIC[dimension]}*")  # fmt: skip
+                    score_radios.append(gr.Radio(choices=[1, 2, 3, 4, 5], label="Score", info=f"1 = {SCALE[1]} … 5 = {SCALE[5]}"))  # fmt: skip
+                    justification_boxes.append(gr.Textbox(label="Justification (optional)", lines=2, interactive=True))  # fmt: skip
         # label_radio = gr.Radio(choices=[1, 2, 3, 4, 5], label="Overall label")  # fmt: skip
-        notes_box = gr.Textbox(label="Notes (optional)", lines=2)
+        notes_box = gr.Textbox(label="Notes (optional)", lines=2, interactive=True)
         with gr.Row():
             back_button = gr.Button("Back")
             skip_button = gr.Button("Skip")
