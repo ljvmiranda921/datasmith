@@ -58,6 +58,11 @@ FORCE_LIGHT_THEME_JS = """
 }
 """
 
+ANNOTATION_CSS = """
+:root { --chiablue: #254eff; --chiacream: #f8ecda; }
+* { font-family: Arial, sans-serif !important; }
+"""
+
 
 def get_args():
     # fmt: off
@@ -110,7 +115,7 @@ def main():
         save_every=args.save_every,
         anonymize=args.anonymize,
     )
-    app.launch(server_port=args.port, theme="allenai/gradio-theme", js=FORCE_LIGHT_THEME_JS)  # fmt: skip
+    app.launch(server_port=args.port, theme="allenai/gradio-theme", js=FORCE_LIGHT_THEME_JS, css=ANNOTATION_CSS)  # fmt: skip
 
 
 def build_app(
@@ -156,12 +161,12 @@ def build_app(
                 gr.Markdown("### Generation Phase")
                 convo_chat = gr.Chatbot(show_label=False, height=520)
 
-        with gr.Group():
+        with gr.Group(elem_classes=["annotation-panel"]):
             progress = gr.Markdown()
             score_radios = []
             justification_boxes = []
             for dimension in DIMENSIONS:
-                with gr.Group():
+                with gr.Group(elem_classes=["criterion"]):
                     gr.Markdown(f"### {dimension.replace('_', ' ').title()}\n\n*{RUBRIC[dimension]}*")  # fmt: skip
                     score_radios.append(gr.Radio(choices=[1, 2, 3, 4, 5], label="Score", info=f"1 = {SCALE[1]} … 5 = {SCALE[5]}"))  # fmt: skip
                     justification_boxes.append(gr.Textbox(label="Justification (optional)", lines=2))  # fmt: skip
@@ -175,7 +180,10 @@ def build_app(
         def _show(pos: int, saved: int) -> tuple:
             if pos < len(todo_records):
                 record = todo_records[pos]
-                meta = " · ".join(filter(None, [f"`{str(record.get('id', ''))[:12]}`", record.get("language", ""), record.get("model", "")]))  # fmt: skip
+                if anonymize:
+                    meta = record.get("language", "")
+                else:
+                    meta = " · ".join(filter(None, [f"`{str(record.get('id', ''))[:12]}`", record.get("language", ""), record.get("model", "")]))  # fmt: skip
                 header_md = f"{meta}\n\n**Seed:** {record.get('seed_prompt', '')}"
                 trace_messages = build_trace_messages(record.get(trajectory_column))
                 convo = record.get("messages") or []
