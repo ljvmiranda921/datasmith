@@ -30,7 +30,7 @@ RUBRIC: dict[str, str] = {
     ),
     "cultural_linguistic_localization": (
         "Does the research trajectory lead to a dialogue that is authentic to "
-        "the target language and culture? Is the use of language fluent and apt to the target language?"
+        "the target language and culture? Is the usage fluent and apt to the target language?"
     ),
 }
 
