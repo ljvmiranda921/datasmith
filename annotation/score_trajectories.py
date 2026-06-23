@@ -48,6 +48,16 @@ RUBRIC: dict[str, str] = {
 DIMENSIONS = tuple(RUBRIC.keys())
 SCALE = {1: "very poor", 2: "poor", 3: "adequate", 4: "good", 5: "excellent"}
 
+FORCE_LIGHT_THEME_JS = """
+() => {
+    const url = new URL(window.location);
+    if (url.searchParams.get('__theme') !== 'light') {
+        url.searchParams.set('__theme', 'light');
+        window.location.replace(url.href);
+    }
+}
+"""
+
 
 def get_args():
     # fmt: off
@@ -60,6 +70,7 @@ def get_args():
     annotate_parser.add_argument("--limit", type=int, default=None, help="Annotate at most N rows.")
     annotate_parser.add_argument("--trajectory_column", default="agent_trace", help="Record field holding list of trajectory steps.")
     annotate_parser.add_argument("--shuffle", action="store_true", help="Shuffle rows before applying --limit.")
+    annotate_parser.add_argument("--anonymize", action="store_true", help="Remove any trace of source data (useful for creating anonymous versions for submission).")
     annotate_parser.add_argument("--seed", type=int, default=42, help="Seed for --shuffle. Default: 42.")
     annotate_parser.add_argument("--annotator", default=os.environ.get("USER", ""), help="Recorded in each row. Default: $USER.")
     annotate_parser.add_argument("--output", default="data/reference_trajectories.jsonl", help="Local JSONL the annotations are written to.")
@@ -97,8 +108,9 @@ def main():
         annotator=args.annotator,
         hf_output_repo_id=args.hf_output_repo_id,
         save_every=args.save_every,
+        anonymize=args.anonymize,
     )
-    app.launch(server_port=args.port)
+    app.launch(server_port=args.port, theme="allenai/gradio-theme", js=FORCE_LIGHT_THEME_JS)  # fmt: skip
 
 
 def build_app(
@@ -113,6 +125,7 @@ def build_app(
     limit: int | None = None,
     trajectory_column: str = "agent_trace",
     seed: int = 42,
+    anonymize: bool = False,
 ) -> gr.Blocks:
     records = list(load_dataset(dataset, split=split))
     if shuffle:
@@ -124,30 +137,40 @@ def build_app(
     todo_records = [record for record in records if str(record.get("id")) not in done_ids]  # fmt: skip
     log.info(f"Loaded {len(records)} rows; {len(todo_records)} left to annotate ({len(records) - len(todo_records)} already done)")  # fmt: skip
 
-    with gr.Blocks(title="Score trajectories", theme="allenai/gradio-theme", analytics_enabled=False) as app:  # fmt: skip
-        gr.Markdown(f"## Score trajectories: {dataset}")
+    with gr.Blocks(
+        title="Score DataSmith Trajectories", analytics_enabled=False
+    ) as app:
+        intro = "## Score the quality of DataSmith Trajectories\n\nRead the Research Phase (the agent's thinking and tool calls) and the Generation Phase (the resulting dialogue), then score every dimension below and click Save & next."  # fmt: skip
+        if not anonymize:
+            intro += f"\n\nSource: `{dataset}`"
+        gr.Markdown(intro)
         pos_state = gr.State(0)
         saved_state = gr.State(0)
+        header = gr.Markdown(height=160, container=True)
+
         with gr.Row():
-            with gr.Column(scale=3):
-                header = gr.Markdown()
-                trace_chat = gr.Chatbot(label="Research Phase", height=620)
-            with gr.Column(scale=2):
-                with gr.Accordion("Generation Phase", open=True):
-                    convo_chat = gr.Chatbot(show_label=False, height=300)
-                progress = gr.Markdown()
-                score_radios = []
-                justification_boxes = []
-                for dimension in DIMENSIONS:
-                    gr.Markdown(f"**{dimension.replace('_', ' ').title()}**\n\n{RUBRIC[dimension]}")  # fmt: skip
-                    score_radios.append(gr.Radio(choices=[1, 2, 3, 4, 5], label=f"score (1={SCALE[1]} … 5={SCALE[5]})"))  # fmt: skip
-                    justification_boxes.append(gr.Textbox(label="justification (optional)", lines=2))  # fmt: skip
-                label_radio = gr.Radio(choices=["good", "middle", "bad"], label="overall label (optional)")  # fmt: skip
-                notes_box = gr.Textbox(label="notes (optional)", lines=2)
-                with gr.Row():
-                    back_button = gr.Button("<- Back")
-                    skip_button = gr.Button("Skip ->")
-                    save_button = gr.Button("Save & next", variant="primary")
+            with gr.Column():
+                gr.Markdown("### Research Phase")
+                trace_chat = gr.Chatbot(show_label=False, height=520, group_consecutive_messages=False)  # fmt: skip
+            with gr.Column():
+                gr.Markdown("### Generation Phase")
+                convo_chat = gr.Chatbot(show_label=False, height=520)
+
+        with gr.Group():
+            progress = gr.Markdown()
+            score_radios = []
+            justification_boxes = []
+            for dimension in DIMENSIONS:
+                with gr.Group():
+                    gr.Markdown(f"### {dimension.replace('_', ' ').title()}\n\n*{RUBRIC[dimension]}*")  # fmt: skip
+                    score_radios.append(gr.Radio(choices=[1, 2, 3, 4, 5], label="Score", info=f"1 = {SCALE[1]} … 5 = {SCALE[5]}"))  # fmt: skip
+                    justification_boxes.append(gr.Textbox(label="Justification (optional)", lines=2))  # fmt: skip
+            label_radio = gr.Radio(choices=["good", "middle", "bad"], label="Overall label (optional)")  # fmt: skip
+            notes_box = gr.Textbox(label="Notes (optional)", lines=2)
+            with gr.Row():
+                back_button = gr.Button("<- Back")
+                skip_button = gr.Button("Skip ->")
+                save_button = gr.Button("Save & next", variant="primary")
 
         def _show(pos: int, saved: int) -> tuple:
             if pos < len(todo_records):
@@ -218,11 +241,9 @@ def build_trace_messages(trace: list) -> list[dict]:
             arguments = ", ".join(f"{key}={json.dumps(value, ensure_ascii=False)}" for key, value in (step.get("arguments") or {}).items())  # fmt: skip
             messages.append({"role": "assistant", "content": f"`{step.get('name', '')}({arguments})`", "metadata": {"title": f"🔧 tool_call · {step.get('name', '')}"}})  # fmt: skip
         elif kind == "tool_result":
-            messages.append({"role": "assistant", "content": step.get("content", ""), "metadata": {"title": f"📄 tool_result · {step.get('name', '')}"}})  # fmt: skip
+            messages.append({"role": "user", "content": step.get("content", ""), "metadata": {"title": f"📄 tool_result · {step.get('name', '')}"}})  # fmt: skip
         elif kind == "thinking":
             messages.append({"role": "assistant", "content": step.get("content", ""), "metadata": {"title": "🧠 thinking"}})  # fmt: skip
-        else:
-            messages.append({"role": "assistant", "content": step.get("content", "")})
     return messages
 
 
