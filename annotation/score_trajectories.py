@@ -13,6 +13,38 @@ from smith.utils.dataloader import push_jsonl_to_hub
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
 
+RUBRIC: dict[str, str] = {
+    "evidence_groundedness": (
+        "Whether the factual claims, cultural references, and content of the synthesized "
+        "dialogue are supported by information the agent actually retrieved through tools, "
+        "rather than asserted from the model's priors. High = the dialogue's substantive "
+        "content traces back to tool outputs, and when the agent lacked a fact it searched "
+        "instead of guessing; low = key claims are unsupported, fabricated, or contradicted "
+        "by the retrieved evidence."
+    ),
+    "research_density": (
+        "The proportion of the agent's retrieved information that is relevant and useful for "
+        "producing the sample. High = retrievals are on-target and directly inform the "
+        "synthesis; low = noisy, off-topic, or padded with weakly relevant results that do "
+        "not contribute."
+    ),
+    "non_redundancy_efficiency": (
+        "How efficiently the trajectory uses its tool calls. High = each query adds new "
+        "information and research progresses without repetition; low = duplicate or "
+        "near-duplicate queries and wheel-spinning that do not advance the synthesis."
+    ),
+    "cultural_linguistic_localization": (
+        "Whether the research trajectory led to a synthesized dialogue that is authentic to "
+        "the target language and culture. High = natural, correct target-language usage with "
+        "culturally apt references localized to native speakers, backed by linguistic and "
+        "cultural tool use; low = translationese, generic or Western-default framing, or "
+        "language errors that betray ungrounded generation."
+    ),
+}
+
+DIMENSIONS = tuple(RUBRIC)
+SCALE = {1: "very poor", 2: "poor", 3: "adequate", 4: "good", 5: "excellent"}
+
 
 def get_args():
     # fmt: off
@@ -91,7 +123,12 @@ def build_app(
 
             with gr.Column(scale=2):
                 with gr.Accordion("Final conversation", open=True):
-                    pass
+                    convo_chat = gr.Chatbot(
+                        type="messages", show_label=False, height=300
+                    )
+                progress = gr.Markdown()
+
+                score_inputs = []
 
 
 def get_annotated_ids(
