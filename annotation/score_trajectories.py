@@ -151,21 +151,19 @@ def build_app(
                 gr.Markdown("### Generation Phase")
                 convo_chat = gr.Chatbot(show_label=False, height=520)
 
-        with gr.Group():
-            progress = gr.Markdown()
-            score_radios = []
-            justification_boxes = []
-            for dimension in DIMENSIONS:
-                with gr.Group():
-                    gr.Markdown(f"### {dimension.replace('_', ' ').title()}\n\n*{RUBRIC[dimension]}*")  # fmt: skip
-                    score_radios.append(gr.Radio(choices=[1, 2, 3, 4, 5], label="Score", info=f"1 = {SCALE[1]} … 5 = {SCALE[5]}"))  # fmt: skip
-                    justification_boxes.append(gr.Textbox(label="Justification (optional)", lines=2))  # fmt: skip
-            label_radio = gr.Radio(choices=[1, 2, 3, 4, 5], label="Overall label")  # fmt: skip
-            notes_box = gr.Textbox(label="Notes (optional)", lines=2)
-            with gr.Row():
-                back_button = gr.Button("Back")
-                skip_button = gr.Button("Skip")
-                save_button = gr.Button("Save & next", variant="primary")
+        progress = gr.Markdown()
+        score_radios = []
+        justification_boxes = []
+        for dimension in DIMENSIONS:
+            gr.Markdown(f"### {dimension.replace('_', ' ').title()}\n\n*{RUBRIC[dimension]}*")  # fmt: skip
+            score_radios.append(gr.Radio(choices=[1, 2, 3, 4, 5], label="Score", info=f"1 = {SCALE[1]} … 5 = {SCALE[5]}"))  # fmt: skip
+            justification_boxes.append(gr.Textbox(label="Justification (optional)", lines=2))  # fmt: skip
+        # label_radio = gr.Radio(choices=[1, 2, 3, 4, 5], label="Overall label")  # fmt: skip
+        notes_box = gr.Textbox(label="Notes (optional)", lines=2)
+        with gr.Row():
+            back_button = gr.Button("Back")
+            skip_button = gr.Button("Skip")
+            save_button = gr.Button("Save & next", variant="primary")
 
         def _show(pos: int, saved: int) -> tuple:
             if pos < len(todo_records):
@@ -184,7 +182,7 @@ def build_app(
             resets = (
                 [gr.update(value=None) for _ in DIMENSIONS]
                 + [gr.update(value="") for _ in DIMENSIONS]
-                + [gr.update(value=None), gr.update(value="")]
+                + [gr.update(value="")]
             )
             return (pos, saved, header_md, trace_messages, convo, progress_md, *resets)
 
@@ -193,11 +191,11 @@ def build_app(
                 return _show(pos, saved)
             count = len(DIMENSIONS)
             scores, justifications = values[:count], values[count : 2 * count]
-            label, notes = values[2 * count], values[2 * count + 1]
+            notes = values[2 * count]
             if any(score is None for score in scores):
                 gr.Warning("Score every dimension before saving.")
                 return (pos, saved, *(gr.update() for _ in outputs[2:]))
-            record = build_record(todo_records[pos], scores, justifications, label, notes, annotator, trajectory_column, dataset)  # fmt: skip
+            record = build_record(todo_records[pos], scores, justifications, notes, annotator, trajectory_column, dataset)  # fmt: skip
             save_annotation(output, record)
             saved += 1
             if hf_output_repo_id and save_every and saved % save_every == 0:
@@ -207,7 +205,7 @@ def build_app(
                     log.warning(f"Hub push failed ({type(e).__name__}: {e}); annotations are safe locally")  # fmt: skip
             return _show(pos + 1, saved)
 
-        score_widgets = [*score_radios, *justification_boxes, label_radio, notes_box]
+        score_widgets = [*score_radios, *justification_boxes, notes_box]
         outputs = [pos_state, saved_state, header, trace_chat, convo_chat, progress, *score_widgets]  # fmt: skip
         app.load(_show, inputs=[pos_state, saved_state], outputs=outputs)
         save_button.click(_save_and_next, inputs=[pos_state, saved_state, *score_widgets], outputs=outputs)  # fmt: skip
@@ -245,7 +243,7 @@ def build_trace_messages(trace: list) -> list[dict]:
     return messages
 
 
-def build_record(record: dict, scores, justifications, label, notes, annotator: str, trajectory_column: str, input_dataset: str) -> dict:  # fmt: skip
+def build_record(record: dict, scores, justifications, notes, annotator: str, trajectory_column: str, input_dataset: str) -> dict:  # fmt: skip
     return {
         "id": record.get("id"),
         "input_dataset": input_dataset,
@@ -261,7 +259,6 @@ def build_record(record: dict, scores, justifications, label, notes, annotator: 
             }
             for i, dimension in enumerate(DIMENSIONS)
         },
-        "label": label or None,
         "notes": notes or "",
         "annotator": annotator,
         "annotated_at": datetime.datetime.now().isoformat(timespec="seconds"),
