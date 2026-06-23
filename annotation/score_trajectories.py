@@ -1,4 +1,5 @@
 import os
+import random
 import argparse
 import logging
 from pathlib import Path
@@ -65,6 +66,18 @@ def build_app(
     seed: int = 42,
 ) -> gr.Blocks:
     records = list(load_dataset(dataset, split=split))
+    if shuffle:
+        random.Random(seed).shuffle(records)
+    if limit is not None:
+        records = records[:limit]
+
+
+def get_annotated_ids(
+    output_path: str, hf_output_repo_id: str | None = None
+) -> set[str]:
+    ids = set()
+    if Path(output_path).exists():
+        ids.update(str(r.get("id")) for r in load_jsonl(output_path))
 
 
 if __name__ == "__main__":
