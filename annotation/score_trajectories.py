@@ -72,6 +72,9 @@ def build_app(
     if limit is not None:
         records = records[:limit]
 
+    done_ids = get_annotated_ids(output, hf_output_repo_id)
+    to_do = []
+
 
 def get_annotated_ids(
     output_path: str,
@@ -80,10 +83,10 @@ def get_annotated_ids(
     """Get IDs that are already done annotation"""
     ids = set()
     if Path(output_path).exists():
-        ids.update(str(r.get("id")) for r in srsly.read_jsonl(output_path))
+        ids.update(str(record.get("id")) for record in srsly.read_jsonl(output_path))
     if hf_output_repo_id:
         try:
-            ids.update(str(r["id"]) for r in load_dataset(hf_output_repo_id, split="train"))  # fmt: skip
+            ids.update(str(record["id"]) for record in load_dataset(hf_output_repo_id, split="train"))  # fmt: skip
         except Exception as e:
             log.info(f"No existing annotations at {hf_output_repo_id} ({type(e).__name__})")  # fmt: skip
     return ids
