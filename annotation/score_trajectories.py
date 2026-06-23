@@ -89,7 +89,7 @@ def main():
         save_every=args.save_every,
         anonymize=args.anonymize,
     )
-    app.launch(server_port=args.port, theme="allenai/gradio-theme")
+    app.launch(server_port=args.port, theme="allenai/gradio-theme", width="70%")
 
 
 def build_app(
@@ -117,7 +117,7 @@ def build_app(
     log.info(f"Loaded {len(records)} rows; {len(todo_records)} left to annotate ({len(records) - len(todo_records)} already done)")  # fmt: skip
 
     with gr.Blocks(
-        title="Score DataSmith Trajectories", analytics_enabled=False
+        title="Score DataSmith Trajectories", analytics_enabled=False, fill_width=False
     ) as app:
         intro = "## Score the quality of DataSmith Trajectories\n\nRead the Research Phase (the agent's thinking and tool calls) and the Generation Phase (the resulting dialogue), then score every dimension below and click Save & next."  # fmt: skip
         if not anonymize:
@@ -221,11 +221,11 @@ def build_trace_messages(trace: list) -> list[dict]:
         kind = step.get("type", "")
         if kind == "tool_call":
             arguments = ", ".join(f"{key}={json.dumps(value, ensure_ascii=False)}" for key, value in (step.get("arguments") or {}).items())  # fmt: skip
-            messages.append({"role": "assistant", "content": f"`{step.get('name', '')}({arguments})`", "metadata": {"title": f"🔧 tool_call · {step.get('name', '')}"}})  # fmt: skip
+            messages.append({"role": "user", "content": f"`{step.get('name', '')}({arguments})`", "metadata": {"title": f"🔧 tool_call · {step.get('name', '')}"}})  # fmt: skip
         elif kind == "tool_result":
-            messages.append({"role": "user", "content": step.get("content", ""), "metadata": {"title": f"📄 tool_result · {step.get('name', '')}"}})  # fmt: skip
+            messages.append({"role": "assistant", "content": step.get("content", ""), "metadata": {"title": f"📄 tool_result · {step.get('name', '')}"}})  # fmt: skip
         elif kind == "thinking":
-            messages.append({"role": "assistant", "content": step.get("content", ""), "metadata": {"title": "🧠 thinking"}})  # fmt: skip
+            messages.append({"role": "user", "content": step.get("content", ""), "metadata": {"title": "🧠 thinking"}})  # fmt: skip
     return messages
 
 
