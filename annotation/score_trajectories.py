@@ -48,18 +48,8 @@ RUBRIC: dict[str, str] = {
 DIMENSIONS = tuple(RUBRIC.keys())
 SCALE = {1: "very poor", 2: "poor", 3: "adequate", 4: "good", 5: "excellent"}
 
-FORCE_LIGHT_THEME_JS = """
-() => {
-    const url = new URL(window.location);
-    if (url.searchParams.get('__theme') !== 'light') {
-        url.searchParams.set('__theme', 'light');
-        window.location.replace(url.href);
-    }
-}
-"""
 
 ANNOTATION_CSS = """
-:root { --chiablue: #254eff; --chiacream: #f8ecda; }
 * { font-family: Arial, sans-serif !important; }
 """
 
@@ -115,7 +105,7 @@ def main():
         save_every=args.save_every,
         anonymize=args.anonymize,
     )
-    app.launch(server_port=args.port, theme="allenai/gradio-theme", js=FORCE_LIGHT_THEME_JS, css=ANNOTATION_CSS)  # fmt: skip
+    app.launch(server_port=args.port, theme="allenai/gradio-theme", css=ANNOTATION_CSS)  # fmt: skip
 
 
 def build_app(
@@ -161,20 +151,20 @@ def build_app(
                 gr.Markdown("### Generation Phase")
                 convo_chat = gr.Chatbot(show_label=False, height=520)
 
-        with gr.Group(elem_classes=["annotation-panel"]):
+        with gr.Group():
             progress = gr.Markdown()
             score_radios = []
             justification_boxes = []
             for dimension in DIMENSIONS:
-                with gr.Group(elem_classes=["criterion"]):
+                with gr.Group():
                     gr.Markdown(f"### {dimension.replace('_', ' ').title()}\n\n*{RUBRIC[dimension]}*")  # fmt: skip
                     score_radios.append(gr.Radio(choices=[1, 2, 3, 4, 5], label="Score", info=f"1 = {SCALE[1]} … 5 = {SCALE[5]}"))  # fmt: skip
                     justification_boxes.append(gr.Textbox(label="Justification (optional)", lines=2))  # fmt: skip
-            label_radio = gr.Radio(choices=["good", "middle", "bad"], label="Overall label (optional)")  # fmt: skip
+            label_radio = gr.Radio(choices=[1, 2, 3, 4, 5], label="Overall label")  # fmt: skip
             notes_box = gr.Textbox(label="Notes (optional)", lines=2)
             with gr.Row():
-                back_button = gr.Button("<- Back")
-                skip_button = gr.Button("Skip ->")
+                back_button = gr.Button("Back")
+                skip_button = gr.Button("Skip")
                 save_button = gr.Button("Save & next", variant="primary")
 
         def _show(pos: int, saved: int) -> tuple:
