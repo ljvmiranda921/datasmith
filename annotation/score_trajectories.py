@@ -13,6 +13,7 @@ from datasets import load_dataset
 from smith.utils.dataloader import push_jsonl_to_hub
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)
 log = logging.getLogger(__name__)
 
 RUBRIC: dict[str, str] = {
@@ -123,19 +124,17 @@ def build_app(
     todo_records = [record for record in records if str(record.get("id")) not in done_ids]  # fmt: skip
     log.info(f"Loaded {len(records)} rows; {len(todo_records)} left to annotate ({len(records) - len(todo_records)} already done)")  # fmt: skip
 
-    with gr.Blocks(title="Score trajectories", theme="allenai/gradio-theme") as app:
+    with gr.Blocks(title="Score trajectories", theme="allenai/gradio-theme", analytics_enabled=False) as app:  # fmt: skip
         gr.Markdown(f"## Score trajectories: {dataset}")
         pos_state = gr.State(0)
         saved_state = gr.State(0)
         with gr.Row():
             with gr.Column(scale=3):
                 header = gr.Markdown()
-                trace_chat = gr.Chatbot(type="messages", label="Research Phase", height=620)  # fmt: skip
+                trace_chat = gr.Chatbot(label="Research Phase", height=620)
             with gr.Column(scale=2):
                 with gr.Accordion("Generation Phase", open=True):
-                    convo_chat = gr.Chatbot(
-                        type="messages", show_label=False, height=300
-                    )
+                    convo_chat = gr.Chatbot(show_label=False, height=300)
                 progress = gr.Markdown()
                 score_radios = []
                 justification_boxes = []
