@@ -73,7 +73,8 @@ def build_app(
         records = records[:limit]
 
     done_ids = get_annotated_ids(output, hf_output_repo_id)
-    to_do = []
+    todo_ids = [record for record in records if str(record.get("id")) not in done_ids]
+    log.info(f"Loaded {len(records)} rows; {len(todo_ids)} left to annotate ({len(records) - len(todo_ids)} already done)")  # fmt: skip
 
 
 def get_annotated_ids(
