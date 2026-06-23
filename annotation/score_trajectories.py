@@ -6,6 +6,7 @@ from pathlib import Path
 
 
 import gradio as gr
+import srsly
 from datasets import Dataset, load_dataset
 from smith.utils.dataloader import push_jsonl_to_hub
 
@@ -73,11 +74,19 @@ def build_app(
 
 
 def get_annotated_ids(
-    output_path: str, hf_output_repo_id: str | None = None
+    output_path: str,
+    hf_output_repo_id: str | None = None,
 ) -> set[str]:
+    """Get IDs that are already done annotation"""
     ids = set()
     if Path(output_path).exists():
-        ids.update(str(r.get("id")) for r in load_jsonl(output_path))
+        ids.update(str(r.get("id")) for r in srsly.read_jsonl(output_path))
+    if hf_output_repo_id:
+        try:
+            ids.update(str(r["id"]) for r in load_dataset(hf_output_repo_id, split="train"))  # fmt: skip
+        except Exception as e:
+            log.info(f"No existing annotations at {hf_output_repo_id} ({type(e).__name__})")  # fmt: skip
+    return ids
 
 
 if __name__ == "__main__":
