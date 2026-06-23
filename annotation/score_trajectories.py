@@ -76,6 +76,23 @@ def build_app(
     todo_ids = [record for record in records if str(record.get("id")) not in done_ids]
     log.info(f"Loaded {len(records)} rows; {len(todo_ids)} left to annotate ({len(records) - len(todo_ids)} already done)")  # fmt: skip
 
+    with gr.Blocks(
+        title="Score trajectories",
+        theme=gr.themes.Soft(primary_hue="teal"),
+    ) as app:
+        gr.Markdown(f"## Score trajectories: {dataset}")
+        pos_state = gr.State(0)
+        saved_state = gr.State(0)
+
+        with gr.Row():
+            with gr.Column(scale=3):
+                header = gr.Markdown()
+                trace_chat = gr.Chatbot(type="messages", label="Research Trace", height=620)  # fmt: skip
+
+            with gr.Column(scale=2):
+                with gr.Accordion("Final conversation", open=True):
+                    pass
+
 
 def get_annotated_ids(
     output_path: str,
