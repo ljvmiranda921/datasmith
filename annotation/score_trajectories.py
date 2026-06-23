@@ -48,6 +48,24 @@ def main():
             append=args.append,
         )
 
+    app = build_app()
+
+
+def build_app(
+    dataset: str,
+    *,
+    shuffle: bool,
+    annotator: str,
+    hf_output_repo_id: str | None,
+    save_every: int = 16,
+    output: str = "data/reference_trajectories.jsonl",
+    split: str = "train",
+    limit: int | None = None,
+    trajectory_column: str = "agent_trace",
+    seed: int = 42,
+) -> gr.Blocks:
+    records = list(load_dataset(dataset, split=split))
+
 
 if __name__ == "__main__":
     main()
