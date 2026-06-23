@@ -1,13 +1,15 @@
+import argparse
+import datetime
+import json
+import logging
 import os
 import random
-import argparse
-import logging
 from pathlib import Path
-
 
 import gradio as gr
 import srsly
-from datasets import Dataset, load_dataset
+from datasets import load_dataset
+
 from smith.utils.dataloader import push_jsonl_to_hub
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -42,7 +44,7 @@ RUBRIC: dict[str, str] = {
     ),
 }
 
-DIMENSIONS = tuple(RUBRIC)
+DIMENSIONS = tuple(RUBRIC.keys())
 SCALE = {1: "very poor", 2: "poor", 3: "adequate", 4: "good", 5: "excellent"}
 
 
@@ -52,16 +54,16 @@ def get_args():
     subparser = parser.add_subparsers(dest="command", required=True)
 
     annotate_parser = subparser.add_parser("annotate", help="Launch the Gradio annotation UI.", formatter_class=argparse.ArgumentDefaultsHelpFormatter)
-    annotate_parser.add_argument("--input_dataset", required=True, help="HuggingFace dataset IDwith agent trace fields.")
+    annotate_parser.add_argument("--input_dataset", required=True, help="HuggingFace dataset ID with agent trace fields.")
     annotate_parser.add_argument("--split", default="train", help="HuggingFace ID split.")
-    annotate_parser.add_argument("--limit", type=int, default=None, help="Annotate at most N rows")
+    annotate_parser.add_argument("--limit", type=int, default=None, help="Annotate at most N rows.")
     annotate_parser.add_argument("--trajectory_column", default="agent_trace", help="Record field holding list of trajectory steps.")
     annotate_parser.add_argument("--shuffle", action="store_true", help="Shuffle rows before applying --limit.")
     annotate_parser.add_argument("--seed", type=int, default=42, help="Seed for --shuffle. Default: 42.")
     annotate_parser.add_argument("--annotator", default=os.environ.get("USER", ""), help="Recorded in each row. Default: $USER.")
     annotate_parser.add_argument("--output", default="data/reference_trajectories.jsonl", help="Local JSONL the annotations are written to.")
-    annotate_parser.add_argument("--hf_output_repo_id", default=None, help="If set, push --output to this repo after each save.")
-    annotate_parser.add_argument("--save_every", type=int, default=16, help="Upload to --hf_output_repo_id after every N items.")
+    annotate_parser.add_argument("--hf_output_repo_id", default=None, help="HuggingFace repo ID to store the outputs.")
+    annotate_parser.add_argument("--save_every", type=int, default=16, help="Upload to --hf_output_repo_id after every N saves.")
     annotate_parser.add_argument("--port", type=int, default=7860, help="Port for the Gradio server. Default: 7860.")
 
     upload_parser = subparser.add_parser("upload", help="Push an annotation JSONL to the HuggingFace Hub.", formatter_class=argparse.ArgumentDefaultsHelpFormatter)
@@ -81,8 +83,21 @@ def main():
             config_name="default",
             append=args.append,
         )
+        return
 
-    app = build_app()
+    app = build_app(
+        dataset=args.input_dataset,
+        split=args.split,
+        limit=args.limit,
+        trajectory_column=args.trajectory_column,
+        output=args.output,
+        shuffle=args.shuffle,
+        seed=args.seed,
+        annotator=args.annotator,
+        hf_output_repo_id=args.hf_output_repo_id,
+        save_every=args.save_every,
+    )
+    app.launch(server_port=args.port)
 
 
 def build_app(
@@ -105,37 +120,86 @@ def build_app(
         records = records[:limit]
 
     done_ids = get_annotated_ids(output, hf_output_repo_id)
-    todo_ids = [record for record in records if str(record.get("id")) not in done_ids]
-    log.info(f"Loaded {len(records)} rows; {len(todo_ids)} left to annotate ({len(records) - len(todo_ids)} already done)")  # fmt: skip
+    todo_records = [record for record in records if str(record.get("id")) not in done_ids]  # fmt: skip
+    log.info(f"Loaded {len(records)} rows; {len(todo_records)} left to annotate ({len(records) - len(todo_records)} already done)")  # fmt: skip
 
-    with gr.Blocks(
-        title="Score trajectories",
-        theme=gr.themes.Soft(primary_hue="teal"),
-    ) as app:
+    with gr.Blocks(title="Score trajectories", theme="allenai/gradio-theme") as app:
         gr.Markdown(f"## Score trajectories: {dataset}")
         pos_state = gr.State(0)
         saved_state = gr.State(0)
-
         with gr.Row():
             with gr.Column(scale=3):
                 header = gr.Markdown()
-                trace_chat = gr.Chatbot(type="messages", label="Research Trace", height=620)  # fmt: skip
-
+                trace_chat = gr.Chatbot(type="messages", label="Research Phase", height=620)  # fmt: skip
             with gr.Column(scale=2):
-                with gr.Accordion("Final conversation", open=True):
+                with gr.Accordion("Generation Phase", open=True):
                     convo_chat = gr.Chatbot(
                         type="messages", show_label=False, height=300
                     )
                 progress = gr.Markdown()
+                score_radios = []
+                justification_boxes = []
+                for dimension in DIMENSIONS:
+                    gr.Markdown(f"**{dimension.replace('_', ' ').title()}**\n\n{RUBRIC[dimension]}")  # fmt: skip
+                    score_radios.append(gr.Radio(choices=[1, 2, 3, 4, 5], label=f"score (1={SCALE[1]} … 5={SCALE[5]})"))  # fmt: skip
+                    justification_boxes.append(gr.Textbox(label="justification (optional)", lines=2))  # fmt: skip
+                label_radio = gr.Radio(choices=["good", "middle", "bad"], label="overall label (optional)")  # fmt: skip
+                notes_box = gr.Textbox(label="notes (optional)", lines=2)
+                with gr.Row():
+                    back_button = gr.Button("<- Back")
+                    skip_button = gr.Button("Skip ->")
+                    save_button = gr.Button("Save & next", variant="primary")
 
-                score_inputs = []
+        def _show(pos: int, saved: int) -> tuple:
+            if pos < len(todo_records):
+                record = todo_records[pos]
+                meta = " · ".join(filter(None, [f"`{str(record.get('id', ''))[:12]}`", record.get("language", ""), record.get("model", "")]))  # fmt: skip
+                header_md = f"{meta}\n\n**Seed:** {record.get('seed_prompt', '')}"
+                trace_messages = build_trace_messages(record.get(trajectory_column))
+                convo = record.get("messages") or []
+            else:
+                header_md, trace_messages, convo = "### All done\nNo more un-scored items in this slice.", [], []  # fmt: skip
+            shown = min(pos + 1, len(todo_records)) if todo_records else 0
+            progress_md = f"**{len(records) - len(todo_records) + saved} / {len(records)}** annotated · item **{shown}** of **{len(todo_records)}** this session"  # fmt: skip
+            resets = (
+                [gr.update(value=None) for _ in DIMENSIONS]
+                + [gr.update(value="") for _ in DIMENSIONS]
+                + [gr.update(value=None), gr.update(value="")]
+            )
+            return (pos, saved, header_md, trace_messages, convo, progress_md, *resets)
+
+        def _save_and_next(pos: int, saved: int, *values):
+            if pos >= len(todo_records):
+                return _show(pos, saved)
+            count = len(DIMENSIONS)
+            scores, justifications = values[:count], values[count : 2 * count]
+            label, notes = values[2 * count], values[2 * count + 1]
+            if any(score is None for score in scores):
+                gr.Warning("Score every dimension before saving.")
+                return (pos, saved, *(gr.update() for _ in outputs[2:]))
+            record = build_record(todo_records[pos], scores, justifications, label, notes, annotator, trajectory_column, dataset)  # fmt: skip
+            save_annotation(output, record)
+            saved += 1
+            if hf_output_repo_id and save_every and saved % save_every == 0:
+                try:
+                    push_jsonl_to_hub(Path(output), hf_output_repo_id, config_name="default", append=True)  # fmt: skip
+                except Exception as e:
+                    log.warning(f"Hub push failed ({type(e).__name__}: {e}); annotations are safe locally")  # fmt: skip
+            return _show(pos + 1, saved)
+
+        score_widgets = [*score_radios, *justification_boxes, label_radio, notes_box]
+        outputs = [pos_state, saved_state, header, trace_chat, convo_chat, progress, *score_widgets]  # fmt: skip
+        app.load(_show, inputs=[pos_state, saved_state], outputs=outputs)
+        save_button.click(_save_and_next, inputs=[pos_state, saved_state, *score_widgets], outputs=outputs)  # fmt: skip
+        skip_button.click(lambda pos, saved: _show(min(pos + 1, len(todo_records)), saved), inputs=[pos_state, saved_state], outputs=outputs)  # fmt: skip
+        back_button.click(lambda pos, saved: _show(max(pos - 1, 0), saved), inputs=[pos_state, saved_state], outputs=outputs)  # fmt: skip
+
+    return app
 
 
 def get_annotated_ids(
-    output_path: str,
-    hf_output_repo_id: str | None = None,
+    output_path: str, hf_output_repo_id: str | None = None
 ) -> set[str]:
-    """Get IDs that are already done annotation"""
     ids = set()
     if Path(output_path).exists():
         ids.update(str(record.get("id")) for record in srsly.read_jsonl(output_path))
@@ -145,6 +209,53 @@ def get_annotated_ids(
         except Exception as e:
             log.info(f"No existing annotations at {hf_output_repo_id} ({type(e).__name__})")  # fmt: skip
     return ids
+
+
+def build_trace_messages(trace: list) -> list[dict]:
+    messages = []
+    for step in trace or []:
+        kind = step.get("type", "")
+        if kind == "tool_call":
+            arguments = ", ".join(f"{key}={json.dumps(value, ensure_ascii=False)}" for key, value in (step.get("arguments") or {}).items())  # fmt: skip
+            messages.append({"role": "assistant", "content": f"`{step.get('name', '')}({arguments})`", "metadata": {"title": f"🔧 tool_call · {step.get('name', '')}"}})  # fmt: skip
+        elif kind == "tool_result":
+            messages.append({"role": "assistant", "content": step.get("content", ""), "metadata": {"title": f"📄 tool_result · {step.get('name', '')}"}})  # fmt: skip
+        elif kind == "thinking":
+            messages.append({"role": "assistant", "content": step.get("content", ""), "metadata": {"title": "🧠 thinking"}})  # fmt: skip
+        else:
+            messages.append({"role": "assistant", "content": step.get("content", "")})
+    return messages
+
+
+def build_record(record: dict, scores, justifications, label, notes, annotator: str, trajectory_column: str, input_dataset: str) -> dict:  # fmt: skip
+    return {
+        "id": record.get("id"),
+        "input_dataset": input_dataset,
+        "seed_prompt": record.get("seed_prompt"),
+        "language": record.get("language"),
+        "model": record.get("model"),
+        "agent_trace": record.get(trajectory_column),
+        "messages": record.get("messages"),
+        "scores": {
+            dimension: {
+                "score": int(scores[i]),
+                "justification": justifications[i] or "",
+            }
+            for i, dimension in enumerate(DIMENSIONS)
+        },
+        "label": label or None,
+        "notes": notes or "",
+        "annotator": annotator,
+        "annotated_at": datetime.datetime.now().isoformat(timespec="seconds"),
+    }
+
+
+def save_annotation(output_path: str, record: dict) -> None:
+    existing = list(srsly.read_jsonl(output_path)) if Path(output_path).exists() else []
+    existing = [row for row in existing if row.get("id") != record["id"]]
+    existing.append(record)
+    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+    srsly.write_jsonl(output_path, existing)
 
 
 if __name__ == "__main__":
