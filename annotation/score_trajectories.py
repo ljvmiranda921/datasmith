@@ -120,7 +120,7 @@ def build_app(
     with gr.Blocks(
         title="Score DataSmith Trajectories", analytics_enabled=False, fill_width=False
     ) as app:
-        intro = "## Score the quality of DataSmith Trajectories\n\nRead the Research Phase (the agent's thinking and tool calls) and the Generation Phase (the resulting dialogue), then score every dimension below and click Save & next."  # fmt: skip
+        intro = "## Score the quality of DataSmith Trajectories\n\n**Instructions:** Read the Research Phase (the agent's thinking and tool calls) and the Generation Phase (the resulting dialogue), then score every dimension below and click Save & next."  # fmt: skip
         if not anonymize:
             intro += f"\n\nSource: `{dataset}`"
         gr.Markdown(intro)
@@ -139,12 +139,13 @@ def build_app(
         progress = gr.Markdown()
         score_radios = []
         justification_boxes = []
-        with gr.Row(equal_height=True):
-            for dimension in DIMENSIONS:
-                with gr.Column():
-                    gr.Markdown(f"### {dimension.replace('_', ' ').title()}\n\n*{RUBRIC[dimension]}*")  # fmt: skip
-                    score_radios.append(gr.Radio(choices=[1, 2, 3, 4, 5], label="Score", info=f"1 = {SCALE[1]} … 5 = {SCALE[5]}"))  # fmt: skip
-                    justification_boxes.append(gr.Textbox(label="Justification (optional)", lines=2, interactive=True))  # fmt: skip
+        for row_dimensions in (DIMENSIONS[:2], DIMENSIONS[2:]):
+            with gr.Row(equal_height=True):
+                for dimension in row_dimensions:
+                    with gr.Column():
+                        gr.Markdown(f"### {dimension.replace('_', ' ').title()}\n\n*{RUBRIC[dimension]}*")  # fmt: skip
+                        score_radios.append(gr.Radio(choices=[1, 2, 3, 4, 5], label="Score", info=f"1 = {SCALE[1]} … 5 = {SCALE[5]}"))  # fmt: skip
+                        justification_boxes.append(gr.Textbox(label="Justification (optional)", lines=2, interactive=True))  # fmt: skip
         # label_radio = gr.Radio(choices=[1, 2, 3, 4, 5], label="Overall label")  # fmt: skip
         notes_box = gr.Textbox(label="Notes (optional)", lines=2, interactive=True)
         with gr.Row():
