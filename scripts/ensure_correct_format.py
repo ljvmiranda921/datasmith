@@ -1,4 +1,4 @@
-"""Ensure conversation datasets are well-formed, and filter out the ones that aren't."""
+"""Sometimes the model outputs the wrong format, then training fails. We can clean it with this script."""
 
 import argparse
 import logging
