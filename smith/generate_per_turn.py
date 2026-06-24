@@ -33,8 +33,8 @@ log = logging.getLogger(__name__)
 
 
 def get_args():
-    parser = argparse.ArgumentParser(description="Run SMITE Framework")
     # fmt: off
+    parser = argparse.ArgumentParser(description="Run Smith Framework", formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument("-m", "--model", required=True, help="LitelLM model string")
     parser.add_argument("--language", required=True, help="Target language for the conversation (e.g., German, French, Swahili, etc.)")
     parser.add_argument("--prompt_dataset", required=True, help="HuggingFace dataset name to source the prompts.")
