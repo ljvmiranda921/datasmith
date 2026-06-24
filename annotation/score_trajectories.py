@@ -10,7 +10,7 @@ import gradio as gr
 import srsly
 from datasets import load_dataset
 
-from annotation.theme import chia
+from annotation.theme import chia, CHIA_CSS
 from smith.utils.dataloader import push_jsonl_to_hub
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -19,7 +19,7 @@ log = logging.getLogger(__name__)
 
 RUBRIC: dict[str, str] = {
     "evidence_groundedness": (
-        "Are the claims, cultural references, and content of the synthesized "
+        "Are the claims and content of the synthesized "
         "dialogue are supported by information the agent actually retrieved through tools?"
     ),
     "research_density": (
@@ -31,7 +31,7 @@ RUBRIC: dict[str, str] = {
     ),
     "cultural_linguistic_localization": (
         "Does the research trajectory lead to a dialogue that is authentic to "
-        "the target language and culture? Is the usage fluent and apt to the target language?"
+        "the target language and culture? Is it fluent to the target language?"
     ),
 }
 
@@ -90,7 +90,7 @@ def main():
         save_every=args.save_every,
         anonymize=args.anonymize,
     )
-    app.launch(server_port=args.port, theme=chia, width="70%")
+    app.launch(server_port=args.port, theme=chia, css=CHIA_CSS, width="70%")
 
 
 def build_app(
