@@ -89,7 +89,8 @@ def main():
         save_every=args.save_every,
         anonymize=args.anonymize,
     )
-    app.launch(server_port=args.port, theme="allenai/gradio-theme", width="70%")
+    theme = gr.themes.Base.from_hub("allenai/gradio-theme").set(input_background_fill_focus="*input_background_fill", input_background_fill_focus_dark="*input_background_fill")  # fmt: skip
+    app.launch(server_port=args.port, theme=theme, width="70%")
 
 
 def build_app(
