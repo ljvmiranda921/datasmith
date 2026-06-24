@@ -22,17 +22,17 @@ RUBRIC: dict[str, str] = {
         "Are the claims and content of the synthesized "
         "dialogue are supported by information the agent actually retrieved through tools?"
     ),
-    "research_density": (
+    "information_density": (
         "Does a large proportion of the agent's retrieved information relevant and useful for "
         "producing the sample?"
     ),
-    "non_redundancy_efficiency": (
+    "research_efficiency": (
         "Is the agent efficient in using tool calls during the whole trajectory? Does it constantly repeat tool-use calls in an irrelevant manner?"
     ),
-    "cultural_linguistic_localization": (
-        "Does the research trajectory lead to a dialogue that is authentic to "
-        "the target language and culture? Is it fluent to the target language?"
-    ),
+    # "cultural_linguistic_localization": (
+    #     "Does the research trajectory lead to a dialogue that is authentic to "
+    #     "the target language and culture? Is it fluent to the target language?"
+    # ),
 }
 
 DIMENSIONS = tuple(RUBRIC.keys())
@@ -139,13 +139,15 @@ def build_app(
         progress = gr.Markdown()
         score_radios = []
         justification_boxes = []
-        for row_dimensions in (DIMENSIONS[:2], DIMENSIONS[2:]):
-            with gr.Row(equal_height=True):
-                for dimension in row_dimensions:
-                    with gr.Column():
-                        gr.Markdown(f"### {dimension.replace('_', ' ').title()}\n\n*{RUBRIC[dimension]}*")  # fmt: skip
-                        score_radios.append(gr.Radio(choices=[1, 2, 3, 4, 5], label="Score", info=f"1 = {SCALE[1]} … 5 = {SCALE[5]}"))  # fmt: skip
-                        justification_boxes.append(gr.Textbox(label="Justification (optional)", lines=2, interactive=True))  # fmt: skip
+        # for row_dimensions in (DIMENSIONS[:2], DIMENSIONS[2:]):
+        # for row_dimensions in DIMENSIONS:
+        with gr.Row(equal_height=True):
+            for dimension in DIMENSIONS:
+                # breakpoint()
+                with gr.Column(variant="compact", scale=0.33):
+                    gr.Markdown(f"### {dimension.replace('_', ' ').title()}\n\n*{RUBRIC[dimension]}*")  # fmt: skip
+                    score_radios.append(gr.Radio(choices=[1, 2, 3, 4, 5], label="Score", info=f"1 = {SCALE[1]} … 5 = {SCALE[5]}"))  # fmt: skip
+                    justification_boxes.append(gr.Textbox(label="Justification (optional)", lines=2, interactive=True))  # fmt: skip
         # label_radio = gr.Radio(choices=[1, 2, 3, 4, 5], label="Overall label")  # fmt: skip
         notes_box = gr.Textbox(label="Notes (optional)", lines=2, interactive=True)
         with gr.Row():
