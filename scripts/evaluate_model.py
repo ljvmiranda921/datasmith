@@ -17,7 +17,7 @@ from tenacity import (
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
 
-# Maps a language to the relevant benchmark subset
+# Gives us finegrained control 
 TASKS_DICT = {
     "Arabic": {
         "mmlu": "global_mmlu_ar",
