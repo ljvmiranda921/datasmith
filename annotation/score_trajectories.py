@@ -10,6 +10,7 @@ import gradio as gr
 import srsly
 from datasets import load_dataset
 
+from annotation.theme import chia
 from smith.utils.dataloader import push_jsonl_to_hub
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -89,8 +90,7 @@ def main():
         save_every=args.save_every,
         anonymize=args.anonymize,
     )
-    theme = gr.themes.Base.from_hub("allenai/gradio-theme").set(input_background_fill_focus="*input_background_fill", input_background_fill_focus_dark="*input_background_fill")  # fmt: skip
-    app.launch(server_port=args.port, theme=theme, width="70%")
+    app.launch(server_port=args.port, theme=chia, width="70%")
 
 
 def build_app(
