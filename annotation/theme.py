@@ -60,6 +60,7 @@ class ChiaTheme(gr.themes.Base):
 chia = ChiaTheme()
 
 CHIA_CSS = f"""
+.gradio-container {{ max-width: 1100px !important; margin: 0 auto !important; }}
 .gradio-container h1, .gradio-container h2, .gradio-container h3, .gradio-container h4 {{ color: {CHIABLUE} !important; }}
 .user-row .message {{ background: {CHIABLUE} !important; color: {WHITE} !important; border-radius: 16px !important; }}
 .bot-row .message {{ background: {CHIACREAM} !important; color: {CHIABLUE} !important; border-radius: 16px !important; }}
