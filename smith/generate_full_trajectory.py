@@ -61,10 +61,8 @@ CONVERSATION_RESPONSE_FORMAT = {
 
 
 def get_args():
-    parser = argparse.ArgumentParser(
-        description="Run SMITH full-trajectory generator (one LM session per conversation)."
-    )
     # fmt: off
+    parser = argparse.ArgumentParser(description="Run Smith full-trajectory generator (one LM session per conversation).", formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument("-m", "--model", required=True, help="LitelLM model string")
     parser.add_argument("--language", required=True, help="Target language for the conversation (e.g., German, French, Swahili, etc.)")
     parser.add_argument("--prompt_dataset", required=True, help="HuggingFace dataset name to source the prompts.")
@@ -298,9 +296,9 @@ async def generate_one_trajectory(
 async def _parse_conversation_with_retry(
     agent: Agent, content: str, max_retries: int = 1
 ) -> Conversation:
-    """Parse the LM output as a Conversation; on failure, ask up to ``max_retries``
-    corrective follow-ups, each feeding back the parse error. Total attempts =
-    1 + max_retries. Re-raises the last parse error if all attempts fail.
+    """Parse the LM output as a Conversation
+    
+    If it fails, ask up to ``max_retries`` with some followup.
     """
     for attempt in range(max_retries + 1):
         try:
