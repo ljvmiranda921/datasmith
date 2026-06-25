@@ -112,6 +112,7 @@ def get_args():
     parser.add_argument("-m", "--model", type=str, required=True, help="LiteLLM model string for the judge.")
     parser.add_argument("--api_base", type=str, default=os.environ.get("OPENAI_API_BASE"), help="OpenAI-style endpoint for the judge model (e.g. a colocated vLLM server). Defaults to $OPENAI_API_BASE.")
     parser.add_argument("--temperature", type=float, default=0.0, help="Sampling temperature for the judge (0 for determinism).")
+    parser.add_argument("--top_p", type=float, default=1.0, help="Nucleus sampling top_p for the judge.")
     parser.add_argument("--batch_size", type=int, default=64, help="Trajectories per flush to the output JSONL and per push to the Hub.")
     parser.add_argument("--max_concurrency", type=int, default=8, help="Maximum number of concurrent judge calls.")
     parser.add_argument("--limit", type=int, default=None, help="Score only the first N records (dry run).")
@@ -154,6 +155,7 @@ def main():
             model=args.model,
             api_base=args.api_base,
             temperature=args.temperature,
+            top_p=args.top_p,
             batch_size=args.batch_size,
             max_concurrency=args.max_concurrency,
             id_column=args.id_column,
@@ -172,6 +174,7 @@ async def llm_judge_batch(
     model: str,
     api_base: str | None,
     temperature: float,
+    top_p: float,
     batch_size: int,
     max_concurrency: int,
     id_column: str,
@@ -194,6 +197,7 @@ async def llm_judge_batch(
                 model=model,
                 api_base=api_base,
                 temperature=temperature,
+                top_p=top_p,
                 semaphore=semaphore,
                 id_column=id_column,
                 trajectory_column=trajectory_column,
@@ -228,6 +232,7 @@ async def llm_judge_trajectory(
     model: str,
     api_base: str | None,
     temperature: float,
+    top_p: float,
     semaphore: asyncio.Semaphore,
     id_column: str,
     trajectory_column: str,
@@ -249,6 +254,7 @@ async def llm_judge_trajectory(
                 messages=messages,
                 response_format=JUDGE_RESPONSE_FORMAT,
                 temperature=temperature,
+                top_p=top_p,
                 num_retries=4,
             )
             raw = response.choices[0].message.content

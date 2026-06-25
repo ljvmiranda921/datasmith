@@ -5,20 +5,20 @@
 #SBATCH --time=8:00:00
 #SBATCH --output=logs_vllm/%x.%j.out
 
-set -uo pipefail
-
-# Judge model served locally via vLLM, then scored against on the same node.
-MODEL="${MODEL:-Qwen/Qwen2.5-32B-Instruct}"   # override with MODEL=... ; must fit tensor_parallel_size=2
+MODEL="${MODEL:-openai/gpt-oss-120b}"   # override with MODEL=... ; must fit tensor_parallel_size=2
 PORT="${PORT:-8081}"
 SERVED_NAME="judge"
 API_BASE="http://localhost:${PORT}/v1"
 
-INPUT_DATASET="${INPUT_DATASET:-ljvmiranda921/gsd-trajectories}"   # repo holding agent_trace (+ messages)
+INPUT_DATASET="${INPUT_DATASET:-ljvmiranda921/gsd-trajectories}"   
 OUTPUT_PATH="${OUTPUT_PATH:-outputs/trajectory_scores.jsonl}"
 PUSH_TO_HUB="${PUSH_TO_HUB:-ljvmiranda921/gsd-trajectory-scores}"
+REFERENCE="${REFERENCE:-ljvmiranda921/gsd-gold-traj}"   
 BATCH_SIZE="${BATCH_SIZE:-64}"
 MAX_CONCURRENCY="${MAX_CONCURRENCY:-32}"
-TEMPERATURE="${TEMPERATURE:-0.0}"
+TEMPERATURE="${TEMPERATURE:-1.0}"   
+TOP_P="${TOP_P:-1.0}"   
+FEWSHOT_N="${FEWSHOT_N:-3}"
 LIMIT="${LIMIT:-}"
 
 source .venv/bin/activate
@@ -30,7 +30,6 @@ mkdir -p logs outputs "$TMPDIR"
 if [[ -f .env ]]; then
     set -a; source .env; set +a
 fi
-# litellm's openai provider needs a key set even for a local vLLM server (any value works).
 export OPENAI_API_KEY="${OPENAI_API_KEY:-EMPTY}"
 
 module reset
@@ -60,10 +59,12 @@ python -m scripts.score_trajectories_judgelm \
     --api_base "$API_BASE" \
     --input_dataset "$INPUT_DATASET" \
     --output_path "$OUTPUT_PATH" \
-    --reference_trajectories scripts/reference_trajectories.jsonl \
+    --reference_trajectories "$REFERENCE" \
+    --fewshot_n "$FEWSHOT_N" \
     --batch_size "$BATCH_SIZE" \
     --max_concurrency "$MAX_CONCURRENCY" \
     --temperature "$TEMPERATURE" \
+    --top_p "$TOP_P" \
     ${LIMIT:+--limit "$LIMIT"} \
     --push_to_hub "$PUSH_TO_HUB" \
     --append \
