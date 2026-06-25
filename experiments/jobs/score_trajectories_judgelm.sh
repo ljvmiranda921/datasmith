@@ -32,7 +32,8 @@ export HF_HOME=$PROJECTDIR/ljvm2/huggingface
 export HF_HUB_CACHE=$PROJECTDIR/ljvm2/hf_hub
 export VLLM_CACHE_ROOT=$PROJECTDIR/ljvm2/vllm
 export TMPDIR=$PROJECTDIR/ljvm2/tmp
-mkdir -p logs outputs "$TMPDIR"
+export TIKTOKEN_RS_CACHE_DIR=$PROJECTDIR/ljvm2/tiktoken
+mkdir -p logs outputs "$TMPDIR" "$TIKTOKEN_RS_CACHE_DIR"
 if [[ -f .env ]]; then
     set -a; source .env; set +a
 fi
