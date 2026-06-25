@@ -3,6 +3,7 @@ import asyncio
 import json
 import logging
 import os
+import random
 import statistics
 import sys
 from pathlib import Path
@@ -47,49 +48,19 @@ log = logging.getLogger(__name__)
 #
 # Return a STRICT JSON object and nothing else. For each dimension provide an integer "score" (1-5) and a one-sentence "justification". Use exactly these keys: evidence_groundedness, information_density, non_redundancy_efficiency, query_timing_quality, trajectory_coherence, uncertainty_handling."""
 
+# Canonical dimensions live in annotation/score_trajectories.py; keep these in sync.
 RUBRIC: dict[str, str] = {
     "evidence_groundedness": (
-        "Whether the factual claims, cultural references, and "
-        "content of the synthesized dialogue are supported by "
-        "information the agent actually retrieved through tools, "
-        "rather than asserted from the model's priors. "
-        "High = the dialogue's substantive content traces back to "
-        "tool outputs, and when the agent lacked a fact it searched "
-        "instead of guessing; low = key claims are unsupported, "
-        "fabricated, or contradicted by the retrieved evidence."
+        "Are the claims and content of the synthesized "
+        "dialogue are supported by information the agent actually retrieved through tools?"
     ),
-    "research_density": (
-        "The proportion of the agent's retrieved information that "
-        "is relevant and useful for producing the sample. "
-        "High = retrievals are on-target and directly inform the "
-        "synthesis; low = noisy, off-topic, or padded with weakly "
-        "relevant results that do not contribute."
+    "information_density": (
+        "Does a large proportion of the agent's retrieved information relevant and useful for "
+        "producing the sample?"
     ),
-    "non_redundancy_efficiency": (
-        "How efficiently the trajectory uses its tool calls. "
-        "High = each query adds new information and research "
-        "progresses without repetition; low = duplicate or "
-        "near-duplicate queries and wheel-spinning that do not "
-        "advance the synthesis."
+    "research_efficiency": (
+        "Is the agent efficient in using tool calls during the whole trajectory? Does it constantly repeat tool-use calls in an irrelevant manner?"  # noqa: E501
     ),
-    "cultural_linguistic_localization": (
-        "Whether the research trajectory led to a synthesized dialogue that is authentic to the "
-        "target language and culture."
-        "High = natural, correct target-language usage with "
-        "culturally apt references localized to native speakers, "
-        "backed by linguistic and cultural tool use; low = "
-        "translationese, generic or Western-default framing, or "
-        "language errors that betray ungrounded generation."
-    ),
-    # "trajectory_coherence": (
-    #     "Whether the trajectory flows logically from research to "
-    #     "a coherent, on-spec synthesis. "
-    #     "High = reasoning, retrieved evidence, and the final "
-    #     "dialogue are aligned, on the seed topic, and in the "
-    #     "target language, with a well-formed dialogue; low = "
-    #     "logical drift, evidence and output contradictions, "
-    #     "off-topic or wrong-language drift, or a malformed result."
-    # ),
 }
 
 DIMENSIONS = tuple(RUBRIC)
@@ -146,7 +117,8 @@ def get_args():
     parser.add_argument("--limit", type=int, default=None, help="Score only the first N records (dry run).")
     parser.add_argument("--trajectory_column", type=str, default="agent_trace", help="Record field holding the list of trajectory steps.")
     parser.add_argument("--id_column", type=str, default="id", help="The ID field containing the unique ID from the input dataset. The output LM judgments carry the same field.")
-    parser.add_argument("--reference_trajectories", type=str, default=None, help="Optional JSONL of reference trajectories with gold scores, injected as few-shot examples to calibrate the judge (e.g. scripts/reference_trajectories.jsonl).")
+    parser.add_argument("--reference_trajectories", type=str, default=None, help="Optional pool of gold reference trajectories — a HuggingFace dataset id or a local .jsonl — injected as few-shot examples to calibrate the judge.")
+    parser.add_argument("--fewshot_n", type=int, default=None, help="Sample this many references from --reference_trajectories as few-shot examples. Defaults to all.")
     parser.add_argument("--push_to_hub", type=str, default=None, help="Optional HuggingFace Hub repo to push to (e.g. 'username/dataset-name').")
     parser.add_argument("--append", action="store_true", default=False, help="When pushing to Hub, merge with existing rows and dedupe by id (newer wins).")
     # fmt: on
@@ -171,7 +143,7 @@ def main():
     ]
 
     reference_messages = (
-        build_reference_messages(args.reference_trajectories, args.trajectory_column)
+        build_reference_messages(args.reference_trajectories, args.trajectory_column, args.fewshot_n)
         if args.reference_trajectories
         else []
     )
@@ -330,13 +302,18 @@ def build_user_message(record: dict, trajectory_column: str) -> str:
     )
 
 
-def build_reference_messages(path: str, trajectory_column: str) -> list[dict]:
+def build_reference_messages(path: str, trajectory_column: str, fewshot_n: int | None = None, seed: int = 42) -> list[dict]:  # fmt: skip
+    if path.endswith(".jsonl"):
+        with open(path) as f:
+            references = [json.loads(line) for line in f]
+    else:
+        references = list(load_dataset(path, split="train"))
+    if fewshot_n is not None and fewshot_n < len(references):
+        references = random.Random(seed).sample(references, fewshot_n)
     messages = []
-    with open(path) as f:
-        for line in f:
-            reference = json.loads(line)
-            messages.append({"role": "user", "content": build_user_message(reference, trajectory_column)})  # fmt: skip
-            messages.append({"role": "assistant", "content": json.dumps(reference["scores"], ensure_ascii=False)})  # fmt: skip
+    for reference in references:
+        messages.append({"role": "user", "content": build_user_message(reference, trajectory_column)})  # fmt: skip
+        messages.append({"role": "assistant", "content": json.dumps(reference["scores"], ensure_ascii=False)})  # fmt: skip
     return messages
 
 
