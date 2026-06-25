@@ -139,14 +139,11 @@ def build_app(
         progress = gr.Markdown()
         score_radios = []
         justification_boxes = []
-        # for row_dimensions in (DIMENSIONS[:2], DIMENSIONS[2:]):
-        # for row_dimensions in DIMENSIONS:
         with gr.Row(equal_height=True):
             for dimension in DIMENSIONS:
-                # breakpoint()
-                with gr.Column(variant="compact", scale=0.33):
+                with gr.Column(variant="compact"):
                     gr.Markdown(f"### {dimension.replace('_', ' ').title()}\n\n*{RUBRIC[dimension]}*")  # fmt: skip
-                    score_radios.append(gr.Radio(choices=[1, 2, 3, 4, 5], label="Score", info=f"1 = {SCALE[1]} … 5 = {SCALE[5]}"))  # fmt: skip
+                    score_radios.append(gr.Radio(choices=[1, 2, 3, 4, 5], label="Score", info=f"1 = {SCALE[1]} … 5 = {SCALE[5]}", elem_classes=["score-radio"]))  # fmt: skip
                     justification_boxes.append(gr.Textbox(label="Justification (optional)", lines=2, interactive=True))  # fmt: skip
         # label_radio = gr.Radio(choices=[1, 2, 3, 4, 5], label="Overall label")  # fmt: skip
         notes_box = gr.Textbox(label="Notes (optional)", lines=2, interactive=True)
