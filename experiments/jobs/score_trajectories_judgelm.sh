@@ -6,13 +6,19 @@
 #SBATCH --output=logs_vllm/%x.%j.out
 
 MODEL="${MODEL:-openai/gpt-oss-120b}"   # override with MODEL=... ; must fit tensor_parallel_size=2
-PORT="${PORT:-8081}"
+
+# Per-language; the array index picks the language (sbatch --array=0-10 ... runs all of them).
+LANGUAGES=("Arabic" "German" "French" "Spanish" "Japanese" "Czech" "Indonesian" "Tagalog" "Cebuano" "Swahili" "Yoruba")
+LANGUAGE="${LANGUAGES[${SLURM_ARRAY_TASK_ID:-0}]}"
+echo "task ${SLURM_ARRAY_TASK_ID:-0} -> ${LANGUAGE}"
+
+PORT="${PORT:-$((8081 + ${SLURM_ARRAY_TASK_ID:-0}))}"
 SERVED_NAME="judge"
 API_BASE="http://localhost:${PORT}/v1"
 
-INPUT_DATASET="${INPUT_DATASET:-ljvmiranda921/gsd-trajectories}"   
-OUTPUT_PATH="${OUTPUT_PATH:-outputs/trajectory_scores.jsonl}"
-PUSH_TO_HUB="${PUSH_TO_HUB:-ljvmiranda921/gsd-trajectory-scores}"
+INPUT_DATASET="${INPUT_DATASET:-ljvmiranda921/gsd-smith-${LANGUAGE}}"   # repo holding agent_trace (+ messages)
+OUTPUT_PATH="${OUTPUT_PATH:-outputs/trajectory_scores-${LANGUAGE}.jsonl}"
+PUSH_TO_HUB="${PUSH_TO_HUB:-ljvmiranda921/gsd-judgelm-traj-${LANGUAGE}}"
 REFERENCE="${REFERENCE:-ljvmiranda921/gsd-gold-traj}"   
 BATCH_SIZE="${BATCH_SIZE:-64}"
 MAX_CONCURRENCY="${MAX_CONCURRENCY:-32}"
@@ -68,6 +74,6 @@ python -m scripts.score_trajectories_judgelm \
     ${LIMIT:+--limit "$LIMIT"} \
     --push_to_hub "$PUSH_TO_HUB" \
     --append \
-    2>&1 | tee "logs/score-judgelm.log"
+    2>&1 | tee "logs/score-judgelm-${LANGUAGE}.log"
 
 echo "Scoring done."
