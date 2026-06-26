@@ -79,7 +79,7 @@ def plot_heatmap(scores: dict[str, dict[str, float]], figsize: tuple[float, floa
     ax.tick_params(axis="x", top=True, labeltop=True, bottom=False, labelbottom=False, length=0)  # fmt: skip
     ax.set_yticks(range(len(languages)))
     ax.set_yticklabels([ISO3[language] for language in languages])
-    fig.colorbar(image, ax=ax, orientation="horizontal", shrink=0.7, pad=0.06, label="LLM-as-a-judge score\n(mean of 1k examples)")  # fmt: skip
+    fig.colorbar(image, ax=ax, orientation="horizontal", shrink=0.7, pad=0.06, label="LLM-as-a-judge score\n(avg. of 1k examples)")  # fmt: skip
 
     output_path = OUTPUT_DIR / "traj_scores_heatmap.pdf"
     fig.savefig(output_path)
