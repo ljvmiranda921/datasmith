@@ -113,7 +113,7 @@ def get_args():
     parser.add_argument("--api_base", type=str, default=os.environ.get("OPENAI_API_BASE"), help="OpenAI-style endpoint for the judge model (e.g. a colocated vLLM server). Defaults to $OPENAI_API_BASE.")
     parser.add_argument("--temperature", type=float, default=0.0, help="Sampling temperature for the judge (0 for determinism).")
     parser.add_argument("--top_p", type=float, default=1.0, help="Nucleus sampling top_p for the judge.")
-    parser.add_argument("--reasoning_effort", type=str, default="low", choices=["low", "medium", "high"], help="The reasoning effort for gpt-oss.")
+    parser.add_argument("--reasoning_effort", type=str, default="medium", choices=["low", "medium", "high"], help="The reasoning effort for gpt-oss.")
     parser.add_argument("--batch_size", type=int, default=64, help="Trajectories per flush to the output JSONL and per push to the Hub.")
     parser.add_argument("--max_concurrency", type=int, default=8, help="Maximum number of concurrent judge calls.")
     parser.add_argument("--limit", type=int, default=None, help="Score only the first N records (dry run).")
@@ -332,7 +332,9 @@ def build_reference_block(path: str, trajectory_column: str, fewshot_n: int | No
         blocks.append(f"=== EXAMPLE {i} ===\n{build_user_message(reference, trajectory_column)}\nGOLD SCORES:\n{scores}")  # fmt: skip
     if not blocks:
         return ""
-    return "Worked examples with gold scores, for calibration:\n\n" + "\n\n".join(blocks)
+    return "Worked examples with gold scores, for calibration:\n\n" + "\n\n".join(
+        blocks
+    )
 
 
 def parse_scores(raw: str | None) -> dict | None:
