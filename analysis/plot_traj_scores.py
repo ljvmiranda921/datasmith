@@ -20,4 +20,14 @@ def get_args():
 
 
 def main():
-    pass
+    args = get_args()
+
+    if args.plot_by_resource:
+        plot_by_resource()
+
+    if args.plot_by_language_overall:
+        plot_by_language_overall()
+
+
+if __name__ == "__main__":
+    main()
