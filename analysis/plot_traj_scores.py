@@ -57,7 +57,9 @@ def plot_heatmap(scores: dict[str, dict[str, float]], figsize: tuple[float, floa
         print("Warning: no language scores to plot")
         return
     col_labels = [c.replace("_", "\n").title() for c in CRITERIA]
-    matrix = np.array([[scores[language][c] for c in CRITERIA] for language in languages])
+    matrix = np.array(
+        [[scores[language][c] for c in CRITERIA] for language in languages]
+    )
 
     fig, ax = plt.subplots(figsize=figsize)
     cmap = LinearSegmentedColormap.from_list("chia", ["#ffffff", BLUE])
@@ -77,7 +79,7 @@ def plot_heatmap(scores: dict[str, dict[str, float]], figsize: tuple[float, floa
     ax.tick_params(axis="x", top=True, labeltop=True, bottom=False, labelbottom=False, length=0)  # fmt: skip
     ax.set_yticks(range(len(languages)))
     ax.set_yticklabels([ISO3[language] for language in languages])
-    fig.colorbar(image, ax=ax, orientation="horizontal", shrink=0.7, pad=0.06, label="Mean score")  # fmt: skip
+    fig.colorbar(image, ax=ax, orientation="horizontal", shrink=0.7, pad=0.06, label="LLM-as-a-judge score\n(mean of 1k examples)")  # fmt: skip
 
     output_path = OUTPUT_DIR / "traj_scores_heatmap.pdf"
     fig.savefig(output_path)
