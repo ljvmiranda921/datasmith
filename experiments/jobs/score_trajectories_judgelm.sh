@@ -1,11 +1,11 @@
 #!/bin/bash
 #SBATCH --job-name=score-judgelm
 #SBATCH --nodes=1
-#SBATCH --gpus=2
+#SBATCH --gpus=1
 #SBATCH --time=8:00:00
 #SBATCH --output=logs_vllm/%x.%j.out
 
-MODEL="${MODEL:-openai/gpt-oss-120b}"   # override with MODEL=... ; must fit tensor_parallel_size=2
+MODEL="${MODEL:-openai/gpt-oss-120b}"   # override with MODEL=... ; gpt-oss-120b (MXFP4) fits on one GH200
 
 # Per-language; the array index picks the language (sbatch --array=0-10 ... runs all of them).
 LANGUAGES=("Arabic" "German" "French" "Spanish" "Japanese" "Czech" "Indonesian" "Tagalog" "Cebuano" "Swahili" "Yoruba")
@@ -42,13 +42,13 @@ export OPENAI_API_KEY="${OPENAI_API_KEY:-EMPTY}"
 module reset
 module load brics/nccl
 
-srun --nodes=1 --gpus=2 --cpus-per-task 72 --ntasks-per-node 1 \
+srun --nodes=1 --gpus=1 --cpus-per-task 72 --ntasks-per-node 1 \
     vllm serve "$MODEL" \
     --served-model-name "$SERVED_NAME" \
     --config experiments/vllm_serve_config.yaml \
     --host 0.0.0.0 --port "$PORT" \
     --max-num-seqs 256 --max-model-len 32768 \
-    --gpu-memory-utilization 0.92 --tensor_parallel_size=2 &
+    --gpu-memory-utilization 0.92 --tensor_parallel_size=1 &
 server_pid=$!
 trap 'kill $server_pid 2>/dev/null' EXIT
 
