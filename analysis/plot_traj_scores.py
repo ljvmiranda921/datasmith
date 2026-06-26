@@ -14,6 +14,7 @@ plt.rcParams.update(PLOT_CONFIG)
 CRITERIA = ["evidence_groundedness", "information_density", "research_efficiency"]
 LEVELS = [1, 2, 3, 4, 5]
 LEVEL_COLORS = LinearSegmentedColormap.from_list("chia", ["#dfe5ff", BLUE])(np.linspace(0, 1, 5))  # fmt: skip
+CRITERION_COLORS = {"evidence_groundedness": BLUE, "information_density": "#9c9591", "research_efficiency": "#c9a227"}  # fmt: skip
 OUTPUT_DIR = Path("analysis/outputs")
 
 
@@ -25,6 +26,8 @@ def get_args():
     parser.add_argument("--plot_by_language_overall", action="store_true", help="The radar charts are for each language, and only plots the overall score.")
     parser.add_argument("--plot_distribution", action="store_true", help="Stacked bar of the 1-5 score distribution per criterion, pooled across languages.")
     parser.add_argument("--table", action="store_true", help="Print a language-by-criterion table of mean scores (and write LaTeX).")
+    parser.add_argument("--plot_dots", action="store_true", help="Dot plot of mean score per criterion, one row per language.")
+    parser.add_argument("--plot_heatmap", action="store_true", help="Heatmap of mean scores: languages by criteria, annotated with values.")
     parser.add_argument("--limit", type=int, help="Number of instances to compute the metrics upon.")
     # fmt: on
     return parser.parse_args()
@@ -43,6 +46,10 @@ def main():
         plot_distribution(scores)
     if args.table:
         make_table(scores)
+    if args.plot_dots:
+        plot_dots(scores)
+    if args.plot_heatmap:
+        plot_heatmap(scores)
 
 
 def load_scores(repo_id_prefix: str, limit: int | None) -> dict[str, dict[str, list]]:
@@ -79,6 +86,66 @@ def make_table(scores: dict[str, dict[str, list]]) -> None:
     print(tabulate(rows, headers=headers, tablefmt="github"))
     output_path = OUTPUT_DIR / "traj_scores_table.tex"
     output_path.write_text(tabulate(rows, headers=headers, tablefmt="latex_booktabs"))
+    print(f"Wrote {output_path}")
+
+
+def plot_heatmap(scores: dict[str, dict[str, list]]) -> None:
+    languages = [language for language in HIGH + LOW_MID if language in scores]
+    if not languages:
+        print("Warning: no language scores to plot")
+        return
+    col_labels = [c.replace("_", "\n").title() for c in CRITERIA]
+    matrix = np.array([[float(np.mean(scores[language][c])) for c in CRITERIA] for language in languages])  # fmt: skip
+
+    fig, ax = plt.subplots(figsize=(4.0, 4.6))
+    cmap = LinearSegmentedColormap.from_list("chia", ["#ffffff", BLUE])
+    image = ax.imshow(matrix, cmap=cmap, vmin=matrix.min(), vmax=matrix.max(), aspect="auto")  # fmt: skip
+
+    threshold = (matrix.min() + matrix.max()) / 2
+    for row in range(matrix.shape[0]):
+        for col in range(matrix.shape[1]):
+            value = matrix[row, col]
+            ax.text(col, row, f"{value:.2f}", ha="center", va="center", fontsize=SMALL, color="white" if value > threshold else DARK)  # fmt: skip
+
+    n_high = sum(1 for language in languages if language in HIGH)
+    if 0 < n_high < len(languages):
+        ax.axhline(n_high - 0.5, color="black", linewidth=1)
+    ax.set_xticks(range(len(CRITERIA)))
+    ax.set_xticklabels(col_labels)
+    ax.tick_params(axis="x", top=True, labeltop=True, bottom=False, labelbottom=False, length=0)
+    ax.set_yticks(range(len(languages)))
+    ax.set_yticklabels([ISO3[language] for language in languages])
+    fig.colorbar(image, ax=ax, orientation="horizontal", shrink=0.7, pad=0.06, label="Mean score")  # fmt: skip
+    output_path = OUTPUT_DIR / "traj_scores_heatmap.pdf"
+    fig.savefig(output_path)
+    print(f"Wrote {output_path}")
+
+
+def plot_dots(scores: dict[str, dict[str, list]]) -> None:
+    languages = [language for language in HIGH + LOW_MID if language in scores]
+    if not languages:
+        print("Warning: no language scores to plot")
+        return
+    positions = list(range(len(languages)))
+
+    fig, ax = plt.subplots(figsize=(5, 4.2))
+    for row, language in enumerate(languages):
+        values = [float(np.mean(scores[language][c])) for c in CRITERIA]
+        ax.plot([min(values), max(values)], [row, row], color="#e0ddd9", linewidth=1.5, zorder=1)  # fmt: skip
+    for criterion in CRITERIA:
+        xs = [float(np.mean(scores[language][criterion])) for language in languages]
+        ax.scatter(xs, positions, color=CRITERION_COLORS[criterion], s=32, zorder=3, label=criterion.replace("_", " ").title())  # fmt: skip
+
+    n_high = sum(1 for language in languages if language in HIGH)
+    if 0 < n_high < len(languages):
+        ax.axhline(n_high - 0.5, color="black", linewidth=0.6, linestyle="--")
+    ax.set_yticks(positions)
+    ax.set_yticklabels([ISO3[language] for language in languages])
+    ax.invert_yaxis()
+    ax.set_xlabel("Mean judge score")
+    ax.legend(frameon=False, loc="lower right")
+    output_path = OUTPUT_DIR / "traj_scores_dots.pdf"
+    fig.savefig(output_path)
     print(f"Wrote {output_path}")
 
 
