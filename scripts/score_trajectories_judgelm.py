@@ -113,6 +113,7 @@ def get_args():
     parser.add_argument("--api_base", type=str, default=os.environ.get("OPENAI_API_BASE"), help="OpenAI-style endpoint for the judge model (e.g. a colocated vLLM server). Defaults to $OPENAI_API_BASE.")
     parser.add_argument("--temperature", type=float, default=0.0, help="Sampling temperature for the judge (0 for determinism).")
     parser.add_argument("--top_p", type=float, default=1.0, help="Nucleus sampling top_p for the judge.")
+    parser.add_argument("--reasoning_effort", type=str, default="low", choices=["low", "medium", "high"], help="The reasoning effort for gpt-oss.")
     parser.add_argument("--batch_size", type=int, default=64, help="Trajectories per flush to the output JSONL and per push to the Hub.")
     parser.add_argument("--max_concurrency", type=int, default=8, help="Maximum number of concurrent judge calls.")
     parser.add_argument("--limit", type=int, default=None, help="Score only the first N records (dry run).")
@@ -143,10 +144,12 @@ def main():
         for row in trajectories
     ]
 
-    reference_messages = (
-        build_reference_messages(args.reference_trajectories, args.trajectory_column, args.fewshot_n)
+    reference_block = (
+        build_reference_block(
+            args.reference_trajectories, args.trajectory_column, args.fewshot_n
+        )
         if args.reference_trajectories
-        else []
+        else ""
     )
 
     asyncio.run(
@@ -156,11 +159,12 @@ def main():
             api_base=args.api_base,
             temperature=args.temperature,
             top_p=args.top_p,
+            reasoning_effort=args.reasoning_effort,
             batch_size=args.batch_size,
             max_concurrency=args.max_concurrency,
             id_column=args.id_column,
             trajectory_column=args.trajectory_column,
-            reference_messages=reference_messages,
+            reference_block=reference_block,
             output_path=Path(args.output_path),
             push_to_hub=args.push_to_hub,
             append=args.append,
@@ -175,11 +179,12 @@ async def llm_judge_batch(
     api_base: str | None,
     temperature: float,
     top_p: float,
+    reasoning_effort: str,
     batch_size: int,
     max_concurrency: int,
     id_column: str,
     trajectory_column: str,
-    reference_messages: list[dict],
+    reference_block: str,
     output_path: Path,
     push_to_hub: str | None = None,
     append: bool = False,
@@ -198,10 +203,11 @@ async def llm_judge_batch(
                 api_base=api_base,
                 temperature=temperature,
                 top_p=top_p,
+                reasoning_effort=reasoning_effort,
                 semaphore=semaphore,
                 id_column=id_column,
                 trajectory_column=trajectory_column,
-                reference_messages=reference_messages,
+                reference_block=reference_block,
             )
             for record in batch
         ]
@@ -233,15 +239,18 @@ async def llm_judge_trajectory(
     api_base: str | None,
     temperature: float,
     top_p: float,
+    reasoning_effort: str,
     semaphore: asyncio.Semaphore,
     id_column: str,
     trajectory_column: str,
-    reference_messages: list[dict],
+    reference_block: str,
 ) -> dict:
+    user_content = build_user_message(record, trajectory_column)
+    if reference_block:
+        user_content = f"{reference_block}\n\n=== NOW SCORE THIS ===\n{user_content}"
     messages = [
         {"role": "system", "content": JUDGE_SYSTEM_PROMPT},
-        *reference_messages,
-        {"role": "user", "content": build_user_message(record, trajectory_column)},
+        {"role": "user", "content": user_content},
     ]
 
     raw = ""
@@ -255,6 +264,7 @@ async def llm_judge_trajectory(
                 response_format=JUDGE_RESPONSE_FORMAT,
                 temperature=temperature,
                 top_p=top_p,
+                extra_body={"reasoning_effort": reasoning_effort},
                 num_retries=4,
             )
             raw = response.choices[0].message.content
@@ -308,7 +318,7 @@ def build_user_message(record: dict, trajectory_column: str) -> str:
     )
 
 
-def build_reference_messages(path: str, trajectory_column: str, fewshot_n: int | None = None, seed: int = 42) -> list[dict]:  # fmt: skip
+def build_reference_block(path: str, trajectory_column: str, fewshot_n: int | None = None, seed: int = 42) -> str:  # fmt: skip
     if path.endswith(".jsonl"):
         with open(path) as f:
             references = [json.loads(line) for line in f]
@@ -316,14 +326,18 @@ def build_reference_messages(path: str, trajectory_column: str, fewshot_n: int |
         references = list(load_dataset(path, split="train"))
     if fewshot_n is not None and fewshot_n < len(references):
         references = random.Random(seed).sample(references, fewshot_n)
-    messages = []
-    for reference in references:
-        messages.append({"role": "user", "content": build_user_message(reference, trajectory_column)})  # fmt: skip
-        messages.append({"role": "assistant", "content": json.dumps(reference["scores"], ensure_ascii=False)})  # fmt: skip
-    return messages
+    blocks = []
+    for i, reference in enumerate(references, start=1):
+        scores = json.dumps(reference["scores"], ensure_ascii=False)
+        blocks.append(f"=== EXAMPLE {i} ===\n{build_user_message(reference, trajectory_column)}\nGOLD SCORES:\n{scores}")  # fmt: skip
+    if not blocks:
+        return ""
+    return "Worked examples with gold scores, for calibration:\n\n" + "\n\n".join(blocks)
 
 
-def parse_scores(raw: str) -> dict | None:
+def parse_scores(raw: str | None) -> dict | None:
+    if not raw:
+        return None
     start, end = raw.find("{"), raw.rfind("}")
     if start == -1 or end == -1:
         return None
