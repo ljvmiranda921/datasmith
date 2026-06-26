@@ -63,9 +63,9 @@ def plot_heatmap(scores: dict[str, dict[str, float]], figsize: tuple[float, floa
 
     fig, ax = plt.subplots(figsize=figsize)
     cmap = LinearSegmentedColormap.from_list("chia", ["#ffffff", BLUE])
-    image = ax.imshow(matrix, cmap=cmap, vmin=matrix.min(), vmax=matrix.max(), aspect="auto")  # fmt: skip
+    ax.imshow(matrix, cmap=cmap, vmin=2.5, vmax=4.5, aspect="auto")
 
-    threshold = (matrix.min() + matrix.max()) / 2
+    threshold = 3.5
     for row in range(matrix.shape[0]):
         for col in range(matrix.shape[1]):
             value = matrix[row, col]
@@ -79,7 +79,6 @@ def plot_heatmap(scores: dict[str, dict[str, float]], figsize: tuple[float, floa
     ax.tick_params(axis="x", top=True, labeltop=True, bottom=False, labelbottom=False, length=0)  # fmt: skip
     ax.set_yticks(range(len(languages)))
     ax.set_yticklabels([ISO3[language] for language in languages])
-    fig.colorbar(image, ax=ax, orientation="horizontal", shrink=0.7, pad=0.06, label="LLM-as-a-judge score\n(avg. of 1k examples)")  # fmt: skip
 
     output_path = OUTPUT_DIR / "traj_scores_heatmap.pdf"
     fig.savefig(output_path)
