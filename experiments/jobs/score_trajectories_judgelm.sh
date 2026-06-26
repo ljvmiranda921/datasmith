@@ -5,9 +5,8 @@
 #SBATCH --time=8:00:00
 #SBATCH --output=logs_vllm/%x.%j.out
 
-MODEL="${MODEL:-openai/gpt-oss-120b}"   # override with MODEL=... ; gpt-oss-120b (MXFP4) fits on one GH200
+MODEL="${MODEL:-openai/gpt-oss-120b}"   
 
-# Per-language; the array index picks the language (sbatch --array=0-10 ... runs all of them).
 LANGUAGES=("Arabic" "German" "French" "Spanish" "Japanese" "Czech" "Indonesian" "Tagalog" "Cebuano" "Swahili" "Yoruba")
 LANGUAGE="${LANGUAGES[${SLURM_ARRAY_TASK_ID:-0}]}"
 echo "task ${SLURM_ARRAY_TASK_ID:-0} -> ${LANGUAGE}"
