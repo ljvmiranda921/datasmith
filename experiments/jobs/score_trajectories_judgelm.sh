@@ -25,7 +25,7 @@ MAX_CONCURRENCY="${MAX_CONCURRENCY:-32}"
 TEMPERATURE="${TEMPERATURE:-1.0}"   
 TOP_P="${TOP_P:-1.0}"   
 FEWSHOT_N="${FEWSHOT_N:-3}"
-LIMIT="${LIMIT:-}"
+LIMIT="${LIMIT:-1000}"
 
 source .venv/bin/activate
 export HF_HOME=$PROJECTDIR/ljvm2/huggingface
