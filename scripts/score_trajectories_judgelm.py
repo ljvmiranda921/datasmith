@@ -48,7 +48,6 @@ log = logging.getLogger(__name__)
 #
 # Return a STRICT JSON object and nothing else. For each dimension provide an integer "score" (1-5) and a one-sentence "justification". Use exactly these keys: evidence_groundedness, information_density, non_redundancy_efficiency, query_timing_quality, trajectory_coherence, uncertainty_handling."""
 
-# Canonical dimensions live in annotation/score_trajectories.py; keep these in sync.
 RUBRIC: dict[str, str] = {
     "evidence_groundedness": (
         "Are the claims and content of the synthesized "
