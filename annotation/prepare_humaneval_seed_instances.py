@@ -1,3 +1,7 @@
+"""As it turns out, there's not a lot of overlap between the seed instances for each of the three systems
+So what I'm doing here is to get some instances that Smith has already generated on, and re-gen the teacher and translate pipelines.
+"""
+
 import argparse
 import random
 from pathlib import Path
