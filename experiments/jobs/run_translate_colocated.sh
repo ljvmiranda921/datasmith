@@ -17,7 +17,8 @@ MAX_CONCURRENCY="${MAX_CONCURRENCY:-32}"
 
 ALL_CODES=(ar de fr es ja cs id tl ceb sw yo)
 ALL_NAMES=(Arabic German French Spanish Japanese Czech Indonesian Tagalog Cebuano Swahili Yoruba)
-DATA="ljvmiranda921/gsd-seed-english"
+# DATA="ljvmiranda921/gsd-seed-english"  # original full English seed pool
+DATA="ljvmiranda921/gsd-seed-humaneval"
 
 REQUESTED=("$@")
 CODES=()
@@ -68,6 +69,7 @@ for i in "${!CODES[@]}"; do
         --api_base "$API_BASE" \
         --target_language "${CODES[$i]}" \
         --seed_dataset "$DATA" \
+        --input_config "${NAMES[$i]}" \
         --message_column "message" \
         --batch_size "$BATCH_SIZE" \
         --shuffle \

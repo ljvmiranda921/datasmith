@@ -15,19 +15,22 @@ def load_seed_dataset(
     limit: int | None,
     shuffle: bool = False,
     return_full_messages: bool = False,
+    config: str | None = None,
 ) -> list[dict]:
     """Load seed prompts from a HuggingFace dataset or a local JSONL file.
 
     By default returns dicts with key ``prompt`` (read from ``column``), plus
     ``source_id`` when present. When ``return_full_messages`` is True, ``column``
     is the conversation column instead: each dict carries ``message``
-    (list[{role, content}]) along with ``source`` and ``source_id``.
+    (list[{role, content}]) along with ``source`` and ``source_id``. ``config``
+    selects a named config (subset) of the Hub dataset, e.g. a per-language
+    config; it is ignored for local JSONL files.
     """
     if dataset_name.endswith(".jsonl"):
         with open(dataset_name) as f:
             rows = [json.loads(line) for line in f]
     else:
-        rows = load_dataset(dataset_name, split=split)
+        rows = load_dataset(dataset_name, name=config, split=split)
 
     def _row(r):
         if return_full_messages:
