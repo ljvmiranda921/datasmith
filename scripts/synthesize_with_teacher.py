@@ -133,6 +133,7 @@ def get_args():
     # fmt: off
     parser = argparse.ArgumentParser(description="Teacher baseline: prompt a model (e.g. an Azure Foundry deployment) via litellm to author a full multi-turn conversation per seed prompt, constrained to structured output.")
     parser.add_argument("-i", "--seed_dataset", required=True, help="HuggingFace dataset name (or .jsonl) to source the seed prompts.")
+    parser.add_argument("--input_config", type=str, default=None, help="Optional config name (subset) of the seed dataset to load, e.g. 'Yoruba'.")
     parser.add_argument("-o", "--output_path", default="data/teacher.jsonl", help="Output JSONL path.")
     parser.add_argument("-m", "--model", required=True, help="LiteLLM model string for the teacher model (e.g. an Azure Foundry deployment).")
     parser.add_argument("--api_base", default=os.environ.get("OPENAI_API_BASE"), help="OpenAI-style endpoint for the teacher model. Defaults to $OPENAI_API_BASE.")
@@ -165,6 +166,7 @@ def main():
         column=args.prompt_column,
         limit=args.limit,
         shuffle=args.shuffle,
+        config=args.input_config,
     )
     log.info(f"Loaded {len(seed_prompts)} seed prompts")
 

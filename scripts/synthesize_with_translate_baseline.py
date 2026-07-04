@@ -23,6 +23,7 @@ def get_args():
     # fmt: off
     parser = argparse.ArgumentParser(description="Perform synthetic data generation using translate-test (translate from English to target language and answer in target).")
     parser.add_argument("-i", "--seed_dataset", required=True, help="HuggingFace dataset name to source the messages.")
+    parser.add_argument("--input_config", type=str, default=None, help="Optional config name (subset) of the seed dataset to load, e.g. 'Yoruba'.")
     parser.add_argument("-o", "--output_path", default="data/translate.jsonl", help="Output JSONL path.")
     parser.add_argument("-m", "--model", required=True, help="LiteLLM model string for the translation model.")
     parser.add_argument("--api_base", default=os.environ.get("SMITH_TRANSLATION_API_BASE"), help="OpenAI-style endpoint for the translation model. Defaults to $SMITH_TRANSLATION_API_BASE.")
@@ -49,6 +50,7 @@ def main():
         shuffle=args.shuffle,
         limit=args.limit,
         return_full_messages=True,
+        config=args.input_config,
     )
 
     asyncio.run(
