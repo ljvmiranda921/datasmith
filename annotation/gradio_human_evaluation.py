@@ -59,7 +59,7 @@ GUIDELINE_URL = "https://example.com"
 CONSENT = (
     "## Human Evaluation of LLM-Generated Conversations\n\n"
     "You are taking part in a research study that evaluates machine-generated conversations. "
-    "Participation is voluntary and you may stop at any time. There are no right answers — we "
+    "Participation is voluntary and you may stop at any time. There are no right answers. We "
     "want your honest judgment as a fluent speaker. Tick the box below to give your consent."
 )
 
@@ -67,7 +67,7 @@ GENERAL_INSTRUCTIONS = (
     "### Instructions\n"
     "Compare the two conversations for the same seed prompt and decide which is better, overall "
     "and along each aspect, on a Strong A / A / Tie / B / Strong B scale. Judge the whole "
-    "conversation. Work at your own pace — you can finish and collect your completion code after "
+    "conversation. Work at your own pace, you can finish and collect your completion code after "
     "about 20 minutes or 15 comparisons. Keep this tab open if you take a break."
 )
 
