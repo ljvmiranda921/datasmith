@@ -33,12 +33,12 @@ OVERALL_PROMPT = "Which conversation would you rather see in a dataset used to t
 SCALE = {
     "Strong A": "strong_a",
     "A": "a",
-    "Tie": "tie",
+    "Tie (Both Good)": "tie_both_good",
+    "Tie (Both Bad)": "tie_both_bad",
     "B": "b",
     "Strong B": "strong_b",
 }
 SCALE_CHOICES = list(SCALE)
-TIE_CHOICES = {"Both good": "both_good", "Both bad": "both_bad"}
 
 ISO3 = {
     "Arabic": "ara",
@@ -66,8 +66,8 @@ CONSENT = (
 GENERAL_INSTRUCTIONS = (
     "### Instructions\n"
     "Compare the two conversations for the same seed prompt and decide which is better, overall "
-    "and along each aspect, on a Strong A / A / Tie / B / Strong B scale. Judge the whole "
-    "conversation.\n\n"
+    "and along each aspect, on a Strong A / A / Tie (Both Good) / Tie (Both Bad) / B / Strong B "
+    "scale. Judge the whole conversation.\n\n"
     "You have **1 hour** to annotate as many instances as you can. In pilot studies, annotators "
     "finish 10–15 instances per hour; if you complete noticeably fewer, you may be asked to "
     "re-annotate before your payment is approved. Keep this tab open if you take a break.\n\n"
@@ -158,12 +158,7 @@ def build_app(
         )
         return f"**{minutes} min | {saved} submitted**"
 
-    def toggle_tie(value):
-        """Reveal the both-good/both-bad follow-up only when a preference is Tie"""
-        return gr.update(visible=value == "Tie")
-
     def render_instance(pos: int, tasks: list, drafts: dict) -> tuple:
-        n = len(ASPECTS)
         if pos < len(tasks):
             task = tasks[pos]
             seed = f"**Seed prompt:** {task['seed_prompt']}"
@@ -172,15 +167,12 @@ def build_app(
             seed, left, right = "**All comparisons reviewed.**", [], []
         vals = drafts.get(pos)
         if vals is None:
-            pref_updates = [gr.update(value=None) for _ in range(n + 1)]
-            tie_updates = [gr.update(value=None, visible=False) for _ in range(n + 1)]
+            pref_updates = [gr.update(value=None) for _ in range(len(ASPECTS) + 1)]
             comment_val, feedback_val = "", ""
         else:
-            prefs, ties = vals[: n + 1], vals[n + 1 : 2 * (n + 1)]
-            pref_updates = [gr.update(value=pref) for pref in prefs]
-            tie_updates = [gr.update(value=tie, visible=prefs[i] == "Tie") for i, tie in enumerate(ties)]  # fmt: skip
+            pref_updates = [gr.update(value=pref) for pref in vals[: len(ASPECTS) + 1]]
             comment_val, feedback_val = vals[-2] or "", vals[-1] or ""
-        return (seed, left, right, *pref_updates, *tie_updates, comment_val, feedback_val, datetime.datetime.now().timestamp())  # fmt: skip
+        return (seed, left, right, *pref_updates, comment_val, feedback_val, datetime.datetime.now().timestamp())  # fmt: skip
 
     def on_load(request: gr.Request):
         query = dict(request.query_params or {})
@@ -233,24 +225,17 @@ def build_app(
         drafts = {**drafts, pos: list(values)}
         aspect_prefs = values[: len(ASPECTS)]
         overall = values[len(ASPECTS)]
-        aspect_ties = values[len(ASPECTS) + 1 : 2 * len(ASPECTS) + 1]
-        overall_tie = values[2 * len(ASPECTS) + 1]
         comment, instance_feedback = values[-2], values[-1]
-        prefs, ties = [*aspect_prefs, overall], [*aspect_ties, overall_tie]
         noop = (pos, submitted, drafts, gr.update(), *(gr.update() for _ in view_outputs), gr.update())  # fmt: skip
         if pos in submitted:
             gr.Warning("You already submitted this instance; it cannot be edited.")
             return noop
-        if (
-            overall is None
-            or any(pref is None for pref in aspect_prefs)
-            or any(pref == "Tie" and tie is None for pref, tie in zip(prefs, ties))
-        ):
-            gr.Warning("Answer every preference, and pick both-good/both-bad for any ties.")  # fmt: skip
+        if overall is None or any(pref is None for pref in aspect_prefs):
+            gr.Warning("Answer the overall question and every aspect before submitting.")
             return noop
         duration_ms = int((datetime.datetime.now().timestamp() - task_start) * 1000)
         # fmt: off
-        record = build_record(tasks[pos], ids, language, aspect_prefs, overall, aspect_ties, overall_tie, comment, instance_feedback, duration_ms)
+        record = build_record(tasks[pos], ids, language, aspect_prefs, overall, comment, instance_feedback, duration_ms)
         save_annotation(scheduler, root_dir, language, ids["session_id"], record)
         submitted = submitted | {pos}
         saved = len(submitted)
@@ -314,31 +299,17 @@ def build_app(
                 left_chat = gr.Chatbot(label="System A", height=460, buttons=[], feedback_options=None)
                 right_chat = gr.Chatbot(label="System B", height=460, buttons=[], feedback_options=None)
                 # fmt: on
-            aspect_radios = []
-            aspect_tie_radios = []
-            for aspect in ASPECTS:
-                aspect_radios.append(
-                    gr.Radio(
-                        choices=SCALE_CHOICES,
-                        label=aspect.replace("_", " ").title(),
-                        info=ASPECT_PROMPTS[aspect],
-                    )
+            aspect_radios = [
+                gr.Radio(
+                    choices=SCALE_CHOICES,
+                    label=aspect.replace("_", " ").title(),
+                    info=ASPECT_PROMPTS[aspect],
                 )
-                aspect_tie_radios.append(
-                    gr.Radio(
-                        choices=list(TIE_CHOICES),
-                        label="Equally good or equally bad?",
-                        visible=False,
-                    )
-                )
+                for aspect in ASPECTS
+            ]
             gr.Markdown("---")
             overall_radio = gr.Radio(
                 choices=SCALE_CHOICES, label=f"Overall preference — {OVERALL_PROMPT}"
-            )
-            overall_tie_radio = gr.Radio(
-                choices=list(TIE_CHOICES),
-                label="Equally good or equally bad?",
-                visible=False,
             )
             comment_box = gr.Textbox(
                 label="Optional: State why you prefer your option", lines=2
@@ -362,16 +333,13 @@ def build_app(
             done_markdown = gr.Markdown()
 
         pref_radios = [*aspect_radios, overall_radio]
-        tie_radios = [*aspect_tie_radios, overall_tie_radio]
-        value_widgets = [*pref_radios, *tie_radios, comment_box, instance_feedback_box]
+        value_widgets = [*pref_radios, comment_box, instance_feedback_box]
         view_outputs = [seed_md, left_chat, right_chat, *value_widgets, task_start_state]
 
         # fmt: off
         app.load(on_load, outputs=[ids_state, tasks_state, lang_state, code_state, pid_box, sidebar_pid, consent_check])
         consent_check.change(lambda c: gr.update(interactive=c), consent_check, start_button)
         start_button.click(on_start, inputs=[tasks_state], outputs=[consent_col, task_col, start_state, pos_state, submitted_state, drafts_state, header, *view_outputs, finish_button])
-        for pref, tie in zip(pref_radios, tie_radios):
-            pref.change(toggle_tie, inputs=pref, outputs=tie)
         back_button.click(on_back, inputs=[pos_state, tasks_state, drafts_state, *value_widgets], outputs=[pos_state, drafts_state, *view_outputs])
         next_button.click(on_next, inputs=[pos_state, tasks_state, drafts_state, *value_widgets], outputs=[pos_state, drafts_state, *view_outputs])
         submit_button.click(on_submit, inputs=[pos_state, tasks_state, submitted_state, start_state, task_start_state, ids_state, lang_state, drafts_state, *value_widgets], outputs=[pos_state, submitted_state, drafts_state, header, *view_outputs, finish_button])
@@ -436,8 +404,6 @@ def build_record(
     language,
     aspect_prefs,
     overall,
-    aspect_ties,
-    overall_tie,
     comment,
     instance_feedback,
     duration_ms,
@@ -452,14 +418,7 @@ def build_record(
         "system_left": task["system_left"],
         "system_right": task["system_right"],
         "overall": SCALE[overall],
-        "overall_tie_quality": TIE_CHOICES.get(overall_tie) if SCALE[overall] == "tie" else None,  # fmt: skip
-        "aspects": {
-            aspect: {
-                "preference": SCALE[aspect_prefs[i]],
-                "tie_quality": TIE_CHOICES.get(aspect_ties[i]) if SCALE[aspect_prefs[i]] == "tie" else None,  # fmt: skip
-            }
-            for i, aspect in enumerate(ASPECTS)
-        },
+        "aspects": {aspect: SCALE[aspect_prefs[i]] for i, aspect in enumerate(ASPECTS)},
         "comment": comment or "",
         "instance_feedback": instance_feedback or "",
         "winner_system": resolve_winner(task, overall),
@@ -511,7 +470,7 @@ def save_session_feedback(
 
 def resolve_winner(task: dict, overall: str) -> str | None:
     value = SCALE[overall]
-    if value == "tie":
+    if value.startswith("tie"):
         return None
     return task["system_left"] if value in ("strong_a", "a") else task["system_right"]
 
