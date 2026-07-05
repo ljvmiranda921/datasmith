@@ -176,8 +176,9 @@ def build_app(
     def on_overall_change(overall: str):
         return gr.update(visible=overall == "Tie")
 
-    def on_save(pos, tasks, saved, start, task_start, ids, language, overall, *rest):
-        aspects, tie, comment = rest[: len(ASPECTS)], rest[len(ASPECTS)], rest[-1]
+    def on_save(pos, tasks, saved, start, task_start, ids, language, *values):
+        aspects = values[: len(ASPECTS)]
+        overall, tie, comment = values[len(ASPECTS)], values[len(ASPECTS) + 1], values[-1]  # fmt: skip
         if (
             overall is None
             or any(a is None for a in aspects)
@@ -231,14 +232,11 @@ def build_app(
 
         with gr.Column(visible=False) as task_col:
             header = gr.Markdown()
-            seed_md = gr.Markdown()
+            seed_md = gr.Markdown(height=200, container=True)
             gr.Markdown("**System A** is on the left, **System B** is on the right.")
             with gr.Row():
                 left_chat = gr.Chatbot(label="System A", height=460)
                 right_chat = gr.Chatbot(label="System B", height=460)
-            overall_radio = gr.Radio(
-                choices=SCALE_CHOICES, label=f"Overall preference — {OVERALL_PROMPT}"
-            )
             aspect_radios = [
                 gr.Radio(
                     choices=SCALE_CHOICES,
@@ -247,6 +245,9 @@ def build_app(
                 )
                 for aspect in ASPECTS
             ]
+            overall_radio = gr.Radio(
+                choices=SCALE_CHOICES, label=f"Overall preference — {OVERALL_PROMPT}"
+            )
             tie_radio = gr.Radio(
                 choices=list(TIE_CHOICES),
                 label="You chose Tie — are they equally good or equally bad?",
@@ -263,7 +264,7 @@ def build_app(
         with gr.Column(visible=False) as done_col:
             done_markdown = gr.Markdown()
 
-        widgets = [overall_radio, *aspect_radios, tie_radio, comment_box]
+        widgets = [*aspect_radios, overall_radio, tie_radio, comment_box]
         view_outputs = [seed_md, left_chat, right_chat, *widgets, task_start_state]
         save_outputs = [pos_state, saved_state, header, *view_outputs, finish_button]
 
