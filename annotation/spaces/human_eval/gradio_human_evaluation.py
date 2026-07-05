@@ -58,9 +58,12 @@ GUIDELINE_URL = "https://example.com"
 
 CONSENT = (
     "## Human Evaluation of LLM-Generated Conversations\n\n"
-    "We are researchers from the University of Cambridge, conducting a study on AI-generated multilingual conversations."
-    "Participation is voluntary and you may stop at any time. There are no right answers, we "
-    "want your honest judgment as a fluent speaker. Tick the box below to give your consent."
+    "Welcome 👋! Thank you so much for taking part in our study! We are researchers from the University of Cambridge "
+    "studying how AI systems can generate natural, culturally appropriate conversations across "
+    "the world's languages. Your judgment as a fluent speaker is valuable to that work.\n\n"
+    "There are no right or wrong answers in this task. We simply want your honest impressions. Participation "
+    "is completely voluntary and you can stop at any time. Whenever you're ready, tick the box "
+    "below to give your consent and get started."
 )
 
 GENERAL_INSTRUCTIONS = (
@@ -72,10 +75,10 @@ GENERAL_INSTRUCTIONS = (
     "finish 10–15 instances per hour; if you complete noticeably fewer, you may be asked to "
     "re-annotate before your payment is approved. Keep this tab open if you take a break.\n\n"
     "**Buttons:**\n"
-    "- **Back** — go back to the previous instance\n"
-    "- **Next** — go to the next instance\n"
-    "- **Submit** — submit your annotations for this instance (cannot be edited afterwards!)\n"
-    "- **Finish & Get Completion Code** — unlocks after 15 instances or 20 minutes"
+    "- **Back**: go back to the previous instance\n"
+    "- **Next**: go to the next instance\n"
+    "- **Submit**: submit your annotations for this instance (cannot be edited afterwards!)\n"
+    "- **Finish & Get Completion Code**: unlocks after 15 instances or 20 minutes"
 )
 
 SAFETY_WARNING = (
@@ -178,34 +181,38 @@ def build_app(
         query = dict(request.query_params or {})
         language = query.get("language") or default_language
         ids = capture_prolific_ids(request)
-        pid = ids["prolific_pid"]
+        return (
+            ids,
+            language,
+            completion_prefix + ISO3[language],
+            gr.update(label=consent_label(language)),
+        )
+
+    def ready_to_start(consent, pid):
+        return gr.update(interactive=consent and bool(pid.strip()))
+
+    def on_start(pid, ids, language):
+        pid = pid.strip()
+        ids = {**ids, "prolific_pid": pid}
         done = get_annotated_ids(output_repo, language, pid, root_dir / language)
         tasks = [
             task
             for task in build_comparison_tasks(records_by_language[language], pid)
             if task["comparison_id"] not in done
         ]
-        log.info(f"Session for pid={pid or '(none)'} language={language}: {len(tasks)} tasks ({len(done)} already done)")  # fmt: skip
-        return (
-            ids,
-            tasks,
-            language,
-            completion_prefix + ISO3[language],
-            pid or "(not provided by Prolific)",
-            f"**Prolific ID:** {pid or '—'}",
-            gr.update(label=consent_label(language)),
-        )
-
-    def on_start(tasks: list):
+        log.info(f"Session for pid={pid} language={language}: {len(tasks)} tasks ({len(done)} already done)")  # fmt: skip
         start = datetime.datetime.now().timestamp()
         header = progress_header(0, start)
         return (
             gr.update(visible=False),
             gr.update(visible=True),
+            ids,
+            tasks,
             start,
             0,
             set(),
             {},
+            f"**Prolific ID:** {pid}",
             header,
             *render_instance(0, tasks, {}),
             gr.update(interactive=False),
@@ -228,10 +235,12 @@ def build_app(
         comment, instance_feedback = values[-2], values[-1]
         noop = (pos, submitted, drafts, gr.update(), *(gr.update() for _ in view_outputs), gr.update())  # fmt: skip
         if pos in submitted:
-            gr.Warning("You already submitted this instance; it cannot be edited.")
+            gr.Warning("You already submitted this instance. It cannot be edited.")
             return noop
         if overall is None or any(pref is None for pref in aspect_prefs):
-            gr.Warning("Answer the overall question and every aspect before submitting.")
+            gr.Warning(
+                "Answer the overall question and every aspect before submitting."
+            )
             return noop
         duration_ms = int((datetime.datetime.now().timestamp() - task_start) * 1000)
         # fmt: off
@@ -287,7 +296,11 @@ def build_app(
 
         with gr.Column(visible=True) as consent_col:
             gr.Markdown(WELCOME_MESSAGE)
-            pid_box = gr.Textbox(label="Your Prolific ID", interactive=False)
+            pid_box = gr.Textbox(
+                label="Your Prolific ID",
+                info="Copy this exactly from your Prolific account. An incorrect ID means we cannot approve your payment.",  # fmt: skip
+                placeholder="e.g. 5f3a9c2e7b1d4a8f6c0e2d91",
+            )
             consent_check = gr.Checkbox(label="I consent to take part.")
             start_button = gr.Button("Start", variant="primary", interactive=False)
 
@@ -309,7 +322,7 @@ def build_app(
             ]
             gr.Markdown("---")
             overall_radio = gr.Radio(
-                choices=SCALE_CHOICES, label=f"Overall preference — {OVERALL_PROMPT}"
+                choices=SCALE_CHOICES, label=f"Overall preference: {OVERALL_PROMPT}"
             )
             comment_box = gr.Textbox(
                 label="Optional: State why you prefer your option", lines=2
@@ -325,7 +338,7 @@ def build_app(
             finish_button = gr.Button("Finish & Get Completion Code", variant="primary", interactive=False)  # fmt: skip
 
         with gr.Column(visible=False) as feedback_col:
-            gr.Markdown("### Almost done\nBefore your completion code — how was the annotation process? Anything confusing or worth improving? (optional)")  # fmt: skip
+            gr.Markdown("### Almost done\nBefore your completion code, how was the annotation process? Anything confusing or worth improving? (optional)")  # fmt: skip
             process_feedback_box = gr.Textbox(label="Feedback on the annotation process (optional)", lines=4)  # fmt: skip
             submit_feedback_button = gr.Button("Submit & get code", variant="primary")
 
@@ -334,12 +347,19 @@ def build_app(
 
         pref_radios = [*aspect_radios, overall_radio]
         value_widgets = [*pref_radios, comment_box, instance_feedback_box]
-        view_outputs = [seed_md, left_chat, right_chat, *value_widgets, task_start_state]
+        view_outputs = [
+            seed_md,
+            left_chat,
+            right_chat,
+            *value_widgets,
+            task_start_state,
+        ]
 
         # fmt: off
-        app.load(on_load, outputs=[ids_state, tasks_state, lang_state, code_state, pid_box, sidebar_pid, consent_check])
-        consent_check.change(lambda c: gr.update(interactive=c), consent_check, start_button)
-        start_button.click(on_start, inputs=[tasks_state], outputs=[consent_col, task_col, start_state, pos_state, submitted_state, drafts_state, header, *view_outputs, finish_button])
+        app.load(on_load, outputs=[ids_state, lang_state, code_state, consent_check])
+        consent_check.change(ready_to_start, [consent_check, pid_box], start_button)
+        pid_box.change(ready_to_start, [consent_check, pid_box], start_button)
+        start_button.click(on_start, inputs=[pid_box, ids_state, lang_state], outputs=[consent_col, task_col, ids_state, tasks_state, start_state, pos_state, submitted_state, drafts_state, sidebar_pid, header, *view_outputs, finish_button])
         back_button.click(on_back, inputs=[pos_state, tasks_state, drafts_state, *value_widgets], outputs=[pos_state, drafts_state, *view_outputs])
         next_button.click(on_next, inputs=[pos_state, tasks_state, drafts_state, *value_widgets], outputs=[pos_state, drafts_state, *view_outputs])
         submit_button.click(on_submit, inputs=[pos_state, tasks_state, submitted_state, start_state, task_start_state, ids_state, lang_state, drafts_state, *value_widgets], outputs=[pos_state, submitted_state, drafts_state, header, *view_outputs, finish_button])
