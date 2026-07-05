@@ -58,7 +58,7 @@ GUIDELINE_URL = "https://example.com"
 
 CONSENT = (
     "## Human Evaluation of LLM-Generated Conversations\n\n"
-    "Welcome 👋! Thank you so much for taking part in our study! We are researchers from the University of Cambridge "
+    "Welcome 👋! Thank you so much for taking part in our study. We are researchers from the University of Cambridge "
     "studying how AI systems can generate natural, culturally appropriate conversations across "
     "the world's languages. Your judgment as a fluent speaker is valuable to that work.\n\n"
     "There are no right or wrong answers in this task. We simply want your honest impressions. Participation "
@@ -88,6 +88,14 @@ SAFETY_WARNING = (
 )
 
 WELCOME_MESSAGE = f"{CONSENT}\n\n{GENERAL_INSTRUCTIONS}\n\n{SAFETY_WARNING}"
+
+FORCE_LIGHT_JS = """() => {
+    const url = new URL(window.location);
+    if (url.searchParams.get('__theme') !== 'light') {
+        url.searchParams.set('__theme', 'light');
+        window.location.href = url.href;
+    }
+}"""
 
 
 def get_args():
@@ -275,6 +283,7 @@ def build_app(
         analytics_enabled=False,
         theme=chia,
         css=CHIA_CSS,
+        js=FORCE_LIGHT_JS,
     ) as app:
         ids_state = gr.State({})
         tasks_state = gr.State([])
