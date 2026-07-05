@@ -30,9 +30,29 @@ ASPECT_PROMPTS = {
 }
 OVERALL_PROMPT = "Which conversation would you rather see in a dataset used to teach an assistant this language?"  # fmt: skip
 
-SCALE = {"Strong A": "strong_a", "A": "a", "Tie": "tie", "B": "b", "Strong B": "strong_b"}
+SCALE = {
+    "Strong A": "strong_a",
+    "A": "a",
+    "Tie": "tie",
+    "B": "b",
+    "Strong B": "strong_b",
+}
 SCALE_CHOICES = list(SCALE)
 TIE_CHOICES = {"Both good": "both_good", "Both bad": "both_bad"}
+
+ISO3 = {
+    "Arabic": "ara",
+    "German": "deu",
+    "French": "fra",
+    "Spanish": "spa",
+    "Japanese": "jpn",
+    "Czech": "ces",
+    "Indonesian": "ind",
+    "Tagalog": "tgl",
+    "Cebuano": "ceb",
+    "Swahili": "swa",
+    "Yoruba": "yor",
+}
 
 
 def get_args():
@@ -44,7 +64,7 @@ def get_args():
     parser.add_argument("--limit", type=int, default=None, help="Serve at most N instances.")
     parser.add_argument("--output_repo", default="ljvmiranda921/gsd-humaneval-annotations", help="Private dataset the annotations are committed to (config per language).")
     parser.add_argument("--output_dir", default="data/humaneval_annotations", help="Local folder the per-session JSONLs are written to.")
-    parser.add_argument("--completion_code", required=True, help="Prolific completion code for this study.")
+    parser.add_argument("--completion_prefix", required=True, help="Prolific completion-code prefix; the language ISO3 is appended (e.g. 'DSMITH' -> 'DSMITHyor').")
     parser.add_argument("--min_minutes", type=int, default=20, help="Minutes worked before Finish unlocks.")
     parser.add_argument("--min_comparisons", type=int, default=15, help="Comparisons done before Finish unlocks.")
     parser.add_argument("--commit_every", type=float, default=1.0, help="Minutes between Hub commits.")
@@ -55,14 +75,15 @@ def get_args():
 
 def main():
     args = get_args()
-    records = list(load_dataset(args.input_dataset, name=args.language, split=args.split))
+    records = load_dataset(args.input_dataset, name=args.language, split=args.split)
+    records = list(records)
     if args.limit is not None:
         records = records[: args.limit]
     log.info(f"Loaded {len(records)} instances for {args.language} from {args.input_dataset}")  # fmt: skip
 
     app = build_app(
         records_by_language={args.language: records},
-        completion_codes={args.language: args.completion_code},
+        completion_prefix=args.completion_prefix,
         output_repo=args.output_repo,
         output_dir=args.output_dir,
         min_minutes=args.min_minutes,
@@ -75,7 +96,7 @@ def main():
 
 def build_app(
     records_by_language: dict[str, list[dict]],
-    completion_codes: dict[str, str],
+    completion_prefix: str,
     output_repo: str,
     output_dir: str,
     min_minutes: int,
@@ -100,7 +121,9 @@ def build_app(
 
     def progress_header(saved: int, start: float) -> str:
         """Controls how the progress is tracked"""
-        minutes = int((datetime.datetime.now().timestamp() - start) / 60) if start else 0
+        minutes = (
+            int((datetime.datetime.now().timestamp() - start) / 60) if start else 0
+        )
         return f"**{minutes} min | {saved} done**"
 
     def render_view(pos: int, tasks: list) -> tuple:
@@ -119,21 +142,47 @@ def build_app(
         ids = capture_prolific_ids(request)
         pid = ids["prolific_pid"]
         done = get_annotated_ids(output_repo, language, pid, root_dir / language)
-        tasks = [t for t in build_comparison_tasks(records_by_language[language], pid) if t["comparison_id"] not in done]  
-        log.info(f"Session for pid={pid or '(none)'} language={language}: {len(tasks)} tasks ({len(done)} already done)")  
-        return (ids, tasks, language, completion_codes.get(language, ""), pid or "(not provided by Prolific)", consent_text(language), gr.update(label=consent_label(language)))  
+        tasks = [
+            task
+            for task in build_comparison_tasks(records_by_language[language], pid)
+            if task["comparison_id"] not in done
+        ]
+        log.info(
+            f"Session for pid={pid or '(none)'} language={language}: {len(tasks)} tasks ({len(done)} already done)"
+        )
+        return (
+            ids,
+            tasks,
+            language,
+            completion_prefix + ISO3[language],
+            pid or "(not provided by Prolific)",
+            consent_text(language),
+            gr.update(label=consent_label(language)),
+        )
 
     def on_start(tasks: list):
         start = datetime.datetime.now().timestamp()
         header = progress_header(0, start)
-        return (gr.update(visible=False), gr.update(visible=True), start, 0, header, *render_view(0, tasks), gr.update(interactive=False))  # fmt: skip
+        return (
+            gr.update(visible=False),
+            gr.update(visible=True),
+            start,
+            0,
+            header,
+            *render_view(0, tasks),
+            gr.update(interactive=False),
+        )
 
     def on_overall_change(overall: str):
         return gr.update(visible=overall == "Tie")
 
     def on_save(pos, tasks, saved, start, task_start, ids, language, overall, *rest):
         aspects, tie, comment = rest[: len(ASPECTS)], rest[len(ASPECTS)], rest[-1]
-        if overall is None or any(a is None for a in aspects) or (overall == "Tie" and tie is None):  # fmt: skip
+        if (
+            overall is None
+            or any(a is None for a in aspects)
+            or (overall == "Tie" and tie is None)
+        ):
             gr.Warning("Answer the overall question and every aspect before saving.")
             return (pos, saved, *(gr.update() for _ in range(14)))
         duration_ms = int((datetime.datetime.now().timestamp() - task_start) * 1000)
@@ -159,7 +208,12 @@ def build_app(
         done_md = f"### Thank you\nYou completed **{saved}** comparisons. Click below to register your submission on Prolific:\n\n## [Return to Prolific]({link})"  # fmt: skip
         return gr.update(visible=False), gr.update(visible=True), done_md
 
-    with gr.Blocks(title="DataSmith human evaluation", analytics_enabled=False, theme=chia, css=CHIA_CSS) as app:  # fmt: skip
+    with gr.Blocks(
+        title="Human Evaluation of LLM-Generated Conversations",
+        analytics_enabled=False,
+        theme=chia,
+        css=CHIA_CSS,
+    ) as app:
         ids_state = gr.State({})
         tasks_state = gr.State([])
         lang_state = gr.State("")
@@ -180,12 +234,27 @@ def build_app(
             seed_md = gr.Markdown()
             gr.Markdown("**System A** is on the left, **System B** is on the right.")
             with gr.Row():
-                left_chat = gr.Chatbot(label="System A", type="messages", height=460)
-                right_chat = gr.Chatbot(label="System B", type="messages", height=460)
-            overall_radio = gr.Radio(choices=SCALE_CHOICES, label=f"Overall preference — {OVERALL_PROMPT}")  # fmt: skip
-            aspect_radios = [gr.Radio(choices=SCALE_CHOICES, label=aspect.replace("_", " ").title(), info=ASPECT_PROMPTS[aspect]) for aspect in ASPECTS]  # fmt: skip
-            tie_radio = gr.Radio(choices=list(TIE_CHOICES), label="You chose Tie — are they equally good or equally bad?", visible=False)  # fmt: skip
-            comment_box = gr.Textbox(label="Why did you prefer that option? (optional)", lines=2)  # fmt: skip
+                left_chat = gr.Chatbot(label="System A", height=460)
+                right_chat = gr.Chatbot(label="System B", height=460)
+            overall_radio = gr.Radio(
+                choices=SCALE_CHOICES, label=f"Overall preference — {OVERALL_PROMPT}"
+            )
+            aspect_radios = [
+                gr.Radio(
+                    choices=SCALE_CHOICES,
+                    label=aspect.replace("_", " ").title(),
+                    info=ASPECT_PROMPTS[aspect],
+                )
+                for aspect in ASPECTS
+            ]
+            tie_radio = gr.Radio(
+                choices=list(TIE_CHOICES),
+                label="You chose Tie — are they equally good or equally bad?",
+                visible=False,
+            )
+            comment_box = gr.Textbox(
+                label="Why did you prefer that option? (optional)", lines=2
+            )
             with gr.Row():
                 skip_button = gr.Button("Skip")
                 save_button = gr.Button("Save & next", variant="primary")
@@ -198,14 +267,16 @@ def build_app(
         view_outputs = [seed_md, left_chat, right_chat, *widgets, task_start_state]
         save_outputs = [pos_state, saved_state, header, *view_outputs, finish_button]
 
-        app.load(on_load, outputs=[ids_state, tasks_state, lang_state, code_state, pid_box, consent_md, consent_check])  # fmt: skip
-        consent_check.change(lambda c: gr.update(interactive=c), consent_check, start_button)  # fmt: skip
-        start_button.click(on_start, inputs=[tasks_state], outputs=[consent_col, task_col, start_state, pos_state, header, *view_outputs, finish_button])  # fmt: skip
+        # fmt: off
+        app.load(on_load, outputs=[ids_state, tasks_state, lang_state, code_state, pid_box, consent_md, consent_check])
+        consent_check.change(lambda c: gr.update(interactive=c), consent_check, start_button)
+        start_button.click(on_start, inputs=[tasks_state], outputs=[consent_col, task_col, start_state, pos_state, header, *view_outputs, finish_button])
         overall_radio.change(on_overall_change, overall_radio, tie_radio)
-        save_button.click(on_save, inputs=[pos_state, tasks_state, saved_state, start_state, task_start_state, ids_state, lang_state, *widgets], outputs=save_outputs)  # fmt: skip
-        skip_button.click(on_skip, inputs=[pos_state, tasks_state, saved_state, start_state], outputs=save_outputs)  # fmt: skip
-        finish_button.click(on_finish, inputs=[saved_state, code_state], outputs=[task_col, done_col, done_markdown])  # fmt: skip
-        gr.Timer(30).tick(on_tick, inputs=[saved_state, start_state], outputs=[header, finish_button])  # fmt: skip
+        save_button.click(on_save, inputs=[pos_state, tasks_state, saved_state, start_state, task_start_state, ids_state, lang_state, *widgets], outputs=save_outputs)
+        skip_button.click(on_skip, inputs=[pos_state, tasks_state, saved_state, start_state], outputs=save_outputs)
+        finish_button.click(on_finish, inputs=[saved_state, code_state], outputs=[task_col, done_col, done_markdown])
+        gr.Timer(30).tick(on_tick, inputs=[saved_state, start_state], outputs=[header, finish_button])
+        # fmt: on
 
     return app
 
@@ -235,21 +306,40 @@ def build_comparison_tasks(records: list[dict], pid: str) -> list[dict]:
     return tasks
 
 
-def get_annotated_ids(output_repo: str, language: str, pid: str, local_dir: Path) -> set[str]:
+def get_annotated_ids(
+    output_repo: str, language: str, pid: str, local_dir: Path
+) -> set[str]:
     """Collect comparison_ids this participant already submitted, for resume."""
     done = set()
     for path in local_dir.glob("*.jsonl"):
-        done.update(row["comparison_id"] for row in srsly.read_jsonl(path) if row.get("prolific_pid") == pid)  # fmt: skip
+        done.update(
+            row["comparison_id"]
+            for row in srsly.read_jsonl(path)
+            if row.get("prolific_pid") == pid
+        )
     if pid:
         try:
             existing = load_dataset(output_repo, name=language, split="train")
-            done.update(row["comparison_id"] for row in existing if row["prolific_pid"] == pid)  # fmt: skip
+            done.update(
+                row["comparison_id"] for row in existing if row["prolific_pid"] == pid
+            )
         except Exception as e:
-            log.info(f"No existing annotations at {output_repo}:{language} ({type(e).__name__})")  # fmt: skip
+            log.info(
+                f"No existing annotations at {output_repo}:{language} ({type(e).__name__})"
+            )
     return done
 
 
-def build_record(task, ids, language, overall, aspects, tie_quality, comment, duration_ms) -> dict:  # fmt: skip
+def build_record(
+    task,
+    ids,
+    language,
+    overall,
+    aspects,
+    tie_quality,
+    comment,
+    duration_ms,
+) -> dict:
     """Assemble one annotation row from the widget values."""
     return {
         "comparison_id": task["comparison_id"],
@@ -272,7 +362,13 @@ def build_record(task, ids, language, overall, aspects, tie_quality, comment, du
     }
 
 
-def save_annotation(scheduler: CommitScheduler, root_dir: Path, language: str, session_id: str, record: dict) -> None:  # fmt: skip
+def save_annotation(
+    scheduler: CommitScheduler,
+    root_dir: Path,
+    language: str,
+    session_id: str,
+    record: dict,
+) -> None:
     """Append a judgment to the session file under the scheduler lock."""
     lang_dir = root_dir / language
     lang_dir.mkdir(parents=True, exist_ok=True)
@@ -307,12 +403,12 @@ def consent_label(language: str) -> str:
 
 def consent_text(language: str) -> str:
     return (
-        f"## DataSmith human evaluation ({language})\n\n"
-        "You will see pairs of conversations on the same topic and choose which is better, "
-        "overall and along a few aspects. Judge the **whole conversation**. There are no right "
-        "answers — we want your honest judgment as a fluent speaker.\n\n"
-        "Work at your own pace; you can stop and get your completion code after about 20 minutes "
-        "or 15 comparisons. Keep this tab open if you take a break."
+        f"## Human Evaluation of LLM-Generated Texts ({language})\n\n"
+        "You will see pairs of conversations on the same topic and choose which is better, overall and along a few aspects. "
+        "Judge the **whole conversation**. "
+        "There are no right answers — we want your honest judgment as a fluent speaker.\n\n"
+        "Work at your own pace. You can stop and get your completion code after about 20 minutes or 15 comparisons."
+        "Keep this tab open if you take a break."
     )
 
 

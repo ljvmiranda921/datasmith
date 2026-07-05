@@ -20,8 +20,9 @@ The files are vendored from the [original repository](https://github.com/ljvmira
 Set as Space **Variables**, plus `HF_TOKEN` as a **Secret** with write access to the output repo:
 
 - `OUTPUT_REPO`: private dataset containing all the outputs.
-- `COMPLETION_CODES`: completion codes per language.
-- `HF_TOKEN` :w rite token for `OUTPUT_REPO`
+- `COMPLETION_PREFIX`: completion-code prefix; each language's code is `PREFIX + ISO3` (e.g. `DSMITH` -> `DSMITHyor`). Set each Prolific study's completion code to match.
+- `LANGUAGES`: comma-separated languages to load, e.g. `Yoruba,Swahili,Cebuano`.
+- `HF_TOKEN`: write token for `OUTPUT_REPO` (Secret).
 
 Each Prolific study points at `https://ljvmiranda921-datasmith-human-eval.hf.space/?language=Yoruba` — Prolific
 appends `PROLIFIC_PID`, `STUDY_ID`, `SESSION_ID`. 

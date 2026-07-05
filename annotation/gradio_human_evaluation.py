@@ -40,6 +40,20 @@ SCALE = {
 SCALE_CHOICES = list(SCALE)
 TIE_CHOICES = {"Both good": "both_good", "Both bad": "both_bad"}
 
+ISO3 = {
+    "Arabic": "ara",
+    "German": "deu",
+    "French": "fra",
+    "Spanish": "spa",
+    "Japanese": "jpn",
+    "Czech": "ces",
+    "Indonesian": "ind",
+    "Tagalog": "tgl",
+    "Cebuano": "ceb",
+    "Swahili": "swa",
+    "Yoruba": "yor",
+}
+
 
 def get_args():
     # fmt: off
@@ -50,7 +64,7 @@ def get_args():
     parser.add_argument("--limit", type=int, default=None, help="Serve at most N instances.")
     parser.add_argument("--output_repo", default="ljvmiranda921/gsd-humaneval-annotations", help="Private dataset the annotations are committed to (config per language).")
     parser.add_argument("--output_dir", default="data/humaneval_annotations", help="Local folder the per-session JSONLs are written to.")
-    parser.add_argument("--completion_code", required=True, help="Prolific completion code for this study.")
+    parser.add_argument("--completion_prefix", required=True, help="Prolific completion-code prefix; the language ISO3 is appended (e.g. 'DSMITH' -> 'DSMITHyor').")
     parser.add_argument("--min_minutes", type=int, default=20, help="Minutes worked before Finish unlocks.")
     parser.add_argument("--min_comparisons", type=int, default=15, help="Comparisons done before Finish unlocks.")
     parser.add_argument("--commit_every", type=float, default=1.0, help="Minutes between Hub commits.")
@@ -69,7 +83,7 @@ def main():
 
     app = build_app(
         records_by_language={args.language: records},
-        completion_codes={args.language: args.completion_code},
+        completion_prefix=args.completion_prefix,
         output_repo=args.output_repo,
         output_dir=args.output_dir,
         min_minutes=args.min_minutes,
@@ -82,7 +96,7 @@ def main():
 
 def build_app(
     records_by_language: dict[str, list[dict]],
-    completion_codes: dict[str, str],
+    completion_prefix: str,
     output_repo: str,
     output_dir: str,
     min_minutes: int,
@@ -140,7 +154,7 @@ def build_app(
             ids,
             tasks,
             language,
-            completion_codes.get(language, ""),
+            completion_prefix + ISO3[language],
             pid or "(not provided by Prolific)",
             consent_text(language),
             gr.update(label=consent_label(language)),
@@ -220,8 +234,8 @@ def build_app(
             seed_md = gr.Markdown()
             gr.Markdown("**System A** is on the left, **System B** is on the right.")
             with gr.Row():
-                left_chat = gr.Chatbot(label="System A", type="messages", height=460)
-                right_chat = gr.Chatbot(label="System B", type="messages", height=460)
+                left_chat = gr.Chatbot(label="System A", height=460)
+                right_chat = gr.Chatbot(label="System B", height=460)
             overall_radio = gr.Radio(
                 choices=SCALE_CHOICES, label=f"Overall preference — {OVERALL_PROMPT}"
             )

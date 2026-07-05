@@ -23,7 +23,7 @@ Human evaluation experiment that compares DataSmith-generated conversations agai
 ```bash
 python -m annotation.gradio_human_evaluation \
     --language Yoruba \
-    --completion_code TEST123 \
+    --completion_prefix TEST \
     --output_repo <you>/gsd-humaneval-annotations-dev \
     --limit 20
 ```
