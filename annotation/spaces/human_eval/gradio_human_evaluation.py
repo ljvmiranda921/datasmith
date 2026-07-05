@@ -61,44 +61,45 @@ def main():
     log.info(f"Loaded {len(records)} instances for {args.language} from {args.input_dataset}")  # fmt: skip
 
     app = build_app(
-        records=records,
-        language=args.language,
+        records_by_language={args.language: records},
+        completion_codes={args.language: args.completion_code},
         output_repo=args.output_repo,
         output_dir=args.output_dir,
-        completion_code=args.completion_code,
         min_minutes=args.min_minutes,
         min_comparisons=args.min_comparisons,
         commit_every=args.commit_every,
+        default_language=args.language,
     )
     app.launch(server_port=args.port)
 
 
 def build_app(
-    records: list[dict],
-    language: str,
+    records_by_language: dict[str, list[dict]],
+    completion_codes: dict[str, str],
     output_repo: str,
     output_dir: str,
-    completion_code: str,
     min_minutes: int,
     min_comparisons: int,
     commit_every: float,
+    default_language: str | None = None,
 ) -> gr.Blocks:
-    """Build the Gradio app that serves blinded pairwise comparisons and persists judgments."""
-    local_dir = Path(output_dir) / language
-    local_dir.mkdir(parents=True, exist_ok=True)
+    """Build the Gradio app"""
+    root_dir = Path(output_dir)
+    root_dir.mkdir(parents=True, exist_ok=True)
     scheduler = CommitScheduler(
         repo_id=output_repo,
         repo_type="dataset",
-        folder_path=local_dir,
-        path_in_repo=language,
+        folder_path=root_dir,
         every=commit_every,
     )
 
     def finish_ready(saved: int, start: float) -> bool:
+        """Amount of time before the Finish button becomes ready"""
         minutes = (datetime.datetime.now().timestamp() - start) / 60
         return minutes > min_minutes or saved > min_comparisons
 
     def progress_header(saved: int, start: float) -> str:
+        """Controls how the progress is tracked"""
         minutes = int((datetime.datetime.now().timestamp() - start) / 60) if start else 0
         return f"**{minutes} min | {saved} done**"
 
@@ -113,12 +114,14 @@ def build_app(
         return (seed, left, right, *resets, gr.update(value=None, visible=False), "", datetime.datetime.now().timestamp())  # fmt: skip
 
     def on_load(request: gr.Request):
+        query = dict(request.query_params or {})
+        language = query.get("language") or default_language
         ids = capture_prolific_ids(request)
         pid = ids["prolific_pid"]
-        done = get_annotated_ids(output_repo, language, pid, local_dir)
-        tasks = [t for t in build_comparison_tasks(records, pid) if t["comparison_id"] not in done]  # fmt: skip
-        log.info(f"Session for pid={pid or '(none)'}: {len(tasks)} tasks ({len(done)} already done)")  # fmt: skip
-        return ids, tasks, pid or "(not provided by Prolific)"
+        done = get_annotated_ids(output_repo, language, pid, root_dir / language)
+        tasks = [t for t in build_comparison_tasks(records_by_language[language], pid) if t["comparison_id"] not in done]  
+        log.info(f"Session for pid={pid or '(none)'} language={language}: {len(tasks)} tasks ({len(done)} already done)")  
+        return (ids, tasks, language, completion_codes.get(language, ""), pid or "(not provided by Prolific)", consent_text(language), gr.update(label=consent_label(language)))  
 
     def on_start(tasks: list):
         start = datetime.datetime.now().timestamp()
@@ -128,14 +131,14 @@ def build_app(
     def on_overall_change(overall: str):
         return gr.update(visible=overall == "Tie")
 
-    def on_save(pos, tasks, saved, start, task_start, ids, overall, *rest):
+    def on_save(pos, tasks, saved, start, task_start, ids, language, overall, *rest):
         aspects, tie, comment = rest[: len(ASPECTS)], rest[len(ASPECTS)], rest[-1]
         if overall is None or any(a is None for a in aspects) or (overall == "Tie" and tie is None):  # fmt: skip
             gr.Warning("Answer the overall question and every aspect before saving.")
             return (pos, saved, *(gr.update() for _ in range(14)))
         duration_ms = int((datetime.datetime.now().timestamp() - task_start) * 1000)
         record = build_record(tasks[pos], ids, language, overall, aspects, TIE_CHOICES.get(tie), comment, duration_ms)  # fmt: skip
-        save_annotation(scheduler, local_dir, ids["session_id"], record)
+        save_annotation(scheduler, root_dir, language, ids["session_id"], record)
         saved += 1
         header = progress_header(saved, start)
         return (pos + 1, saved, header, *render_view(pos + 1, tasks), gr.update(interactive=finish_ready(saved, start)))  # fmt: skip
@@ -147,7 +150,7 @@ def build_app(
     def on_tick(saved, start):
         return progress_header(saved, start), gr.update(interactive=finish_ready(saved, start))  # fmt: skip
 
-    def on_finish(saved):
+    def on_finish(saved, completion_code):
         try:
             scheduler.trigger().result()
         except Exception as e:
@@ -156,18 +159,20 @@ def build_app(
         done_md = f"### Thank you\nYou completed **{saved}** comparisons. Click below to register your submission on Prolific:\n\n## [Return to Prolific]({link})"  # fmt: skip
         return gr.update(visible=False), gr.update(visible=True), done_md
 
-    with gr.Blocks(title=f"DataSmith human evaluation — {language}", analytics_enabled=False, theme=chia, css=CHIA_CSS) as app:  # fmt: skip
+    with gr.Blocks(title="DataSmith human evaluation", analytics_enabled=False, theme=chia, css=CHIA_CSS) as app:  # fmt: skip
         ids_state = gr.State({})
         tasks_state = gr.State([])
+        lang_state = gr.State("")
+        code_state = gr.State("")
         pos_state = gr.State(0)
         saved_state = gr.State(0)
         start_state = gr.State(0.0)
         task_start_state = gr.State(0.0)
 
         with gr.Column(visible=True) as consent_col:
-            gr.Markdown(consent_text(language))
+            consent_md = gr.Markdown()
             pid_box = gr.Textbox(label="Your Prolific ID", interactive=False)
-            consent_check = gr.Checkbox(label=f"I am a fluent or native speaker of {language} and I consent to take part.")  # fmt: skip
+            consent_check = gr.Checkbox(label="I consent to take part.")
             start_button = gr.Button("Start", variant="primary", interactive=False)
 
         with gr.Column(visible=False) as task_col:
@@ -193,13 +198,13 @@ def build_app(
         view_outputs = [seed_md, left_chat, right_chat, *widgets, task_start_state]
         save_outputs = [pos_state, saved_state, header, *view_outputs, finish_button]
 
-        app.load(on_load, outputs=[ids_state, tasks_state, pid_box])
+        app.load(on_load, outputs=[ids_state, tasks_state, lang_state, code_state, pid_box, consent_md, consent_check])  # fmt: skip
         consent_check.change(lambda c: gr.update(interactive=c), consent_check, start_button)  # fmt: skip
         start_button.click(on_start, inputs=[tasks_state], outputs=[consent_col, task_col, start_state, pos_state, header, *view_outputs, finish_button])  # fmt: skip
         overall_radio.change(on_overall_change, overall_radio, tie_radio)
-        save_button.click(on_save, inputs=[pos_state, tasks_state, saved_state, start_state, task_start_state, ids_state, *widgets], outputs=save_outputs)  # fmt: skip
+        save_button.click(on_save, inputs=[pos_state, tasks_state, saved_state, start_state, task_start_state, ids_state, lang_state, *widgets], outputs=save_outputs)  # fmt: skip
         skip_button.click(on_skip, inputs=[pos_state, tasks_state, saved_state, start_state], outputs=save_outputs)  # fmt: skip
-        finish_button.click(on_finish, inputs=[saved_state], outputs=[task_col, done_col, done_markdown])  # fmt: skip
+        finish_button.click(on_finish, inputs=[saved_state, code_state], outputs=[task_col, done_col, done_markdown])  # fmt: skip
         gr.Timer(30).tick(on_tick, inputs=[saved_state, start_state], outputs=[header, finish_button])  # fmt: skip
 
     return app
@@ -267,10 +272,12 @@ def build_record(task, ids, language, overall, aspects, tie_quality, comment, du
     }
 
 
-def save_annotation(scheduler: CommitScheduler, local_dir: Path, session_id: str, record: dict) -> None:  # fmt: skip
+def save_annotation(scheduler: CommitScheduler, root_dir: Path, language: str, session_id: str, record: dict) -> None:  # fmt: skip
     """Append a judgment to the session file under the scheduler lock."""
+    lang_dir = root_dir / language
+    lang_dir.mkdir(parents=True, exist_ok=True)
     with scheduler.lock:
-        with open(local_dir / f"{session_id}.jsonl", "a") as f:
+        with open(lang_dir / f"{session_id}.jsonl", "a") as f:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
@@ -292,6 +299,10 @@ def capture_prolific_ids(request: gr.Request) -> dict:
 
 def stable_seed(*parts: str) -> int:
     return int.from_bytes(hashlib.sha256("|".join(parts).encode()).digest()[:8], "big")
+
+
+def consent_label(language: str) -> str:
+    return f"I am a fluent or native speaker of {language} and I consent to take part."
 
 
 def consent_text(language: str) -> str:
