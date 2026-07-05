@@ -70,7 +70,7 @@ def main():
         min_comparisons=args.min_comparisons,
         commit_every=args.commit_every,
     )
-    app.launch(server_port=args.port, theme=chia, css=CHIA_CSS)
+    app.launch(server_port=args.port)
 
 
 def build_app(
@@ -156,7 +156,7 @@ def build_app(
         done_md = f"### Thank you\nYou completed **{saved}** comparisons. Click below to register your submission on Prolific:\n\n## [Return to Prolific]({link})"  # fmt: skip
         return gr.update(visible=False), gr.update(visible=True), done_md
 
-    with gr.Blocks(title=f"DataSmith human evaluation — {language}", analytics_enabled=False) as app:  # fmt: skip
+    with gr.Blocks(title=f"DataSmith human evaluation — {language}", analytics_enabled=False, theme=chia, css=CHIA_CSS) as app:  # fmt: skip
         ids_state = gr.State({})
         tasks_state = gr.State([])
         pos_state = gr.State(0)
