@@ -255,6 +255,7 @@ def build_app(
         record = build_record(tasks[pos], ids, language, aspect_prefs, overall, comment, instance_feedback, duration_ms)
         save_annotation(scheduler, root_dir, language, ids["session_id"], record)
         submitted = submitted | {pos}
+        gr.Success(f"Submitted! {len(submitted)} done so far. Loading the next one.")
         saved = len(submitted)
         header = progress_header(saved, start)
         new_pos = min(pos + 1, len(tasks))

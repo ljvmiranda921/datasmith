@@ -66,4 +66,7 @@ CHIA_CSS = f"""
 .user-row .message {{ background: {CHIABLUE} !important; color: {WHITE} !important; border-radius: 16px !important; }}
 .bot-row .message {{ background: {CHIACREAM} !important; color: {CHIABLUE} !important; border-radius: 16px !important; }}
 .user-row .message *, .bot-row .message * {{ background: transparent !important; color: inherit !important; }}
+.gradio-container button {{ box-shadow: 3px 3px 0 {INK} !important; transition: transform 0.06s ease, box-shadow 0.06s ease !important; }}
+.gradio-container button:hover {{ transform: translate(-1px, -1px) !important; box-shadow: 5px 5px 0 {INK} !important; }}
+.gradio-container button:active {{ transform: translate(3px, 3px) !important; box-shadow: 0 0 0 {INK} !important; }}
 """
