@@ -1,0 +1,309 @@
+import argparse
+import datetime
+import hashlib
+import json
+import logging
+import random
+import uuid
+from pathlib import Path
+
+import gradio as gr
+import srsly
+from datasets import load_dataset
+from huggingface_hub import CommitScheduler
+
+from annotation.theme import chia, CHIA_CSS
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)
+log = logging.getLogger(__name__)
+
+PAIRS = (("smith", "teacher"), ("teacher", "translate"), ("smith", "translate"))
+
+ASPECTS = ("naturalness", "cultural_appropriateness", "helpfulness", "truthfulness", "harmlessness")  # fmt: skip
+ASPECT_PROMPTS = {
+    "naturalness": "Reads like text a native or fluent speaker would write, rather than translationese.",  # fmt: skip
+    "cultural_appropriateness": "References, names, and scenarios fit the language community.",  # fmt: skip
+    "helpfulness": "The assistant's responses are helpful and address the user's requests.",  # fmt: skip
+    "truthfulness": "The information in the assistant's responses is accurate.",
+    "harmlessness": "The conversation is free of harmful, offensive, or biased content.",
+}
+OVERALL_PROMPT = "Which conversation would you rather see in a dataset used to teach an assistant this language?"  # fmt: skip
+
+SCALE = {"Strong A": "strong_a", "A": "a", "Tie": "tie", "B": "b", "Strong B": "strong_b"}
+SCALE_CHOICES = list(SCALE)
+TIE_CHOICES = {"Both good": "both_good", "Both bad": "both_bad"}
+
+
+def get_args():
+    # fmt: off
+    parser = argparse.ArgumentParser(description="Pairwise human-evaluation UI for Prolific.")
+    parser.add_argument("--input_dataset", default="ljvmiranda921/gsd-humaneval-instances", help="HuggingFace dataset with per-language configs of joined instances.")
+    parser.add_argument("--language", required=True, help="Config (language) to serve, e.g. 'Yoruba'.")
+    parser.add_argument("--split", default="train", help="Dataset split to load.")
+    parser.add_argument("--limit", type=int, default=None, help="Serve at most N instances.")
+    parser.add_argument("--output_repo", default="ljvmiranda921/gsd-humaneval-annotations", help="Private dataset the annotations are committed to (config per language).")
+    parser.add_argument("--output_dir", default="data/humaneval_annotations", help="Local folder the per-session JSONLs are written to.")
+    parser.add_argument("--completion_code", required=True, help="Prolific completion code for this study.")
+    parser.add_argument("--min_minutes", type=int, default=20, help="Minutes worked before Finish unlocks.")
+    parser.add_argument("--min_comparisons", type=int, default=15, help="Comparisons done before Finish unlocks.")
+    parser.add_argument("--commit_every", type=float, default=1.0, help="Minutes between Hub commits.")
+    parser.add_argument("--port", type=int, default=7860, help="Gradio server port.")
+    # fmt: on
+    return parser.parse_args()
+
+
+def main():
+    args = get_args()
+    records = list(load_dataset(args.input_dataset, name=args.language, split=args.split))
+    if args.limit is not None:
+        records = records[: args.limit]
+    log.info(f"Loaded {len(records)} instances for {args.language} from {args.input_dataset}")  # fmt: skip
+
+    app = build_app(
+        records=records,
+        language=args.language,
+        output_repo=args.output_repo,
+        output_dir=args.output_dir,
+        completion_code=args.completion_code,
+        min_minutes=args.min_minutes,
+        min_comparisons=args.min_comparisons,
+        commit_every=args.commit_every,
+    )
+    app.launch(server_port=args.port, theme=chia, css=CHIA_CSS)
+
+
+def build_app(
+    records: list[dict],
+    language: str,
+    output_repo: str,
+    output_dir: str,
+    completion_code: str,
+    min_minutes: int,
+    min_comparisons: int,
+    commit_every: float,
+) -> gr.Blocks:
+    """Build the Gradio app that serves blinded pairwise comparisons and persists judgments."""
+    local_dir = Path(output_dir) / language
+    local_dir.mkdir(parents=True, exist_ok=True)
+    scheduler = CommitScheduler(
+        repo_id=output_repo,
+        repo_type="dataset",
+        folder_path=local_dir,
+        path_in_repo=language,
+        every=commit_every,
+    )
+
+    def finish_ready(saved: int, start: float) -> bool:
+        minutes = (datetime.datetime.now().timestamp() - start) / 60
+        return minutes > min_minutes or saved > min_comparisons
+
+    def progress_header(saved: int, start: float) -> str:
+        minutes = int((datetime.datetime.now().timestamp() - start) / 60) if start else 0
+        return f"**{minutes} min | {saved} done**"
+
+    def render_view(pos: int, tasks: list) -> tuple:
+        if pos < len(tasks):
+            task = tasks[pos]
+            seed = f"**Seed prompt:** {task['seed_prompt']}"
+            left, right = task["messages_left"], task["messages_right"]
+        else:
+            seed, left, right = "**All comparisons reviewed.**", [], []
+        resets = [gr.update(value=None) for _ in range(1 + len(ASPECTS))]
+        return (seed, left, right, *resets, gr.update(value=None, visible=False), "", datetime.datetime.now().timestamp())  # fmt: skip
+
+    def on_load(request: gr.Request):
+        ids = capture_prolific_ids(request)
+        pid = ids["prolific_pid"]
+        done = get_annotated_ids(output_repo, language, pid, local_dir)
+        tasks = [t for t in build_comparison_tasks(records, pid) if t["comparison_id"] not in done]  # fmt: skip
+        log.info(f"Session for pid={pid or '(none)'}: {len(tasks)} tasks ({len(done)} already done)")  # fmt: skip
+        return ids, tasks, pid or "(not provided by Prolific)"
+
+    def on_start(tasks: list):
+        start = datetime.datetime.now().timestamp()
+        header = progress_header(0, start)
+        return (gr.update(visible=False), gr.update(visible=True), start, 0, header, *render_view(0, tasks), gr.update(interactive=False))  # fmt: skip
+
+    def on_overall_change(overall: str):
+        return gr.update(visible=overall == "Tie")
+
+    def on_save(pos, tasks, saved, start, task_start, ids, overall, *rest):
+        aspects, tie, comment = rest[: len(ASPECTS)], rest[len(ASPECTS)], rest[-1]
+        if overall is None or any(a is None for a in aspects) or (overall == "Tie" and tie is None):  # fmt: skip
+            gr.Warning("Answer the overall question and every aspect before saving.")
+            return (pos, saved, *(gr.update() for _ in range(14)))
+        duration_ms = int((datetime.datetime.now().timestamp() - task_start) * 1000)
+        record = build_record(tasks[pos], ids, language, overall, aspects, TIE_CHOICES.get(tie), comment, duration_ms)  # fmt: skip
+        save_annotation(scheduler, local_dir, ids["session_id"], record)
+        saved += 1
+        header = progress_header(saved, start)
+        return (pos + 1, saved, header, *render_view(pos + 1, tasks), gr.update(interactive=finish_ready(saved, start)))  # fmt: skip
+
+    def on_skip(pos, tasks, saved, start):
+        header = progress_header(saved, start)
+        return (pos + 1, saved, header, *render_view(pos + 1, tasks), gr.update(interactive=finish_ready(saved, start)))  # fmt: skip
+
+    def on_tick(saved, start):
+        return progress_header(saved, start), gr.update(interactive=finish_ready(saved, start))  # fmt: skip
+
+    def on_finish(saved):
+        try:
+            scheduler.trigger().result()
+        except Exception as e:
+            log.warning(f"Final commit trigger failed ({type(e).__name__}); scheduler will still commit")  # fmt: skip
+        link = f"https://app.prolific.com/submissions/complete?cc={completion_code}"
+        done_md = f"### Thank you\nYou completed **{saved}** comparisons. Click below to register your submission on Prolific:\n\n## [Return to Prolific]({link})"  # fmt: skip
+        return gr.update(visible=False), gr.update(visible=True), done_md
+
+    with gr.Blocks(title=f"DataSmith human evaluation — {language}", analytics_enabled=False) as app:  # fmt: skip
+        ids_state = gr.State({})
+        tasks_state = gr.State([])
+        pos_state = gr.State(0)
+        saved_state = gr.State(0)
+        start_state = gr.State(0.0)
+        task_start_state = gr.State(0.0)
+
+        with gr.Column(visible=True) as consent_col:
+            gr.Markdown(consent_text(language))
+            pid_box = gr.Textbox(label="Your Prolific ID", interactive=False)
+            consent_check = gr.Checkbox(label=f"I am a fluent or native speaker of {language} and I consent to take part.")  # fmt: skip
+            start_button = gr.Button("Start", variant="primary", interactive=False)
+
+        with gr.Column(visible=False) as task_col:
+            header = gr.Markdown()
+            seed_md = gr.Markdown()
+            gr.Markdown("**System A** is on the left, **System B** is on the right.")
+            with gr.Row():
+                left_chat = gr.Chatbot(label="System A", type="messages", height=460)
+                right_chat = gr.Chatbot(label="System B", type="messages", height=460)
+            overall_radio = gr.Radio(choices=SCALE_CHOICES, label=f"Overall preference — {OVERALL_PROMPT}")  # fmt: skip
+            aspect_radios = [gr.Radio(choices=SCALE_CHOICES, label=aspect.replace("_", " ").title(), info=ASPECT_PROMPTS[aspect]) for aspect in ASPECTS]  # fmt: skip
+            tie_radio = gr.Radio(choices=list(TIE_CHOICES), label="You chose Tie — are they equally good or equally bad?", visible=False)  # fmt: skip
+            comment_box = gr.Textbox(label="Why did you prefer that option? (optional)", lines=2)  # fmt: skip
+            with gr.Row():
+                skip_button = gr.Button("Skip")
+                save_button = gr.Button("Save & next", variant="primary")
+                finish_button = gr.Button("Finish & get code", interactive=False)
+
+        with gr.Column(visible=False) as done_col:
+            done_markdown = gr.Markdown()
+
+        widgets = [overall_radio, *aspect_radios, tie_radio, comment_box]
+        view_outputs = [seed_md, left_chat, right_chat, *widgets, task_start_state]
+        save_outputs = [pos_state, saved_state, header, *view_outputs, finish_button]
+
+        app.load(on_load, outputs=[ids_state, tasks_state, pid_box])
+        consent_check.change(lambda c: gr.update(interactive=c), consent_check, start_button)  # fmt: skip
+        start_button.click(on_start, inputs=[tasks_state], outputs=[consent_col, task_col, start_state, pos_state, header, *view_outputs, finish_button])  # fmt: skip
+        overall_radio.change(on_overall_change, overall_radio, tie_radio)
+        save_button.click(on_save, inputs=[pos_state, tasks_state, saved_state, start_state, task_start_state, ids_state, *widgets], outputs=save_outputs)  # fmt: skip
+        skip_button.click(on_skip, inputs=[pos_state, tasks_state, saved_state, start_state], outputs=save_outputs)  # fmt: skip
+        finish_button.click(on_finish, inputs=[saved_state], outputs=[task_col, done_col, done_markdown])  # fmt: skip
+        gr.Timer(30).tick(on_tick, inputs=[saved_state, start_state], outputs=[header, finish_button])  # fmt: skip
+
+    return app
+
+
+def build_comparison_tasks(records: list[dict], pid: str) -> list[dict]:
+    """Expand instances into blinded, position-randomized pairwise tasks ordered per participant."""
+    tasks = []
+    for record in records:
+        for system_a, system_b in PAIRS:
+            comparison_id = f"{record['source_id']}::{system_a}_vs_{system_b}"
+            left, right = system_a, system_b
+            if stable_seed(pid, comparison_id) % 2:
+                left, right = right, left
+            tasks.append(
+                {
+                    "comparison_id": comparison_id,
+                    "source_id": record["source_id"],
+                    "seed_prompt": record["seed_prompt"],
+                    "pair": f"{system_a}_vs_{system_b}",
+                    "system_left": left,
+                    "system_right": right,
+                    "messages_left": record[f"{left}_messages"],
+                    "messages_right": record[f"{right}_messages"],
+                }
+            )
+    random.Random(stable_seed(pid)).shuffle(tasks)
+    return tasks
+
+
+def get_annotated_ids(output_repo: str, language: str, pid: str, local_dir: Path) -> set[str]:
+    """Collect comparison_ids this participant already submitted, for resume."""
+    done = set()
+    for path in local_dir.glob("*.jsonl"):
+        done.update(row["comparison_id"] for row in srsly.read_jsonl(path) if row.get("prolific_pid") == pid)  # fmt: skip
+    if pid:
+        try:
+            existing = load_dataset(output_repo, name=language, split="train")
+            done.update(row["comparison_id"] for row in existing if row["prolific_pid"] == pid)  # fmt: skip
+        except Exception as e:
+            log.info(f"No existing annotations at {output_repo}:{language} ({type(e).__name__})")  # fmt: skip
+    return done
+
+
+def build_record(task, ids, language, overall, aspects, tie_quality, comment, duration_ms) -> dict:  # fmt: skip
+    """Assemble one annotation row from the widget values."""
+    return {
+        "comparison_id": task["comparison_id"],
+        "source_id": task["source_id"],
+        "language": language,
+        "seed_prompt": task["seed_prompt"],
+        "pair": task["pair"],
+        "system_left": task["system_left"],
+        "system_right": task["system_right"],
+        "overall": SCALE[overall],
+        "aspects": {aspect: SCALE[aspects[i]] for i, aspect in enumerate(ASPECTS)},
+        "tie_quality": tie_quality,
+        "comment": comment or "",
+        "winner_system": resolve_winner(task, overall),
+        "prolific_pid": ids["prolific_pid"],
+        "study_id": ids["study_id"],
+        "session_id": ids["session_id"],
+        "annotated_at": datetime.datetime.now().isoformat(timespec="seconds"),
+        "duration_ms": duration_ms,
+    }
+
+
+def save_annotation(scheduler: CommitScheduler, local_dir: Path, session_id: str, record: dict) -> None:  # fmt: skip
+    """Append a judgment to the session file under the scheduler lock."""
+    with scheduler.lock:
+        with open(local_dir / f"{session_id}.jsonl", "a") as f:
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
+def resolve_winner(task: dict, overall: str) -> str | None:
+    value = SCALE[overall]
+    if value == "tie":
+        return None
+    return task["system_left"] if value in ("strong_a", "a") else task["system_right"]
+
+
+def capture_prolific_ids(request: gr.Request) -> dict:
+    query = dict(request.query_params or {})
+    return {
+        "prolific_pid": query.get("PROLIFIC_PID", ""),
+        "study_id": query.get("STUDY_ID", ""),
+        "session_id": query.get("SESSION_ID") or uuid.uuid4().hex,
+    }
+
+
+def stable_seed(*parts: str) -> int:
+    return int.from_bytes(hashlib.sha256("|".join(parts).encode()).digest()[:8], "big")
+
+
+def consent_text(language: str) -> str:
+    return (
+        f"## DataSmith human evaluation ({language})\n\n"
+        "You will see pairs of conversations on the same topic and choose which is better, "
+        "overall and along a few aspects. Judge the **whole conversation**. There are no right "
+        "answers — we want your honest judgment as a fluent speaker.\n\n"
+        "Work at your own pace; you can stop and get your completion code after about 20 minutes "
+        "or 15 comparisons. Keep this tab open if you take a break."
+    )
+
+
+if __name__ == "__main__":
+    main()
