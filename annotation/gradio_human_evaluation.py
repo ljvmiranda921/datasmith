@@ -58,9 +58,12 @@ GUIDELINE_URL = "https://example.com"
 
 CONSENT = (
     "## Human Evaluation of LLM-Generated Conversations\n\n"
-    "We are researchers from the University of Cambridge, conducting a study on AI-generated multilingual conversations."
-    "Participation is voluntary and you may stop at any time. There are no right answers, we "
-    "want your honest judgment as a fluent speaker. Tick the box below to give your consent."
+    "Welcome 👋! Thank you so much for taking part in our study! We are researchers from the University of Cambridge "
+    "studying how AI systems can generate natural, culturally appropriate conversations across "
+    "the world's languages. Your judgment as a fluent speaker is valuable to that work.\n\n"
+    "There are no right or wrong answers in this task. We simply want your honest impressions. Participation "
+    "is completely voluntary and you can stop at any time. Whenever you're ready, tick the box "
+    "below to give your consent and get started."
 )
 
 GENERAL_INSTRUCTIONS = (
@@ -72,10 +75,10 @@ GENERAL_INSTRUCTIONS = (
     "finish 10–15 instances per hour; if you complete noticeably fewer, you may be asked to "
     "re-annotate before your payment is approved. Keep this tab open if you take a break.\n\n"
     "**Buttons:**\n"
-    "- **Back** — go back to the previous instance\n"
-    "- **Next** — go to the next instance\n"
-    "- **Submit** — submit your annotations for this instance (cannot be edited afterwards!)\n"
-    "- **Finish & Get Completion Code** — unlocks after 15 instances or 20 minutes"
+    "- **Back**: go back to the previous instance\n"
+    "- **Next**: go to the next instance\n"
+    "- **Submit**: submit your annotations for this instance (cannot be edited afterwards!)\n"
+    "- **Finish & Get Completion Code**: unlocks after 15 instances or 20 minutes"
 )
 
 SAFETY_WARNING = (
@@ -231,7 +234,9 @@ def build_app(
             gr.Warning("You already submitted this instance; it cannot be edited.")
             return noop
         if overall is None or any(pref is None for pref in aspect_prefs):
-            gr.Warning("Answer the overall question and every aspect before submitting.")
+            gr.Warning(
+                "Answer the overall question and every aspect before submitting."
+            )
             return noop
         duration_ms = int((datetime.datetime.now().timestamp() - task_start) * 1000)
         # fmt: off
@@ -334,7 +339,13 @@ def build_app(
 
         pref_radios = [*aspect_radios, overall_radio]
         value_widgets = [*pref_radios, comment_box, instance_feedback_box]
-        view_outputs = [seed_md, left_chat, right_chat, *value_widgets, task_start_state]
+        view_outputs = [
+            seed_md,
+            left_chat,
+            right_chat,
+            *value_widgets,
+            task_start_state,
+        ]
 
         # fmt: off
         app.load(on_load, outputs=[ids_state, tasks_state, lang_state, code_state, pid_box, sidebar_pid, consent_check])
