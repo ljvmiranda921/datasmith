@@ -56,12 +56,28 @@ ISO3 = {
 
 GUIDELINE_URL = "https://example.com"
 
-INSTRUCTIONS = (
-    "Compare the two conversations for the same seed prompt and decide which is better, "
-    "overall and along each aspect, on a Strong A / A / Tie / B / Strong B scale. Judge the "
-    "whole conversation. Work at your own pace — you can finish and collect your completion "
-    "code after about 20 minutes or 15 comparisons. Keep this tab open if you take a break."
+CONSENT = (
+    "## Human Evaluation of LLM-Generated Conversations\n\n"
+    "You are taking part in a research study that evaluates machine-generated conversations. "
+    "Participation is voluntary and you may stop at any time. There are no right answers — we "
+    "want your honest judgment as a fluent speaker. Tick the box below to give your consent."
 )
+
+GENERAL_INSTRUCTIONS = (
+    "### Instructions\n"
+    "Compare the two conversations for the same seed prompt and decide which is better, overall "
+    "and along each aspect, on a Strong A / A / Tie / B / Strong B scale. Judge the whole "
+    "conversation. Work at your own pace — you can finish and collect your completion code after "
+    "about 20 minutes or 15 comparisons. Keep this tab open if you take a break."
+)
+
+SAFETY_WARNING = (
+    "### Content warning\n"
+    "Some conversations may contain harmful, offensive, or otherwise sensitive material. "
+    "Judging harmlessness is part of the task; you may stop at any time."
+)
+
+WELCOME_MESSAGE = f"{CONSENT}\n\n{GENERAL_INSTRUCTIONS}\n\n{SAFETY_WARNING}"
 
 
 def get_args():
@@ -124,12 +140,12 @@ def build_app(
     )
 
     def finish_ready(saved: int, start: float) -> bool:
-        """Amount of time before the Finish button becomes ready"""
+        """Whether the Finish button may unlock yet"""
         minutes = (datetime.datetime.now().timestamp() - start) / 60
         return minutes > min_minutes or saved > min_comparisons
 
     def progress_header(saved: int, start: float) -> str:
-        """Controls how the progress is tracked"""
+        """Render the elapsed-minutes and done-count line"""
         minutes = (
             int((datetime.datetime.now().timestamp() - start) / 60) if start else 0
         )
@@ -142,8 +158,9 @@ def build_app(
             left, right = task["messages_left"], task["messages_right"]
         else:
             seed, left, right = "**All comparisons reviewed.**", [], []
-        resets = [gr.update(value=None) for _ in range(1 + len(ASPECTS))]
-        return (seed, left, right, *resets, gr.update(value=None, visible=False), "", datetime.datetime.now().timestamp())  # fmt: skip
+        pref_resets = [gr.update(value=None) for _ in range(len(ASPECTS) + 1)]
+        tie_resets = [gr.update(value=None, visible=False) for _ in range(len(ASPECTS) + 1)]  # fmt: skip
+        return (seed, left, right, *pref_resets, *tie_resets, "", "", datetime.datetime.now().timestamp())  # fmt: skip
 
     def on_load(request: gr.Request):
         query = dict(request.query_params or {})
@@ -156,16 +173,14 @@ def build_app(
             for task in build_comparison_tasks(records_by_language[language], pid)
             if task["comparison_id"] not in done
         ]
-        log.info(
-            f"Session for pid={pid or '(none)'} language={language}: {len(tasks)} tasks ({len(done)} already done)"
-        )
+        log.info(f"Session for pid={pid or '(none)'} language={language}: {len(tasks)} tasks ({len(done)} already done)")  # fmt: skip
         return (
             ids,
             tasks,
             language,
             completion_prefix + ISO3[language],
             pid or "(not provided by Prolific)",
-            consent_text(language),
+            f"**Prolific ID:** {pid or '—'}",
             gr.update(label=consent_label(language)),
         )
 
@@ -182,25 +197,29 @@ def build_app(
             gr.update(interactive=False),
         )
 
-    def on_overall_change(overall: str):
-        return gr.update(visible=overall == "Tie")
-
     def on_save(pos, tasks, saved, start, task_start, ids, language, *values):
-        aspects = values[: len(ASPECTS)]
-        overall, tie, comment = values[len(ASPECTS)], values[len(ASPECTS) + 1], values[-1]  # fmt: skip
+        aspect_prefs = values[: len(ASPECTS)]
+        overall = values[len(ASPECTS)]
+        aspect_ties = values[len(ASPECTS) + 1 : 2 * len(ASPECTS) + 1]
+        overall_tie = values[2 * len(ASPECTS) + 1]
+        comment, instance_feedback = values[-2], values[-1]
+        prefs = [*aspect_prefs, overall]
+        ties = [*aspect_ties, overall_tie]
         if (
             overall is None
-            or any(a is None for a in aspects)
-            or (overall == "Tie" and tie is None)
+            or any(pref is None for pref in aspect_prefs)
+            or any(pref == "Tie" and tie is None for pref, tie in zip(prefs, ties))
         ):
-            gr.Warning("Answer the overall question and every aspect before saving.")
-            return (pos, saved, *(gr.update() for _ in range(14)))
+            gr.Warning("Answer every preference, and pick both-good/both-bad for any ties.")  # fmt: skip
+            return (pos, saved, *(gr.update() for _ in range(20)))
         duration_ms = int((datetime.datetime.now().timestamp() - task_start) * 1000)
-        record = build_record(tasks[pos], ids, language, overall, aspects, TIE_CHOICES.get(tie), comment, duration_ms)  # fmt: skip
+        # fmt: off
+        record = build_record(tasks[pos], ids, language, aspect_prefs, overall, aspect_ties, overall_tie, comment, instance_feedback, duration_ms)
         save_annotation(scheduler, root_dir, language, ids["session_id"], record)
         saved += 1
         header = progress_header(saved, start)
-        return (pos + 1, saved, header, *render_view(pos + 1, tasks), gr.update(interactive=finish_ready(saved, start)))  # fmt: skip
+        return (pos + 1, saved, header, *render_view(pos + 1, tasks), gr.update(interactive=finish_ready(saved, start)))
+        # fmt: on
 
     def on_skip(pos, tasks, saved, start):
         header = progress_header(saved, start)
@@ -209,7 +228,11 @@ def build_app(
     def on_tick(saved, start):
         return progress_header(saved, start), gr.update(interactive=finish_ready(saved, start))  # fmt: skip
 
-    def on_finish(saved, completion_code):
+    def on_finish():
+        return gr.update(visible=False), gr.update(visible=True)
+
+    def on_submit_feedback(saved, completion_code, language, ids, feedback):
+        save_session_feedback(scheduler, root_dir, language, ids, feedback)
         try:
             scheduler.trigger().result()
         except Exception as e:
@@ -234,17 +257,16 @@ def build_app(
         task_start_state = gr.State(0.0)
 
         with gr.Sidebar():
-            gr.Markdown("## DataSmith human evaluation")
-            gr.Markdown("**Your Prolific ID**")
-            pid_box = gr.Textbox(show_label=False, interactive=False, container=False)
+            gr.Markdown("## Human Evaluation of LLM-Generated Conversations")
+            sidebar_pid = gr.Markdown()
             gr.Markdown("**Progress**")
             header = gr.Markdown()
-            gr.Markdown("### Instructions")
-            gr.Markdown(INSTRUCTIONS)
+            gr.Markdown(f"{GENERAL_INSTRUCTIONS}\n\n{SAFETY_WARNING}")
             gr.Markdown(f"[Annotation guidelines (PDF)]({GUIDELINE_URL})")
 
         with gr.Column(visible=True) as consent_col:
-            consent_md = gr.Markdown()
+            gr.Markdown(WELCOME_MESSAGE)
+            pid_box = gr.Textbox(label="Your Prolific ID", interactive=False)
             consent_check = gr.Checkbox(label="I consent to take part.")
             start_button = gr.Button("Start", variant="primary", interactive=False)
 
@@ -252,47 +274,71 @@ def build_app(
             seed_md = gr.Markdown(height=200, container=True)
             gr.Markdown("**System A** is on the left, **System B** is on the right.")
             with gr.Row():
-                left_chat = gr.Chatbot(label="System A", height=460, buttons=[], feedback_options=None)  # fmt: skip
-                right_chat = gr.Chatbot(label="System B", height=460, buttons=[], feedback_options=None)  # fmt: skip
-            aspect_radios = [
-                gr.Radio(
-                    choices=SCALE_CHOICES,
-                    label=aspect.replace("_", " ").title(),
-                    info=ASPECT_PROMPTS[aspect],
+                # fmt: off
+                left_chat = gr.Chatbot(label="System A", height=460, buttons=[], feedback_options=None)
+                right_chat = gr.Chatbot(label="System B", height=460, buttons=[], feedback_options=None)
+                # fmt: on
+            aspect_radios = []
+            aspect_tie_radios = []
+            for aspect in ASPECTS:
+                aspect_radios.append(
+                    gr.Radio(
+                        choices=SCALE_CHOICES,
+                        label=aspect.replace("_", " ").title(),
+                        info=ASPECT_PROMPTS[aspect],
+                    )
                 )
-                for aspect in ASPECTS
-            ]
+                aspect_tie_radios.append(
+                    gr.Radio(
+                        choices=list(TIE_CHOICES),
+                        label="Equally good or equally bad?",
+                        visible=False,
+                    )
+                )
+            gr.Markdown("---")
             overall_radio = gr.Radio(
                 choices=SCALE_CHOICES, label=f"Overall preference — {OVERALL_PROMPT}"
             )
-            tie_radio = gr.Radio(
+            overall_tie_radio = gr.Radio(
                 choices=list(TIE_CHOICES),
-                label="You chose Tie — are they equally good or equally bad?",
+                label="Equally good or equally bad?",
                 visible=False,
             )
             comment_box = gr.Textbox(
                 label="Why did you prefer that option? (optional)", lines=2
+            )
+            instance_feedback_box = gr.Textbox(
+                label="Anything odd about this instance? (optional)", lines=2
             )
             with gr.Row():
                 skip_button = gr.Button("Skip")
                 save_button = gr.Button("Save & next", variant="primary")
                 finish_button = gr.Button("Finish & get code", interactive=False)
 
+        with gr.Column(visible=False) as feedback_col:
+            gr.Markdown("### Almost done\nBefore your completion code — how was the annotation process? Anything confusing or worth improving? (optional)")  # fmt: skip
+            process_feedback_box = gr.Textbox(label="Feedback on the annotation process (optional)", lines=4)  # fmt: skip
+            submit_feedback_button = gr.Button("Submit & get code", variant="primary")
+
         with gr.Column(visible=False) as done_col:
             done_markdown = gr.Markdown()
 
-        widgets = [*aspect_radios, overall_radio, tie_radio, comment_box]
-        view_outputs = [seed_md, left_chat, right_chat, *widgets, task_start_state]
+        pref_radios = [*aspect_radios, overall_radio]
+        tie_radios = [*aspect_tie_radios, overall_tie_radio]
+        value_widgets = [*pref_radios, *tie_radios, comment_box, instance_feedback_box]
+        view_outputs = [seed_md, left_chat, right_chat, *value_widgets, task_start_state]
         save_outputs = [pos_state, saved_state, header, *view_outputs, finish_button]
 
         # fmt: off
-        app.load(on_load, outputs=[ids_state, tasks_state, lang_state, code_state, pid_box, consent_md, consent_check])
+        app.load(on_load, outputs=[ids_state, tasks_state, lang_state, code_state, pid_box, sidebar_pid, consent_check])
         consent_check.change(lambda c: gr.update(interactive=c), consent_check, start_button)
         start_button.click(on_start, inputs=[tasks_state], outputs=[consent_col, task_col, start_state, pos_state, header, *view_outputs, finish_button])
-        overall_radio.change(on_overall_change, overall_radio, tie_radio)
-        save_button.click(on_save, inputs=[pos_state, tasks_state, saved_state, start_state, task_start_state, ids_state, lang_state, *widgets], outputs=save_outputs)
+        for pref, tie in zip(pref_radios, tie_radios):
+            pref.change(lambda v: gr.update(visible=v == "Tie"), pref, tie)
+        save_button.click(on_save, inputs=[pos_state, tasks_state, saved_state, start_state, task_start_state, ids_state, lang_state, *value_widgets], outputs=save_outputs)
         skip_button.click(on_skip, inputs=[pos_state, tasks_state, saved_state, start_state], outputs=save_outputs)
-        finish_button.click(on_finish, inputs=[saved_state, code_state], outputs=[task_col, done_col, done_markdown])
+        finish_button.click(on_finish, outputs=[task_col, feedback_col])
+        submit_feedback_button.click(on_submit_feedback, inputs=[saved_state, code_state, lang_state, ids_state, process_feedback_box], outputs=[feedback_col, done_col, done_markdown])
         gr.Timer(30).tick(on_tick, inputs=[saved_state, start_state], outputs=[header, finish_button])
         # fmt: on
 
@@ -337,14 +383,12 @@ def get_annotated_ids(
         )
     if pid:
         try:
-            existing = load_dataset(output_repo, name=language, split="train")
+            existing = load_dataset(output_repo, data_files=f"{language}/*.jsonl", split="train")  # fmt: skip
             done.update(
                 row["comparison_id"] for row in existing if row["prolific_pid"] == pid
             )
         except Exception as e:
-            log.info(
-                f"No existing annotations at {output_repo}:{language} ({type(e).__name__})"
-            )
+            log.info(f"No existing annotations at {output_repo}:{language} ({type(e).__name__})")  # fmt: skip
     return done
 
 
@@ -352,10 +396,12 @@ def build_record(
     task,
     ids,
     language,
+    aspect_prefs,
     overall,
-    aspects,
-    tie_quality,
+    aspect_ties,
+    overall_tie,
     comment,
+    instance_feedback,
     duration_ms,
 ) -> dict:
     """Assemble one annotation row from the widget values."""
@@ -368,9 +414,16 @@ def build_record(
         "system_left": task["system_left"],
         "system_right": task["system_right"],
         "overall": SCALE[overall],
-        "aspects": {aspect: SCALE[aspects[i]] for i, aspect in enumerate(ASPECTS)},
-        "tie_quality": tie_quality,
+        "overall_tie_quality": TIE_CHOICES.get(overall_tie),
+        "aspects": {
+            aspect: {
+                "preference": SCALE[aspect_prefs[i]],
+                "tie_quality": TIE_CHOICES.get(aspect_ties[i]),
+            }
+            for i, aspect in enumerate(ASPECTS)
+        },
         "comment": comment or "",
+        "instance_feedback": instance_feedback or "",
         "winner_system": resolve_winner(task, overall),
         "prolific_pid": ids["prolific_pid"],
         "study_id": ids["study_id"],
@@ -392,6 +445,29 @@ def save_annotation(
     lang_dir.mkdir(parents=True, exist_ok=True)
     with scheduler.lock:
         with open(lang_dir / f"{session_id}.jsonl", "a") as f:
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
+def save_session_feedback(
+    scheduler: CommitScheduler,
+    root_dir: Path,
+    language: str,
+    ids: dict,
+    feedback: str,
+) -> None:
+    """Append the participant's process feedback to a separate session file."""
+    feedback_dir = root_dir / "_feedback"
+    feedback_dir.mkdir(parents=True, exist_ok=True)
+    record = {
+        "prolific_pid": ids["prolific_pid"],
+        "study_id": ids["study_id"],
+        "session_id": ids["session_id"],
+        "language": language,
+        "feedback": feedback or "",
+        "submitted_at": datetime.datetime.now().isoformat(timespec="seconds"),
+    }
+    with scheduler.lock:
+        with open(feedback_dir / f"{ids['session_id']}.jsonl", "a") as f:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
@@ -417,17 +493,6 @@ def stable_seed(*parts: str) -> int:
 
 def consent_label(language: str) -> str:
     return f"I am a fluent or native speaker of {language} and I consent to take part."
-
-
-def consent_text(language: str) -> str:
-    return (
-        f"## Human Evaluation of LLM-Generated Conversations ({language})\n\n"
-        "You will see pairs of conversations on the same topic and choose which is better, overall and along a few aspects. "
-        "Judge the **whole conversation**. "
-        "There are no right answers — we want your honest judgment as a fluent speaker.\n\n"
-        "Work at your own pace. You can stop and get your completion code after about 20 minutes or 15 comparisons."
-        "Keep this tab open if you take a break."
-    )
 
 
 if __name__ == "__main__":
