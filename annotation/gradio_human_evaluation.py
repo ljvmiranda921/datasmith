@@ -56,12 +56,28 @@ ISO3 = {
 
 GUIDELINE_URL = "https://example.com"
 
-INSTRUCTIONS = (
-    "Compare the two conversations for the same seed prompt and decide which is better, "
-    "overall and along each aspect, on a Strong A / A / Tie / B / Strong B scale. Judge the "
-    "whole conversation. Work at your own pace — you can finish and collect your completion "
-    "code after about 20 minutes or 15 comparisons. Keep this tab open if you take a break."
+CONSENT = (
+    "## Human Evaluation of LLM-Generated Conversations\n\n"
+    "You are taking part in a research study that evaluates machine-generated conversations. "
+    "Participation is voluntary and you may stop at any time. There are no right answers — we "
+    "want your honest judgment as a fluent speaker. Tick the box below to give your consent."
 )
+
+GENERAL_INSTRUCTIONS = (
+    "### Instructions\n"
+    "Compare the two conversations for the same seed prompt and decide which is better, overall "
+    "and along each aspect, on a Strong A / A / Tie / B / Strong B scale. Judge the whole "
+    "conversation. Work at your own pace — you can finish and collect your completion code after "
+    "about 20 minutes or 15 comparisons. Keep this tab open if you take a break."
+)
+
+SAFETY_WARNING = (
+    "### Content warning\n"
+    "Some conversations may contain harmful, offensive, or otherwise sensitive material. "
+    "Judging harmlessness is part of the task; you may stop at any time."
+)
+
+WELCOME_MESSAGE = f"{CONSENT}\n\n{GENERAL_INSTRUCTIONS}\n\n{SAFETY_WARNING}"
 
 
 def get_args():
@@ -165,7 +181,6 @@ def build_app(
             language,
             completion_prefix + ISO3[language],
             pid or "(not provided by Prolific)",
-            consent_text(language),
             gr.update(label=consent_label(language)),
         )
 
@@ -234,17 +249,15 @@ def build_app(
         task_start_state = gr.State(0.0)
 
         with gr.Sidebar():
-            gr.Markdown("## DataSmith human evaluation")
-            gr.Markdown("**Your Prolific ID**")
-            pid_box = gr.Textbox(show_label=False, interactive=False, container=False)
+            gr.Markdown("## Human Evaluation of LLM-Generated Conversations")
             gr.Markdown("**Progress**")
             header = gr.Markdown()
-            gr.Markdown("### Instructions")
-            gr.Markdown(INSTRUCTIONS)
+            gr.Markdown(f"{GENERAL_INSTRUCTIONS}\n\n{SAFETY_WARNING}")
             gr.Markdown(f"[Annotation guidelines (PDF)]({GUIDELINE_URL})")
 
         with gr.Column(visible=True) as consent_col:
-            consent_md = gr.Markdown()
+            gr.Markdown(WELCOME_MESSAGE)
+            pid_box = gr.Textbox(label="Your Prolific ID", interactive=False)
             consent_check = gr.Checkbox(label="I consent to take part.")
             start_button = gr.Button("Start", variant="primary", interactive=False)
 
@@ -252,8 +265,10 @@ def build_app(
             seed_md = gr.Markdown(height=200, container=True)
             gr.Markdown("**System A** is on the left, **System B** is on the right.")
             with gr.Row():
-                left_chat = gr.Chatbot(label="System A", height=460, buttons=[], feedback_options=None)  # fmt: skip
-                right_chat = gr.Chatbot(label="System B", height=460, buttons=[], feedback_options=None)  # fmt: skip
+                # fmt: off
+                left_chat = gr.Chatbot(label="System A", height=460, buttons=[], feedback_options=None)
+                right_chat = gr.Chatbot(label="System B", height=460, buttons=[], feedback_options=None)
+                # fmt: on
             aspect_radios = [
                 gr.Radio(
                     choices=SCALE_CHOICES,
@@ -286,7 +301,7 @@ def build_app(
         save_outputs = [pos_state, saved_state, header, *view_outputs, finish_button]
 
         # fmt: off
-        app.load(on_load, outputs=[ids_state, tasks_state, lang_state, code_state, pid_box, consent_md, consent_check])
+        app.load(on_load, outputs=[ids_state, tasks_state, lang_state, code_state, pid_box, consent_check])
         consent_check.change(lambda c: gr.update(interactive=c), consent_check, start_button)
         start_button.click(on_start, inputs=[tasks_state], outputs=[consent_col, task_col, start_state, pos_state, header, *view_outputs, finish_button])
         overall_radio.change(on_overall_change, overall_radio, tie_radio)
@@ -417,17 +432,6 @@ def stable_seed(*parts: str) -> int:
 
 def consent_label(language: str) -> str:
     return f"I am a fluent or native speaker of {language} and I consent to take part."
-
-
-def consent_text(language: str) -> str:
-    return (
-        f"## Human Evaluation of LLM-Generated Texts ({language})\n\n"
-        "You will see pairs of conversations on the same topic and choose which is better, overall and along a few aspects. "
-        "Judge the **whole conversation**. "
-        "There are no right answers — we want your honest judgment as a fluent speaker.\n\n"
-        "Work at your own pace. You can stop and get your completion code after about 20 minutes or 15 comparisons."
-        "Keep this tab open if you take a break."
-    )
 
 
 if __name__ == "__main__":

@@ -421,7 +421,7 @@ def consent_label(language: str) -> str:
 
 def consent_text(language: str) -> str:
     return (
-        f"## Human Evaluation of LLM-Generated Texts ({language})\n\n"
+        f"## Human Evaluation of LLM-Generated Conversations ({language})\n\n"
         "You will see pairs of conversations on the same topic and choose which is better, overall and along a few aspects. "
         "Judge the **whole conversation**. "
         "There are no right answers — we want your honest judgment as a fluent speaker.\n\n"
