@@ -54,6 +54,15 @@ ISO3 = {
     "Yoruba": "yor",
 }
 
+GUIDELINE_URL = "https://example.com"
+
+INSTRUCTIONS = (
+    "Compare the two conversations for the same seed prompt and decide which is better, "
+    "overall and along each aspect, on a Strong A / A / Tie / B / Strong B scale. Judge the "
+    "whole conversation. Work at your own pace — you can finish and collect your completion "
+    "code after about 20 minutes or 15 comparisons. Keep this tab open if you take a break."
+)
+
 
 def get_args():
     # fmt: off
@@ -224,19 +233,27 @@ def build_app(
         start_state = gr.State(0.0)
         task_start_state = gr.State(0.0)
 
+        with gr.Sidebar():
+            gr.Markdown("## DataSmith human evaluation")
+            gr.Markdown("**Your Prolific ID**")
+            pid_box = gr.Textbox(show_label=False, interactive=False, container=False)
+            gr.Markdown("**Progress**")
+            header = gr.Markdown()
+            gr.Markdown("### Instructions")
+            gr.Markdown(INSTRUCTIONS)
+            gr.Markdown(f"[Annotation guidelines (PDF)]({GUIDELINE_URL})")
+
         with gr.Column(visible=True) as consent_col:
             consent_md = gr.Markdown()
-            pid_box = gr.Textbox(label="Your Prolific ID", interactive=False)
             consent_check = gr.Checkbox(label="I consent to take part.")
             start_button = gr.Button("Start", variant="primary", interactive=False)
 
         with gr.Column(visible=False) as task_col:
-            header = gr.Markdown()
             seed_md = gr.Markdown(height=200, container=True)
             gr.Markdown("**System A** is on the left, **System B** is on the right.")
             with gr.Row():
-                left_chat = gr.Chatbot(label="System A", height=460)
-                right_chat = gr.Chatbot(label="System B", height=460)
+                left_chat = gr.Chatbot(label="System A", height=460, buttons=[], feedback_options=None)  # fmt: skip
+                right_chat = gr.Chatbot(label="System B", height=460, buttons=[], feedback_options=None)  # fmt: skip
             aspect_radios = [
                 gr.Radio(
                     choices=SCALE_CHOICES,

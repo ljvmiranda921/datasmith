@@ -252,3 +252,4 @@ logs_finetuning/
 wandb/
 .venv-eval/
 results/
+data/humaneval_annotations/
