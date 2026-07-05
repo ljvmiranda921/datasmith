@@ -58,8 +58,8 @@ GUIDELINE_URL = "https://example.com"
 
 CONSENT = (
     "## Human Evaluation of LLM-Generated Conversations\n\n"
-    "You are taking part in a research study that evaluates machine-generated conversations. "
-    "Participation is voluntary and you may stop at any time. There are no right answers — we "
+    "We are researchers from the University of Cambridge, conducting a study on AI-generated multilingual conversations."
+    "Participation is voluntary and you may stop at any time. There are no right answers, we "
     "want your honest judgment as a fluent speaker. Tick the box below to give your consent."
 )
 
@@ -67,14 +67,14 @@ GENERAL_INSTRUCTIONS = (
     "### Instructions\n"
     "Compare the two conversations for the same seed prompt and decide which is better, overall "
     "and along each aspect, on a Strong A / A / Tie / B / Strong B scale. Judge the whole "
-    "conversation. Work at your own pace — you can finish and collect your completion code after "
+    "conversation. Work at your own pace, you can finish and collect your completion code after "
     "about 20 minutes or 15 comparisons. Keep this tab open if you take a break."
 )
 
 SAFETY_WARNING = (
     "### Content warning\n"
     "Some conversations may contain harmful, offensive, or otherwise sensitive material. "
-    "Judging harmlessness is part of the task; you may stop at any time."
+    "Judging harmlessness is part of the task and you may stop at any time."
 )
 
 WELCOME_MESSAGE = f"{CONSENT}\n\n{GENERAL_INSTRUCTIONS}\n\n{SAFETY_WARNING}"
@@ -326,7 +326,13 @@ def build_app(
         pref_radios = [*aspect_radios, overall_radio]
         tie_radios = [*aspect_tie_radios, overall_tie_radio]
         value_widgets = [*pref_radios, *tie_radios, comment_box, instance_feedback_box]
-        view_outputs = [seed_md, left_chat, right_chat, *value_widgets, task_start_state]
+        view_outputs = [
+            seed_md,
+            left_chat,
+            right_chat,
+            *value_widgets,
+            task_start_state,
+        ]
         save_outputs = [pos_state, saved_state, header, *view_outputs, finish_button]
 
         # fmt: off
