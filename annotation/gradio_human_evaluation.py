@@ -67,8 +67,15 @@ GENERAL_INSTRUCTIONS = (
     "### Instructions\n"
     "Compare the two conversations for the same seed prompt and decide which is better, overall "
     "and along each aspect, on a Strong A / A / Tie / B / Strong B scale. Judge the whole "
-    "conversation. Work at your own pace, you can finish and collect your completion code after "
-    "about 20 minutes or 15 comparisons. Keep this tab open if you take a break."
+    "conversation.\n\n"
+    "You have **1 hour** to annotate as many instances as you can. In pilot studies, annotators "
+    "finish 10–15 instances per hour; if you complete noticeably fewer, you may be asked to "
+    "re-annotate before your payment is approved. Keep this tab open if you take a break.\n\n"
+    "**Buttons:**\n"
+    "- **Back** — go back to the previous instance\n"
+    "- **Next** — go to the next instance\n"
+    "- **Submit** — submit your annotations for this instance (cannot be edited afterwards!)\n"
+    "- **Finish & Get Completion Code** — unlocks after 15 instances or 20 minutes"
 )
 
 SAFETY_WARNING = (
@@ -149,18 +156,31 @@ def build_app(
         minutes = (
             int((datetime.datetime.now().timestamp() - start) / 60) if start else 0
         )
-        return f"**{minutes} min | {saved} done**"
+        return f"**{minutes} min | {saved} submitted**"
 
-    def render_view(pos: int, tasks: list) -> tuple:
+    def toggle_tie(value):
+        """Reveal the both-good/both-bad follow-up only when a preference is Tie"""
+        return gr.update(visible=value == "Tie")
+
+    def render_instance(pos: int, tasks: list, drafts: dict) -> tuple:
+        n = len(ASPECTS)
         if pos < len(tasks):
             task = tasks[pos]
             seed = f"**Seed prompt:** {task['seed_prompt']}"
             left, right = task["messages_left"], task["messages_right"]
         else:
             seed, left, right = "**All comparisons reviewed.**", [], []
-        pref_resets = [gr.update(value=None) for _ in range(len(ASPECTS) + 1)]
-        tie_resets = [gr.update(value=None, visible=False) for _ in range(len(ASPECTS) + 1)]  # fmt: skip
-        return (seed, left, right, *pref_resets, *tie_resets, "", "", datetime.datetime.now().timestamp())  # fmt: skip
+        vals = drafts.get(pos)
+        if vals is None:
+            pref_updates = [gr.update(value=None) for _ in range(n + 1)]
+            tie_updates = [gr.update(value=None, visible=False) for _ in range(n + 1)]
+            comment_val, feedback_val = "", ""
+        else:
+            prefs, ties = vals[: n + 1], vals[n + 1 : 2 * (n + 1)]
+            pref_updates = [gr.update(value=pref) for pref in prefs]
+            tie_updates = [gr.update(value=tie, visible=prefs[i] == "Tie") for i, tie in enumerate(ties)]  # fmt: skip
+            comment_val, feedback_val = vals[-2] or "", vals[-1] or ""
+        return (seed, left, right, *pref_updates, *tie_updates, comment_val, feedback_val, datetime.datetime.now().timestamp())  # fmt: skip
 
     def on_load(request: gr.Request):
         query = dict(request.query_params or {})
@@ -192,53 +212,68 @@ def build_app(
             gr.update(visible=True),
             start,
             0,
+            set(),
+            {},
             header,
-            *render_view(0, tasks),
+            *render_instance(0, tasks, {}),
             gr.update(interactive=False),
         )
 
-    def on_save(pos, tasks, saved, start, task_start, ids, language, *values):
+    def on_back(pos, tasks, drafts, *values):
+        drafts = {**drafts, pos: list(values)}
+        new_pos = max(pos - 1, 0)
+        return (new_pos, drafts, *render_instance(new_pos, tasks, drafts))
+
+    def on_next(pos, tasks, drafts, *values):
+        drafts = {**drafts, pos: list(values)}
+        new_pos = min(pos + 1, len(tasks))
+        return (new_pos, drafts, *render_instance(new_pos, tasks, drafts))
+
+    def on_submit(pos, tasks, submitted, start, task_start, ids, language, drafts, *values):  # fmt: skip
+        drafts = {**drafts, pos: list(values)}
         aspect_prefs = values[: len(ASPECTS)]
         overall = values[len(ASPECTS)]
         aspect_ties = values[len(ASPECTS) + 1 : 2 * len(ASPECTS) + 1]
         overall_tie = values[2 * len(ASPECTS) + 1]
         comment, instance_feedback = values[-2], values[-1]
-        prefs = [*aspect_prefs, overall]
-        ties = [*aspect_ties, overall_tie]
+        prefs, ties = [*aspect_prefs, overall], [*aspect_ties, overall_tie]
+        noop = (pos, submitted, drafts, gr.update(), *(gr.update() for _ in view_outputs), gr.update())  # fmt: skip
+        if pos in submitted:
+            gr.Warning("You already submitted this instance; it cannot be edited.")
+            return noop
         if (
             overall is None
             or any(pref is None for pref in aspect_prefs)
             or any(pref == "Tie" and tie is None for pref, tie in zip(prefs, ties))
         ):
             gr.Warning("Answer every preference, and pick both-good/both-bad for any ties.")  # fmt: skip
-            return (pos, saved, *(gr.update() for _ in range(20)))
+            return noop
         duration_ms = int((datetime.datetime.now().timestamp() - task_start) * 1000)
         # fmt: off
         record = build_record(tasks[pos], ids, language, aspect_prefs, overall, aspect_ties, overall_tie, comment, instance_feedback, duration_ms)
         save_annotation(scheduler, root_dir, language, ids["session_id"], record)
-        saved += 1
+        submitted = submitted | {pos}
+        saved = len(submitted)
         header = progress_header(saved, start)
-        return (pos + 1, saved, header, *render_view(pos + 1, tasks), gr.update(interactive=finish_ready(saved, start)))
+        new_pos = min(pos + 1, len(tasks))
+        return (new_pos, submitted, drafts, header, *render_instance(new_pos, tasks, drafts), gr.update(interactive=finish_ready(saved, start)))
         # fmt: on
 
-    def on_skip(pos, tasks, saved, start):
-        header = progress_header(saved, start)
-        return (pos + 1, saved, header, *render_view(pos + 1, tasks), gr.update(interactive=finish_ready(saved, start)))  # fmt: skip
-
-    def on_tick(saved, start):
+    def on_tick(submitted, start):
+        saved = len(submitted)
         return progress_header(saved, start), gr.update(interactive=finish_ready(saved, start))  # fmt: skip
 
     def on_finish():
         return gr.update(visible=False), gr.update(visible=True)
 
-    def on_submit_feedback(saved, completion_code, language, ids, feedback):
+    def on_submit_feedback(submitted, completion_code, language, ids, feedback):
         save_session_feedback(scheduler, root_dir, language, ids, feedback)
         try:
             scheduler.trigger().result()
         except Exception as e:
             log.warning(f"Final commit trigger failed ({type(e).__name__}); scheduler will still commit")  # fmt: skip
         link = f"https://app.prolific.com/submissions/complete?cc={completion_code}"
-        done_md = f"### Thank you\nYou completed **{saved}** comparisons. Click below to register your submission on Prolific:\n\n## [Return to Prolific]({link})"  # fmt: skip
+        done_md = f"### Thank you\nYou submitted **{len(submitted)}** comparisons. Click below to register your submission on Prolific:\n\n## [Return to Prolific]({link})"  # fmt: skip
         return gr.update(visible=False), gr.update(visible=True), done_md
 
     with gr.Blocks(
@@ -252,7 +287,8 @@ def build_app(
         lang_state = gr.State("")
         code_state = gr.State("")
         pos_state = gr.State(0)
-        saved_state = gr.State(0)
+        submitted_state = gr.State(set())
+        drafts_state = gr.State({})
         start_state = gr.State(0.0)
         task_start_state = gr.State(0.0)
 
@@ -305,15 +341,17 @@ def build_app(
                 visible=False,
             )
             comment_box = gr.Textbox(
-                label="Why did you prefer that option? (optional)", lines=2
+                label="Optional: State why you prefer your option", lines=2
             )
             instance_feedback_box = gr.Textbox(
-                label="Anything odd about this instance? (optional)", lines=2
+                label="Optional: Do you have any feedback regarding this instance? (e.g., incomprehensible, wrong language, off-topic)",  # fmt: skip
+                lines=2,
             )
             with gr.Row():
-                skip_button = gr.Button("Skip")
-                save_button = gr.Button("Save & next", variant="primary")
-                finish_button = gr.Button("Finish & get code", interactive=False)
+                back_button = gr.Button("Back")
+                next_button = gr.Button("Next")
+                submit_button = gr.Button("Submit", variant="primary")
+            finish_button = gr.Button("Finish & Get Completion Code", variant="primary", interactive=False)  # fmt: skip
 
         with gr.Column(visible=False) as feedback_col:
             gr.Markdown("### Almost done\nBefore your completion code — how was the annotation process? Anything confusing or worth improving? (optional)")  # fmt: skip
@@ -326,26 +364,20 @@ def build_app(
         pref_radios = [*aspect_radios, overall_radio]
         tie_radios = [*aspect_tie_radios, overall_tie_radio]
         value_widgets = [*pref_radios, *tie_radios, comment_box, instance_feedback_box]
-        view_outputs = [
-            seed_md,
-            left_chat,
-            right_chat,
-            *value_widgets,
-            task_start_state,
-        ]
-        save_outputs = [pos_state, saved_state, header, *view_outputs, finish_button]
+        view_outputs = [seed_md, left_chat, right_chat, *value_widgets, task_start_state]
 
         # fmt: off
         app.load(on_load, outputs=[ids_state, tasks_state, lang_state, code_state, pid_box, sidebar_pid, consent_check])
         consent_check.change(lambda c: gr.update(interactive=c), consent_check, start_button)
-        start_button.click(on_start, inputs=[tasks_state], outputs=[consent_col, task_col, start_state, pos_state, header, *view_outputs, finish_button])
+        start_button.click(on_start, inputs=[tasks_state], outputs=[consent_col, task_col, start_state, pos_state, submitted_state, drafts_state, header, *view_outputs, finish_button])
         for pref, tie in zip(pref_radios, tie_radios):
-            pref.change(lambda v: gr.update(visible=v == "Tie"), pref, tie)
-        save_button.click(on_save, inputs=[pos_state, tasks_state, saved_state, start_state, task_start_state, ids_state, lang_state, *value_widgets], outputs=save_outputs)
-        skip_button.click(on_skip, inputs=[pos_state, tasks_state, saved_state, start_state], outputs=save_outputs)
+            pref.change(toggle_tie, inputs=pref, outputs=tie)
+        back_button.click(on_back, inputs=[pos_state, tasks_state, drafts_state, *value_widgets], outputs=[pos_state, drafts_state, *view_outputs])
+        next_button.click(on_next, inputs=[pos_state, tasks_state, drafts_state, *value_widgets], outputs=[pos_state, drafts_state, *view_outputs])
+        submit_button.click(on_submit, inputs=[pos_state, tasks_state, submitted_state, start_state, task_start_state, ids_state, lang_state, drafts_state, *value_widgets], outputs=[pos_state, submitted_state, drafts_state, header, *view_outputs, finish_button])
         finish_button.click(on_finish, outputs=[task_col, feedback_col])
-        submit_feedback_button.click(on_submit_feedback, inputs=[saved_state, code_state, lang_state, ids_state, process_feedback_box], outputs=[feedback_col, done_col, done_markdown])
-        gr.Timer(30).tick(on_tick, inputs=[saved_state, start_state], outputs=[header, finish_button])
+        submit_feedback_button.click(on_submit_feedback, inputs=[submitted_state, code_state, lang_state, ids_state, process_feedback_box], outputs=[feedback_col, done_col, done_markdown])
+        gr.Timer(30).tick(on_tick, inputs=[submitted_state, start_state], outputs=[header, finish_button])
         # fmt: on
 
     return app
@@ -420,11 +452,11 @@ def build_record(
         "system_left": task["system_left"],
         "system_right": task["system_right"],
         "overall": SCALE[overall],
-        "overall_tie_quality": TIE_CHOICES.get(overall_tie),
+        "overall_tie_quality": TIE_CHOICES.get(overall_tie) if SCALE[overall] == "tie" else None,  # fmt: skip
         "aspects": {
             aspect: {
                 "preference": SCALE[aspect_prefs[i]],
-                "tie_quality": TIE_CHOICES.get(aspect_ties[i]),
+                "tie_quality": TIE_CHOICES.get(aspect_ties[i]) if SCALE[aspect_prefs[i]] == "tie" else None,  # fmt: skip
             }
             for i, aspect in enumerate(ASPECTS)
         },
