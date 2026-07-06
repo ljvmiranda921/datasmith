@@ -5,6 +5,7 @@ import json
 import logging
 import random
 import uuid
+from collections import defaultdict
 from pathlib import Path
 
 import gradio as gr
@@ -110,6 +111,7 @@ def get_args():
     parser.add_argument("--completion_prefix", required=True, help="Prolific completion-code prefix; the language ISO3 is appended (e.g. 'DSMITH' -> 'DSMITHyor').")
     parser.add_argument("--min_minutes", type=int, default=20, help="Minutes worked before Finish unlocks.")
     parser.add_argument("--min_comparisons", type=int, default=15, help="Comparisons done before Finish unlocks.")
+    parser.add_argument("--annotators_per_comparison", type=int, default=2, help="Target number of distinct annotators per comparison.")
     parser.add_argument("--commit_every", type=float, default=1.0, help="Minutes between Hub commits.")
     parser.add_argument("--port", type=int, default=7860, help="Gradio server port.")
     # fmt: on
@@ -132,6 +134,7 @@ def main():
         min_minutes=args.min_minutes,
         min_comparisons=args.min_comparisons,
         commit_every=args.commit_every,
+        annotators_per_comparison=args.annotators_per_comparison,
         default_language=args.language,
     )
     app.launch(server_port=args.port)
@@ -145,6 +148,7 @@ def build_app(
     min_minutes: int,
     min_comparisons: int,
     commit_every: float,
+    annotators_per_comparison: int = 2,
     default_language: str | None = None,
 ) -> gr.Blocks:
     """Build the Gradio app"""
@@ -168,116 +172,6 @@ def build_app(
             int((datetime.datetime.now().timestamp() - start) / 60) if start else 0
         )
         return f"**{minutes} min | {saved} submitted**"
-
-    def render_instance(pos: int, tasks: list, drafts: dict) -> tuple:
-        if pos < len(tasks):
-            task = tasks[pos]
-            seed = f"**Seed prompt:** {task['seed_prompt']}"
-            left, right = task["messages_left"], task["messages_right"]
-        else:
-            seed, left, right = "**All comparisons reviewed.**", [], []
-        vals = drafts.get(pos)
-        if vals is None:
-            pref_updates = [gr.update(value=None) for _ in range(len(ASPECTS) + 1)]
-            comment_val, feedback_val = "", ""
-        else:
-            pref_updates = [gr.update(value=pref) for pref in vals[: len(ASPECTS) + 1]]
-            comment_val, feedback_val = vals[-2] or "", vals[-1] or ""
-        return (seed, left, right, *pref_updates, comment_val, feedback_val, datetime.datetime.now().timestamp())  # fmt: skip
-
-    def on_load(request: gr.Request):
-        query = dict(request.query_params or {})
-        language = query.get("language") or default_language
-        ids = capture_prolific_ids(request)
-        return (
-            ids,
-            language,
-            completion_prefix + ISO3[language],
-            gr.update(label=consent_label(language)),
-        )
-
-    def ready_to_start(consent, pid):
-        return gr.update(interactive=consent and bool(pid.strip()))
-
-    def on_start(pid, ids, language):
-        pid = pid.strip()
-        ids = {**ids, "prolific_pid": pid}
-        done = get_annotated_ids(output_repo, language, pid, root_dir / language)
-        tasks = [
-            task
-            for task in build_comparison_tasks(records_by_language[language], pid)
-            if task["comparison_id"] not in done
-        ]
-        log.info(f"Session for pid={pid} language={language}: {len(tasks)} tasks ({len(done)} already done)")  # fmt: skip
-        start = datetime.datetime.now().timestamp()
-        header = progress_header(0, start)
-        return (
-            gr.update(visible=False),
-            gr.update(visible=True),
-            ids,
-            tasks,
-            start,
-            0,
-            set(),
-            {},
-            f"**Prolific ID:** {pid}",
-            header,
-            *render_instance(0, tasks, {}),
-            gr.update(interactive=False),
-        )
-
-    def on_back(pos, tasks, drafts, *values):
-        drafts = {**drafts, pos: list(values)}
-        new_pos = max(pos - 1, 0)
-        return (new_pos, drafts, *render_instance(new_pos, tasks, drafts))
-
-    def on_next(pos, tasks, drafts, *values):
-        drafts = {**drafts, pos: list(values)}
-        new_pos = min(pos + 1, len(tasks))
-        return (new_pos, drafts, *render_instance(new_pos, tasks, drafts))
-
-    def on_submit(pos, tasks, submitted, start, task_start, ids, language, drafts, *values):  # fmt: skip
-        drafts = {**drafts, pos: list(values)}
-        aspect_prefs = values[: len(ASPECTS)]
-        overall = values[len(ASPECTS)]
-        comment, instance_feedback = values[-2], values[-1]
-        noop = (pos, submitted, drafts, gr.update(), *(gr.update() for _ in view_outputs), gr.update())  # fmt: skip
-        if pos in submitted:
-            gr.Warning("You already submitted this instance. It cannot be edited.")
-            return noop
-        if overall is None or any(pref is None for pref in aspect_prefs):
-            gr.Warning(
-                "Answer the overall question and every aspect before submitting."
-            )
-            return noop
-        duration_ms = int((datetime.datetime.now().timestamp() - task_start) * 1000)
-        # fmt: off
-        record = build_record(tasks[pos], ids, language, aspect_prefs, overall, comment, instance_feedback, duration_ms)
-        save_annotation(scheduler, root_dir, language, ids["session_id"], record)
-        submitted = submitted | {pos}
-        gr.Success(f"Submitted! {len(submitted)} done so far. Loading the next one.")
-        saved = len(submitted)
-        header = progress_header(saved, start)
-        new_pos = min(pos + 1, len(tasks))
-        return (new_pos, submitted, drafts, header, *render_instance(new_pos, tasks, drafts), gr.update(interactive=finish_ready(saved, start)))
-        # fmt: on
-
-    def on_tick(submitted, start):
-        saved = len(submitted)
-        return progress_header(saved, start), gr.update(interactive=finish_ready(saved, start))  # fmt: skip
-
-    def on_finish():
-        return gr.update(visible=False), gr.update(visible=True)
-
-    def on_submit_feedback(submitted, completion_code, language, ids, feedback):
-        save_session_feedback(scheduler, root_dir, language, ids, feedback)
-        try:
-            scheduler.trigger().result()
-        except Exception as e:
-            log.warning(f"Final commit trigger failed ({type(e).__name__}); scheduler will still commit")  # fmt: skip
-        link = f"https://app.prolific.com/submissions/complete?cc={completion_code}"
-        done_md = f"### Thank you\nYou submitted **{len(submitted)}** comparisons. Click below to register your submission on Prolific:\n\n## [Return to Prolific]({link})"  # fmt: skip
-        return gr.update(visible=False), gr.update(visible=True), done_md
 
     with gr.Blocks(
         title="Human Evaluation of LLM-Generated Conversations",
@@ -357,22 +251,138 @@ def build_app(
 
         pref_radios = [*aspect_radios, overall_radio]
         value_widgets = [*pref_radios, comment_box, instance_feedback_box]
-        view_outputs = [
-            seed_md,
-            left_chat,
-            right_chat,
-            *value_widgets,
-            task_start_state,
-        ]
+        view_outputs = [seed_md, left_chat, right_chat, *value_widgets, task_start_state]
+
+        def render_instance(pos: int, tasks: list, drafts: dict) -> dict:
+            if pos < len(tasks):
+                task = tasks[pos]
+                seed = f"**Seed prompt:** {task['seed_prompt']}"
+                left, right = task["messages_left"], task["messages_right"]
+            else:
+                seed, left, right = "**All comparisons reviewed.**", [], []
+            vals = drafts.get(pos)
+            if vals is None:
+                prefs = [None] * len(pref_radios)
+                comment_val, feedback_val = "", ""
+            else:
+                prefs = vals[: len(pref_radios)]
+                comment_val, feedback_val = vals[-2] or "", vals[-1] or ""
+            updates = {
+                seed_md: seed,
+                left_chat: left,
+                right_chat: right,
+                comment_box: comment_val,
+                instance_feedback_box: feedback_val,
+                task_start_state: datetime.datetime.now().timestamp(),
+            }
+            for radio, value in zip(pref_radios, prefs):
+                updates[radio] = gr.update(value=value)
+            return updates
+
+        def on_load(request: gr.Request):
+            query = dict(request.query_params or {})
+            language = query.get("language") or default_language
+            return {
+                ids_state: capture_prolific_ids(request),
+                lang_state: language,
+                code_state: completion_prefix + ISO3[language],
+                consent_check: gr.update(label=consent_label(language)),
+            }
+
+        def ready_to_start(consent, pid):
+            return gr.update(interactive=consent and bool(pid.strip()))
+
+        def on_start(pid, ids, language):
+            pid = pid.strip()
+            ids = {**ids, "prolific_pid": pid}
+            coverage = get_coverage(output_repo, language, root_dir / language)
+            tasks = [
+                task
+                for task in build_comparison_tasks(records_by_language[language], pid)
+                if pid not in coverage[task["comparison_id"]]
+                and len(coverage[task["comparison_id"]]) < annotators_per_comparison
+            ]
+            random.Random(ids["session_id"]).shuffle(tasks)
+            tasks.sort(key=lambda task: len(coverage[task["comparison_id"]]), reverse=True)  # fmt: skip
+            log.info(f"Session for pid={pid} language={language}: {len(tasks)} tasks queued (target {annotators_per_comparison} annotators/comparison)")  # fmt: skip
+            start = datetime.datetime.now().timestamp()
+            return {
+                consent_col: gr.update(visible=False),
+                task_col: gr.update(visible=True),
+                ids_state: ids,
+                tasks_state: tasks,
+                start_state: start,
+                pos_state: 0,
+                submitted_state: set(),
+                drafts_state: {},
+                sidebar_pid: f"**Prolific ID:** {pid}",
+                header: progress_header(0, start),
+                finish_button: gr.update(interactive=False),
+                **render_instance(0, tasks, {}),
+            }
+
+        def on_back(pos, tasks, drafts, *values):
+            drafts = {**drafts, pos: list(values)}
+            new_pos = max(pos - 1, 0)
+            return {pos_state: new_pos, drafts_state: drafts, **render_instance(new_pos, tasks, drafts)}  # fmt: skip
+
+        def on_next(pos, tasks, drafts, *values):
+            drafts = {**drafts, pos: list(values)}
+            new_pos = min(pos + 1, len(tasks))
+            return {pos_state: new_pos, drafts_state: drafts, **render_instance(new_pos, tasks, drafts)}  # fmt: skip
+
+        def on_submit(pos, tasks, submitted, start, task_start, ids, language, drafts, *values):  # fmt: skip
+            drafts = {**drafts, pos: list(values)}
+            aspect_prefs = values[: len(ASPECTS)]
+            overall = values[len(ASPECTS)]
+            comment, instance_feedback = values[-2], values[-1]
+            if pos in submitted:
+                gr.Warning("You already submitted this instance. It cannot be edited.")
+                return {drafts_state: drafts}
+            if overall is None or any(pref is None for pref in aspect_prefs):
+                gr.Warning("Answer the overall question and every aspect before submitting.")  # fmt: skip
+                return {drafts_state: drafts}
+            duration_ms = int((datetime.datetime.now().timestamp() - task_start) * 1000)
+            record = build_record(tasks[pos], ids, language, aspect_prefs, overall, comment, instance_feedback, duration_ms)  # fmt: skip
+            save_annotation(scheduler, root_dir, language, ids["session_id"], record)
+            submitted = submitted | {pos}
+            saved = len(submitted)
+            gr.Success(f"Submitted! {saved} done so far. Loading the next one.")
+            new_pos = min(pos + 1, len(tasks))
+            return {
+                pos_state: new_pos,
+                submitted_state: submitted,
+                drafts_state: drafts,
+                header: progress_header(saved, start),
+                finish_button: gr.update(interactive=finish_ready(saved, start)),
+                **render_instance(new_pos, tasks, drafts),
+            }
+
+        def on_tick(submitted, start):
+            saved = len(submitted)
+            return {header: progress_header(saved, start), finish_button: gr.update(interactive=finish_ready(saved, start))}  # fmt: skip
+
+        def on_finish():
+            return {task_col: gr.update(visible=False), feedback_col: gr.update(visible=True)}  # fmt: skip
+
+        def on_submit_feedback(submitted, completion_code, language, ids, feedback):
+            save_session_feedback(scheduler, root_dir, language, ids, feedback)
+            try:
+                scheduler.trigger().result()
+            except Exception as e:
+                log.warning(f"Final commit trigger failed ({type(e).__name__}); scheduler will still commit")  # fmt: skip
+            link = f"https://app.prolific.com/submissions/complete?cc={completion_code}"
+            done_md = f"### Thank you\nYou submitted **{len(submitted)}** comparisons. Click below to register your submission on Prolific:\n\n## [Return to Prolific]({link})"  # fmt: skip
+            return {feedback_col: gr.update(visible=False), done_col: gr.update(visible=True), done_markdown: done_md}  # fmt: skip
 
         # fmt: off
         app.load(on_load, outputs=[ids_state, lang_state, code_state, consent_check])
         consent_check.change(ready_to_start, [consent_check, pid_box], start_button)
         pid_box.change(ready_to_start, [consent_check, pid_box], start_button)
-        start_button.click(on_start, inputs=[pid_box, ids_state, lang_state], outputs=[consent_col, task_col, ids_state, tasks_state, start_state, pos_state, submitted_state, drafts_state, sidebar_pid, header, *view_outputs, finish_button])
+        start_button.click(on_start, inputs=[pid_box, ids_state, lang_state], outputs=[consent_col, task_col, ids_state, tasks_state, start_state, pos_state, submitted_state, drafts_state, sidebar_pid, header, finish_button, *view_outputs])
         back_button.click(on_back, inputs=[pos_state, tasks_state, drafts_state, *value_widgets], outputs=[pos_state, drafts_state, *view_outputs])
         next_button.click(on_next, inputs=[pos_state, tasks_state, drafts_state, *value_widgets], outputs=[pos_state, drafts_state, *view_outputs])
-        submit_button.click(on_submit, inputs=[pos_state, tasks_state, submitted_state, start_state, task_start_state, ids_state, lang_state, drafts_state, *value_widgets], outputs=[pos_state, submitted_state, drafts_state, header, *view_outputs, finish_button])
+        submit_button.click(on_submit, inputs=[pos_state, tasks_state, submitted_state, start_state, task_start_state, ids_state, lang_state, drafts_state, *value_widgets], outputs=[pos_state, submitted_state, drafts_state, header, finish_button, *view_outputs])
         finish_button.click(on_finish, outputs=[task_col, feedback_col])
         submit_feedback_button.click(on_submit_feedback, inputs=[submitted_state, code_state, lang_state, ids_state, process_feedback_box], outputs=[feedback_col, done_col, done_markdown])
         gr.Timer(30).tick(on_tick, inputs=[submitted_state, start_state], outputs=[header, finish_button])
@@ -382,7 +392,7 @@ def build_app(
 
 
 def build_comparison_tasks(records: list[dict], pid: str) -> list[dict]:
-    """Expand instances into blinded, position-randomized pairwise tasks ordered per participant."""
+    """Expand instances into blinded, position-randomized pairwise tasks for one participant."""
     tasks = []
     for record in records:
         for system_a, system_b in PAIRS:
@@ -402,30 +412,28 @@ def build_comparison_tasks(records: list[dict], pid: str) -> list[dict]:
                     "messages_right": record[f"{right}_messages"],
                 }
             )
-    random.Random(stable_seed(pid)).shuffle(tasks)
     return tasks
 
 
-def get_annotated_ids(
-    output_repo: str, language: str, pid: str, local_dir: Path
-) -> set[str]:
-    """Collect comparison_ids this participant already submitted, for resume."""
-    done = set()
+def get_coverage(output_repo: str, language: str, local_dir: Path) -> dict:
+    """Map each comparison_id to the set of distinct prolific_pids that submitted it.
+
+    Local per-session files hold every annotator's live submissions on this Space, so counts
+    are current; the Hub is read only to recover counts committed before a restart.
+    """
+    coverage = defaultdict(set)
     for path in local_dir.glob("*.jsonl"):
-        done.update(
-            row["comparison_id"]
-            for row in srsly.read_jsonl(path)
-            if row.get("prolific_pid") == pid
-        )
-    if pid:
-        try:
-            existing = load_dataset(output_repo, data_files=f"{language}/*.jsonl", split="train")  # fmt: skip
-            done.update(
-                row["comparison_id"] for row in existing if row["prolific_pid"] == pid
-            )
-        except Exception as e:
-            log.info(f"No existing annotations at {output_repo}:{language} ({type(e).__name__})")  # fmt: skip
-    return done
+        for row in srsly.read_jsonl(path):
+            if row.get("prolific_pid"):
+                coverage[row["comparison_id"]].add(row["prolific_pid"])
+    try:
+        existing = load_dataset(output_repo, data_files=f"{language}/*.jsonl", split="train")  # fmt: skip
+        for row in existing:
+            if row["prolific_pid"]:
+                coverage[row["comparison_id"]].add(row["prolific_pid"])
+    except Exception as e:
+        log.info(f"No existing annotations at {output_repo}:{language} ({type(e).__name__})")  # fmt: skip
+    return coverage
 
 
 def build_record(

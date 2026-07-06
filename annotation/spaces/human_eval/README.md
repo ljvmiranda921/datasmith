@@ -20,12 +20,13 @@ The files are vendored from the [original repository](https://github.com/ljvmira
 Set as Space **Variables**, plus `HF_TOKEN` as a **Secret** with write access to the output repo:
 
 - `OUTPUT_REPO`: private dataset containing all the outputs.
-- `COMPLETION_PREFIX`: completion-code prefix; each language's code is `PREFIX + ISO3` (e.g. `DSMITH` -> `DSMITHyor`). Set each Prolific study's completion code to match.
+- `COMPLETION_PREFIX`: completion-code prefix. Each language's code is `PREFIX + ISO3` (e.g. `DSMITH` -> `DSMITHyor`). Set each Prolific study's completion code to match.
 - `LANGUAGES`: comma-separated languages to load, e.g. `Yoruba,Swahili,Cebuano`.
+- `ANNOTATORS_PER_COMPARISON` (optional, default `2`): target number of distinct annotators per comparison. Each session serves the least-covered comparisons first until every one reaches this count.
+- `MIN_MINUTES` / `MIN_COMPARISONS` (optional, default `20` / `15`): the Finish button unlocks after either threshold.
 - `HF_TOKEN`: write token for `OUTPUT_REPO` (Secret).
 
-Each Prolific study points at `https://ljvmiranda921-datasmith-human-eval.hf.space/?language=Yoruba` — Prolific
-appends `PROLIFIC_PID`, `STUDY_ID`, `SESSION_ID`. 
+Each Prolific study points at `https://ljvmiranda921-datasmith-human-eval.hf.space/?language=Yoruba`. You set the `?language=` per study. The participant types their Prolific ID into the app on the welcome screen, so no Prolific-injected URL parameters are required.
 
 ## Deploy
 
