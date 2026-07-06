@@ -12,6 +12,7 @@ LANGUAGES = os.environ["LANGUAGES"].split(",")
 MIN_MINUTES = int(os.environ.get("MIN_MINUTES", "20"))
 MIN_COMPARISONS = int(os.environ.get("MIN_COMPARISONS", "15"))
 COMMIT_EVERY = float(os.environ.get("COMMIT_EVERY", "1.0"))
+ANNOTATORS_PER_COMPARISON = int(os.environ.get("ANNOTATORS_PER_COMPARISON", "2"))
 LIMIT = os.environ.get("LIMIT")
 
 records_by_language = {}
@@ -29,6 +30,7 @@ demo = build_app(
     min_minutes=MIN_MINUTES,
     min_comparisons=MIN_COMPARISONS,
     commit_every=COMMIT_EVERY,
+    annotators_per_comparison=ANNOTATORS_PER_COMPARISON,
 )
 
 if __name__ == "__main__":

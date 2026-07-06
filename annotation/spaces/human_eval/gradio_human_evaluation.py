@@ -5,6 +5,7 @@ import json
 import logging
 import random
 import uuid
+from collections import defaultdict
 from pathlib import Path
 
 import gradio as gr
@@ -110,6 +111,7 @@ def get_args():
     parser.add_argument("--completion_prefix", required=True, help="Prolific completion-code prefix; the language ISO3 is appended (e.g. 'DSMITH' -> 'DSMITHyor').")
     parser.add_argument("--min_minutes", type=int, default=20, help="Minutes worked before Finish unlocks.")
     parser.add_argument("--min_comparisons", type=int, default=15, help="Comparisons done before Finish unlocks.")
+    parser.add_argument("--annotators_per_comparison", type=int, default=2, help="Target number of distinct annotators per comparison.")
     parser.add_argument("--commit_every", type=float, default=1.0, help="Minutes between Hub commits.")
     parser.add_argument("--port", type=int, default=7860, help="Gradio server port.")
     # fmt: on
@@ -132,6 +134,7 @@ def main():
         min_minutes=args.min_minutes,
         min_comparisons=args.min_comparisons,
         commit_every=args.commit_every,
+        annotators_per_comparison=args.annotators_per_comparison,
         default_language=args.language,
     )
     app.launch(server_port=args.port)
@@ -145,6 +148,7 @@ def build_app(
     min_minutes: int,
     min_comparisons: int,
     commit_every: float,
+    annotators_per_comparison: int = 2,
     default_language: str | None = None,
 ) -> gr.Blocks:
     """Build the Gradio app"""
@@ -202,13 +206,16 @@ def build_app(
     def on_start(pid, ids, language):
         pid = pid.strip()
         ids = {**ids, "prolific_pid": pid}
-        done = get_annotated_ids(output_repo, language, pid, root_dir / language)
+        coverage = get_coverage(output_repo, language, root_dir / language)
         tasks = [
             task
             for task in build_comparison_tasks(records_by_language[language], pid)
-            if task["comparison_id"] not in done
+            if pid not in coverage[task["comparison_id"]]
+            and len(coverage[task["comparison_id"]]) < annotators_per_comparison
         ]
-        log.info(f"Session for pid={pid} language={language}: {len(tasks)} tasks ({len(done)} already done)")  # fmt: skip
+        random.Random(ids["session_id"]).shuffle(tasks)
+        tasks.sort(key=lambda task: len(coverage[task["comparison_id"]]), reverse=True)
+        log.info(f"Session for pid={pid} language={language}: {len(tasks)} tasks queued (target {annotators_per_comparison} annotators/comparison)")  # fmt: skip
         start = datetime.datetime.now().timestamp()
         header = progress_header(0, start)
         return (
@@ -382,7 +389,7 @@ def build_app(
 
 
 def build_comparison_tasks(records: list[dict], pid: str) -> list[dict]:
-    """Expand instances into blinded, position-randomized pairwise tasks ordered per participant."""
+    """Expand instances into blinded, position-randomized pairwise tasks for one participant."""
     tasks = []
     for record in records:
         for system_a, system_b in PAIRS:
@@ -402,30 +409,28 @@ def build_comparison_tasks(records: list[dict], pid: str) -> list[dict]:
                     "messages_right": record[f"{right}_messages"],
                 }
             )
-    random.Random(stable_seed(pid)).shuffle(tasks)
     return tasks
 
 
-def get_annotated_ids(
-    output_repo: str, language: str, pid: str, local_dir: Path
-) -> set[str]:
-    """Collect comparison_ids this participant already submitted, for resume."""
-    done = set()
+def get_coverage(output_repo: str, language: str, local_dir: Path) -> dict:
+    """Map each comparison_id to the set of distinct prolific_pids that submitted it.
+
+    Local per-session files hold every annotator's live submissions on this Space, so counts
+    are current; the Hub is read only to recover counts committed before a restart.
+    """
+    coverage = defaultdict(set)
     for path in local_dir.glob("*.jsonl"):
-        done.update(
-            row["comparison_id"]
-            for row in srsly.read_jsonl(path)
-            if row.get("prolific_pid") == pid
-        )
-    if pid:
-        try:
-            existing = load_dataset(output_repo, data_files=f"{language}/*.jsonl", split="train")  # fmt: skip
-            done.update(
-                row["comparison_id"] for row in existing if row["prolific_pid"] == pid
-            )
-        except Exception as e:
-            log.info(f"No existing annotations at {output_repo}:{language} ({type(e).__name__})")  # fmt: skip
-    return done
+        for row in srsly.read_jsonl(path):
+            if row.get("prolific_pid"):
+                coverage[row["comparison_id"]].add(row["prolific_pid"])
+    try:
+        existing = load_dataset(output_repo, data_files=f"{language}/*.jsonl", split="train")  # fmt: skip
+        for row in existing:
+            if row["prolific_pid"]:
+                coverage[row["comparison_id"]].add(row["prolific_pid"])
+    except Exception as e:
+        log.info(f"No existing annotations at {output_repo}:{language} ({type(e).__name__})")  # fmt: skip
+    return coverage
 
 
 def build_record(
