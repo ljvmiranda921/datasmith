@@ -78,17 +78,10 @@
     <section id="method">
       <h2>How DataSmith works</h2>
       <p>Starting from a set of English seed prompts, DataSmith runs each one through two phases. In the <strong>Research Phase</strong>, a tool-calling teacher LM decides what it needs to know and gathers grounded evidence by calling web, linguistic, and expert tools, building up a research trajectory. In the <strong>Generate Phase</strong>, it writes a multi-turn conversation in the target language, conditioned on what it found rather than on its priors alone. A light post-hoc filter drops malformed or off-language outputs, and we release both the conversations and their trajectories.</p>
-      <div class="fig-hover-grid">
-        <div class="fig-hover-wrap">
-          <img src="assets/smith_framework.png" alt="The DataSmith framework: a tool-calling teacher LM grounded in web, linguistic, and expert tools, running a research phase then a generation phase.">
-          <a class="hot" data-tool="web" style="left:0.5%;top:12%;width:24%;height:22%" aria-label="Web tools"></a>
-          <a class="hot" data-tool="linguistic" style="left:0.5%;top:39%;width:24%;height:22%" aria-label="Linguistic tools"></a>
-          <a class="hot" data-tool="expert" style="left:0.5%;top:66%;width:24%;height:26%" aria-label="Expert-system tools"></a>
-        </div>
-        <aside class="marginalia" id="tool-note">
-          <p class="hint">Hover over a tool group in the figure to see what prior work grounds on, and the tools we actually built.</p>
-        </aside>
-      </div>
+      <figure class="method-figure">
+        <img src="assets/smith_framework.png" alt="The DataSmith framework: a tool-calling teacher LM grounded in web, linguistic, and expert tools, running a research phase then a generation phase.">
+        <figcaption><strong>Overview of the DataSmith framework and its comparison to a standard synthetic data pipeline.</strong> While a classic synthetic pipeline is restricted to its own parametric knowledge when generating data, DataSmith is augmented with external tools such as web search, linguistic resources, and expert systems, grounding the generation process in external knowledge.</figcaption>
+      </figure>
     </section>
 
     <section id="examples">
@@ -122,7 +115,7 @@
 
       <div class="table-scroll">
         <table class="results">
-          <caption>Accuracy of the student model finetuned on each method's data, averaged over the three benchmarks. <em>Avg</em> is the macro-average across languages.</caption>
+          <caption><strong>Main results across all languages.</strong> Accuracy of a Gemma 3 12B Instruct model fine-tuned on data from each method, averaged across Global MMLU, Global PIQA, and CulturalBench and over three runs. <em>Avg</em> is the macro-average across all languages.</caption>
           <thead>
             <tr><th rowspan="2">Method</th><th rowspan="2">Avg</th><th colspan="5">High-resource</th><th colspan="6">Low- to mid-resource</th></tr>
             <tr><th>ara</th><th>deu</th><th>fra</th><th>spa</th><th>jpn</th><th>ces</th><th>ind</th><th>tgl</th><th>ceb</th><th>swa</th><th>yor</th></tr>
