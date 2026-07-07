@@ -137,8 +137,8 @@
       font: FONT,
       paper_bgcolor: "#fff",
       plot_bgcolor: "#000",
-      xaxis: { tickfont: { size: 12 }, side: "top" },
-      yaxis: { tickfont: { size: 12 }, autorange: "reversed" },
+      xaxis: { tickfont: { size: 14 }, side: "top" },
+      yaxis: { tickfont: { size: 13 }, autorange: "reversed" },
       shapes: [{
         type: "line",
         xref: "paper",
