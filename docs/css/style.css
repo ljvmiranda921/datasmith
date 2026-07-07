@@ -45,6 +45,7 @@ a:hover { border-bottom-color: var(--blue); }
 strong { font-weight: 700; }
 em { font-style: italic; }
 .muted { color: var(--muted); }
+.brand { font-family: var(--font-heading); font-weight: 600; color: var(--blue); }
 section { scroll-margin-top: 1rem; }
 .section-label {
   display: inline-block;

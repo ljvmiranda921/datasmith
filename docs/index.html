@@ -65,7 +65,7 @@
     </header>
 
     <section id="abstract">
-      <p class="abstract">Synthesizing supervised finetuning data for multilingual language models relies heavily on the parametric knowledge of the generator model. For less-resourced languages that knowledge is often sparse or unreliable, which risks low-quality data and underperforming models. DataSmith reduces this reliance by grounding a tool-use teacher LM in external sources: the model first performs research with tools that access the web, reference linguistic knowledge, and consult expert systems, and only then generates the conversation. Across 11 languages this yields higher-quality data and stronger downstream models, with the largest gains for underserved languages like Tagalog (+9.3), Czech (+8.3), and Yoruba (+6.8).</p>
+      <p class="abstract">Synthesizing supervised finetuning data for multilingual language models relies heavily on the parametric knowledge of the generator model, which for less-resourced languages is often sparse or unreliable and risks low-quality data and underperforming models. In this work, we introduce <span class="brand">DataSmith</span>, a multilingual data generation framework that reduces this reliance by grounding a tool-use teacher LM in external sources: the model first performs research with tools that access the web, reference linguistic knowledge, and consult expert systems, and only then generates the conversation. Across 11 languages this yields higher-quality data and stronger downstream models, with the largest gains for underserved languages like Tagalog (+9.3), Czech (+8.3), and Yoruba (+6.8).</p>
       <details class="abstract-full">
         <summary>Read the full abstract</summary>
         <div class="abstract-box">
@@ -109,7 +109,7 @@
 
     <section id="results">
       <h2>Does DataSmith produce better supervision data?</h2>
-      <p><span class="section-label">Setup</span>In order to test whether <strong>DataSmith</strong> is a better alternative for multilingual synthetic data generation, we measure dataset quality by training a student model on each synthetic dataset and evaluating it on downstream tasks.</p>
+      <p><span class="section-label">Setup</span>In order to test whether DataSmith is a better alternative for multilingual synthetic data generation, we measure dataset quality by training a student model on each synthetic dataset and evaluating it on downstream tasks.</p>
       <ul>
         <li><strong>Target languages:</strong> We test 11 languages (5 high-resource and 6 low- to mid-resource): Arabic, German, French, Spanish, Japanese, Czech, Indonesian, Tagalog, Cebuano, Swahili, and Yoruba.</li>
         <li><strong>Pipeline setup:</strong> We use Kimi-K2.5 as the tool-use teacher LM and generate 5k multi-turn dialogues per language. For the main experiments, we run continuous SFT on Gemma 3 12B Instruct as the shared base student model.</li>
