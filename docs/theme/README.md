@@ -1,4 +1,4 @@
-# Chia — design system
+# Chia design system
 
 A small, portable style for static sites. Univers Light body, Tomato Grotesk display,
 brand blue, warm neutrals, and hard-offset "retro" shadows on a clean white page.
