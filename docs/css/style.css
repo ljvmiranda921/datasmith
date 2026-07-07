@@ -29,8 +29,8 @@ body {
 
 .page { max-width: var(--maxw); margin: 0 auto; padding: 2.5rem 1.5rem 5rem; }
 
-/* wide breakout for figure, tables, charts */
-.bleed, .fig-hover-grid, .table-scroll, .chart-panel {
+/* wide breakout for figure */
+.bleed, .fig-hover-grid {
   position: relative; left: 50%; transform: translateX(-50%); width: var(--widew);
 }
 
@@ -131,11 +131,11 @@ details.abstract-full[open] summary::before { content: "\25BE  "; }
 .msg.assistant { background: var(--cream); color: var(--blue); margin-right: auto; border-bottom-left-radius: 4px; }
 
 /* ---------- Results tables ---------- */
-.table-scroll { overflow-x: auto; margin: 1.4rem 0; }
+.table-scroll { overflow-x: auto; margin: 1.4rem 0; width: 100%; }
 table.results {
   border-collapse: collapse;
   width: 100%;
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   font-variant-numeric: tabular-nums;
   border-top: 2px solid var(--ink);
   border-bottom: 2px solid var(--ink);
@@ -149,7 +149,7 @@ table.results caption {
 }
 table.results th, table.results td {
   border: 0;
-  padding: 0.45rem 0.6rem;
+  padding: 0.34rem 0.42rem;
   text-align: center;
   white-space: nowrap;
 }
@@ -164,7 +164,10 @@ table.results thead th:first-child, table.results tbody td:first-child { text-al
 table.results tr.ours { background: rgba(37,78,255,0.09); }
 
 /* ---------- Charts (no box) ---------- */
-.chart-mount { width: 100%; height: 460px; }
+.chart-panel { width: 100%; }
+.chart-panel.chart-panel-narrow { max-width: 760px; margin: 0 auto; }
+.chart-mount { width: 100%; height: 430px; }
+.chart-mount.chart-mount-heatmap { height: 340px; }
 .chart-caption { font-size: 0.9rem; color: var(--muted); margin: 0.6rem 0 2.2rem; }
 
 /* ---------- Citation ---------- */

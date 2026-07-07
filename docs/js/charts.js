@@ -31,14 +31,96 @@
     Plotly.newPlot("chart-tooluse", traces, layout("Avg tool calls / dialogue", true, d.n_high), CONFIG);
   }
 
+  function toolUseTurns(d) {
+    const steps = d.steps.map((s) => `Step ${s}`);
+    const tierPanel = (tier, x) => ({
+      x,
+      y: 1,
+      xref: "paper",
+      yref: "paper",
+      text: `<b>${tier}</b>`,
+      showarrow: false,
+      font: { family: FONT.family, size: 12, color: INK },
+      xanchor: "left",
+      yanchor: "bottom",
+      yshift: 10,
+    });
+    const trace = (tier, name, values, color) => ({
+      type: "bar",
+      name,
+      x: steps,
+      y: values,
+      marker: { color },
+      xaxis: tier === "High-resource" ? "x" : "x2",
+      yaxis: tier === "High-resource" ? "y" : "y2",
+      showlegend: tier === "High-resource",
+      hovertemplate: `${tier}<br>%{x}<br>${name}: %{y:.0f}%<extra></extra>`,
+    });
+
+    const traces = [];
+    d.tiers.forEach((tier) => {
+      traces.push(trace(tier.name, "Web", tier.web, BLUE));
+      traces.push(trace(tier.name, "Linguistic", tier.linguistic, CREAM));
+      traces.push(trace(tier.name, "Expert", tier.expert, GRAY));
+      traces.push(trace(tier.name, "<|end_research|>", tier.end_research, "#d7d2ca"));
+    });
+
+    const lay = {
+      margin: { l: 52, r: 20, t: 24, b: 44 },
+      font: FONT,
+      paper_bgcolor: "#fff",
+      plot_bgcolor: "#fff",
+      barmode: "stack",
+      bargap: 0.2,
+      legend: { orientation: "h", y: 1.18, x: 0 },
+      xaxis: { domain: [0, 0.48], tickfont: { size: 11 } },
+      yaxis: { domain: [0, 1], range: [0, 100], ticksuffix: "%", title: "Share of dialogues", gridcolor: "#eee" },
+      xaxis2: { domain: [0.52, 1], tickfont: { size: 11 } },
+      yaxis2: { domain: [0, 1], range: [0, 100], ticksuffix: "%", showticklabels: false, gridcolor: "#eee" },
+      annotations: [tierPanel("High-resource", 0.0), tierPanel("Low- to mid-resource", 0.52)],
+    };
+
+    Plotly.newPlot("chart-tooluse-turns", traces, lay, CONFIG);
+  }
+
   function trajQuality(d) {
-    const color = { evidence_groundedness: BLUE, information_density: GRAY, research_efficiency: CREAM };
-    const traces = d.criteria.map((c) => bar(d.languages, d[c], label(c), color[c]));
-    Plotly.newPlot("chart-traj", traces, layout("Judge score (1 to 5)", false, 0, [0, 5]), CONFIG);
+    const z = d.criteria.map((c) => d[c]);
+    const heatmap = {
+      type: "heatmap",
+      x: d.languages,
+      y: d.criteria.map(label),
+      z,
+      zmin: 1,
+      zmax: 5,
+      colorscale: [
+        [0.0, "#f2eee8"],
+        [0.35, "#d8dffb"],
+        [0.7, "#9fb1ff"],
+        [1.0, BLUE],
+      ],
+      hovertemplate: "%{y}<br>%{x}: %{z:.2f}<extra></extra>",
+      colorbar: {
+        title: "Score",
+        tickvals: [1, 2, 3, 4, 5],
+        thickness: 10,
+        len: 0.75,
+      },
+    };
+
+    const lay = {
+      margin: { l: 155, r: 20, t: 10, b: 40 },
+      font: FONT,
+      paper_bgcolor: "#fff",
+      plot_bgcolor: "#fff",
+      xaxis: { tickfont: { size: 12 } },
+      yaxis: { tickfont: { size: 12 }, autorange: "reversed" },
+    };
+    Plotly.newPlot("chart-traj", [heatmap], lay, CONFIG);
   }
 
   fetch("assets/data/charts.json").then((r) => r.json()).then((d) => {
     toolUse(d.tool_use);
+    toolUseTurns(d.tool_use_turns);
     trajQuality(d.traj_quality);
   });
 })();

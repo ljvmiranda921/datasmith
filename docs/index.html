@@ -53,10 +53,9 @@
       <h1>DataSmith</h1>
       <p class="subtitle">Synthesizing Multilingual Instruction-Tuning Data with the Help of External Tools</p>
       <p class="authors">
-        <a href="https://ljvmiranda921.github.io">Lester James V. Miranda</a>
-        <a href="mailto:ljvm2@cam.ac.uk">&#9993;</a>,
-        <a href="https://www.cl.cam.ac.uk/~alk23/">Anna Korhonen</a>
+        <a href="https://ljvmiranda921.github.io">Lester James V. Miranda</a>, <a href="https://www.cl.cam.ac.uk/~alk23/">Anna Korhonen</a>
         <br><span class="aff">Language Technology Lab, University of Cambridge</span>
+        <br><span class="aff">Correspondence to <a href="mailto:ljvm2@cam.ac.uk">ljvm2@cam.ac.uk</a></span>
       </p>
       <nav class="top-links">
         <a href="DataSmith-TechReport.pdf" target="_blank" rel="noopener">Paper</a>
@@ -155,16 +154,18 @@
     <section id="analysis">
       <h2>Analysis of research trajectories</h2>
 
-      <h3>How does tool use vary across languages?</h3>
+      <h3>Experiment: How does tool use vary across languages?</h3>
       <p><strong>Setup.</strong> We track DataSmith's research trajectory, the sequence of tool calls it issues before writing each dialogue, and assign every call to one of three families: web, linguistic, and expert. We then average the number of calls per dialogue within each resource tier.</p>
       <p><strong>Results.</strong> DataSmith issues more tool calls for low- to mid-resource languages (5.0 to 6.7 on average) than for high-resource ones (4.5 to 5.1), and a larger fraction of those calls go to linguistic resources. This suggests that low-resource languages need grounding in the language itself, such as vocabulary and usage, and not just in factual knowledge.</p>
-      <div class="chart-panel"><div class="chart-mount" id="chart-tooluse"></div></div>
+      <div class="chart-panel chart-panel-narrow"><div class="chart-mount" id="chart-tooluse"></div></div>
       <p class="chart-caption"><strong>Tool use by language.</strong> Average number of tool-use calls per dialogue, broken down by tool category, for high-resource (left of the dotted line) and low- to mid-resource (right) languages. Low- to mid-resource languages invoke more tools overall and rely more on linguistic resources, while web tools dominate across all languages.</p>
+      <div class="chart-panel chart-panel-narrow"><div class="chart-mount" id="chart-tooluse-turns"></div></div>
+      <p class="chart-caption"><strong>Tool use across the research stage.</strong> The teacher LM's action at each step of the research stage, with <code>&lt;|end_research|&gt;</code> marking turns where it is satisfied and ends research. The teacher leans heavily on web search in early turns. For low- to mid-resource languages, it researches for longer and relies more on linguistic and expert tools.</p>
 
-      <h3>How good is the research?</h3>
+      <h3>Experiment: How good is DataSmith's research stage?</h3>
       <p><strong>Setup.</strong> We score each trajectory with an LLM judge along three rubrics (1 to 5): <em>evidence groundedness</em> (is the dialogue supported by what the teacher actually retrieved), <em>information density</em> (how much of the retrieved information is useful), and <em>research efficiency</em> (does it avoid redundant calls). We sample 1k trajectories per language over three trials. Against a human annotator the judge reaches 0.769 weighted Cohen's kappa, so we treat it as reliable.</p>
       <p><strong>Results.</strong> Trajectories are consistently well-grounded in evidence across languages (around 4.1), meaning the generated conversations rely on gathered information rather than the teacher's priors. Research efficiency is the weakest rubric, and the drop is more pronounced for low-resource languages such as Yoruba and Swahili. Overall scores range from 3.35 to 3.77.</p>
-      <div class="chart-panel"><div class="chart-mount" id="chart-traj"></div></div>
+      <div class="chart-panel chart-panel-narrow"><div class="chart-mount chart-mount-heatmap" id="chart-traj"></div></div>
       <p class="chart-caption"><strong>Quality of DataSmith's research trajectories across languages</strong> (min 1.0, max 5.0). We report the mean LLM-as-a-judge score (GPT-OSS 120B) over 1k trajectories per language along three axes.</p>
     </section>
 
@@ -182,10 +183,6 @@
 }</pre>
       </div>
     </section>
-
-    <footer class="site-footer">
-      <p>Correspondence to <a href="mailto:ljvm2@cam.ac.uk">ljvm2@cam.ac.uk</a>.</p>
-    </footer>
 
   </main>
 </body>
