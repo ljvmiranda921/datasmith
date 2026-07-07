@@ -50,6 +50,8 @@
     if (!traj) return;
     document.querySelectorAll(".toggle-row .btn").forEach((b) => b.classList.toggle("is-active", b.dataset.lang === lang));
     document.getElementById("traj-seed-text").textContent = traj.seed_prompt;
+    const src = document.getElementById("traj-seed-source");
+    if (src) src.textContent = traj.source ? `from ${traj.source}` : "";
     const research = document.getElementById("traj-research");
     const generation = document.getElementById("traj-generation");
     research.innerHTML = renderResearch(traj.agent_trace);

@@ -127,6 +127,7 @@ details.abstract-full[open] summary::before { content: "\25BE  "; }
 
 .traj-seed { font-size: 0.95rem; background: var(--cream); border: 1.5px solid var(--ink); padding: 0.75rem 1rem; margin: 1.1rem 0 1rem; box-shadow: var(--shadow-sm); }
 .traj-seed .label { font-family: var(--font-heading); font-weight: 700; color: var(--blue); }
+.traj-source { display: block; margin-top: 0.35rem; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
 .traj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .traj-panel { border: 1.5px solid var(--ink); box-shadow: var(--shadow-md); background: var(--white); display: flex; flex-direction: column; min-width: 0; }
 .traj-panel h3 { margin: 0; padding: 0.6rem 0.9rem; border-bottom: 1.5px solid var(--ink); font-family: var(--font-heading); color: var(--blue); background: var(--white); }

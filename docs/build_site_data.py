@@ -1,5 +1,6 @@
 import argparse
 import json
+import re
 from collections import defaultdict
 from pathlib import Path
 
@@ -49,7 +50,12 @@ def main():
 
     traj_quality = load_judge_scores(args.judge_prefix)
     write_json(args.output_dir / "trajectories.json", trajectories)
-    write_json(args.output_dir / "charts.json", build_charts(tool_use, traj_quality))
+
+    charts_path = args.output_dir / "charts.json"
+    charts = build_charts(tool_use, traj_quality)
+    if charts_path.exists():
+        charts = {**json.load(open(charts_path)), **charts}
+    write_json(charts_path, charts)
 
 
 def select_best_trajectory(dataset: list) -> dict:
@@ -66,10 +72,20 @@ def select_best_trajectory(dataset: list) -> dict:
     row = best or dataset[0]
     return {
         "seed_prompt": row.get("seed_prompt", ""),
+        "source": clean_source(row.get("source_id", "")),
         "model": row.get("model", ""),
         "agent_trace": row.get("agent_trace") or [],
         "messages": row.get("messages") or [],
     }
+
+
+def clean_source(source_id: str) -> str:
+    if not source_id:
+        return ""
+    name = source_id.split("/")[-1]
+    name = re.sub(r"_tmp_ids_\d+$", "", name)
+    name = re.sub(r"_[0-9a-z]{16,}$", "", name)
+    return name.replace("_converted", "")
 
 
 def average_tool_calls(dataset: list) -> dict:
