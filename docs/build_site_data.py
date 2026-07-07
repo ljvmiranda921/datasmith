@@ -79,13 +79,25 @@ def select_best_trajectory(dataset: list) -> dict:
     }
 
 
+SOURCE_LABELS = {
+    "wildchat": "WildChat",
+    "flan": "FLAN v2",
+    "tulu": "Tulu 3",
+    "puzzle": "Puzzle",
+    "persona": "Personas",
+    "openthoughts": "OpenThoughts",
+    "gsm8k": "GSM8K",
+    "aya": "Aya",
+    "dolci": "Dolci",
+}
+
+
 def clean_source(source_id: str) -> str:
-    if not source_id:
-        return ""
-    name = source_id.split("/")[-1]
-    name = re.sub(r"_tmp_ids_\d+$", "", name)
-    name = re.sub(r"_[0-9a-z]{16,}$", "", name)
-    return name.replace("_converted", "")
+    name = (source_id or "").split("/")[-1].lower()
+    for key, pretty in SOURCE_LABELS.items():
+        if key in name:
+            return pretty
+    return ""
 
 
 def average_tool_calls(dataset: list) -> dict:
