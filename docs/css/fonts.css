@@ -50,6 +50,14 @@
   font-style: normal;
   font-display: swap;
 }
+/* No true Medium exists, so map the medium (500) slot to Regular */
+@font-face {
+  font-family: 'Univers';
+  src: url('../assets/fonts/UniversRegular.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
 @font-face {
   font-family: 'Univers';
   src: url('../assets/fonts/UniversBold.ttf') format('truetype');
