@@ -1,5 +1,6 @@
 (function () {
   const BLUE = "#254eff", CREAM = "#f8ecda", INK = "#1a1a1a", GRAY = "#9c9591";
+  const TURN_LABEL_MIN = 15;
   const FONT = { family: "Arial, Helvetica, sans-serif", color: INK, size: 13 };
   const CONFIG = { displayModeBar: false, responsive: true };
 
@@ -29,6 +30,13 @@
     const color = { Web: BLUE, Linguistic: CREAM, Expert: GRAY };
     const traces = d.families.map((f) => bar(d.languages, d[f], f, color[f]));
     Plotly.newPlot("chart-tooluse", traces, layout("Avg tool calls / dialogue", true, d.n_high), CONFIG);
+
+    const totals = d.languages.map((_, i) => d.families.reduce((acc, fam) => acc + d[fam][i], 0));
+    const avg = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    const highAvg = avg(totals.slice(0, d.n_high));
+    const lowAvg = avg(totals.slice(d.n_high));
+    const note = document.getElementById("tooluse-avg-note");
+    if (note) note.innerHTML = `<strong>Average tool calls per dialogue:</strong> High-resource ${highAvg.toFixed(1)}; low- to mid-resource ${lowAvg.toFixed(1)}.`;
   }
 
   function toolUseTurns(d) {
@@ -45,12 +53,15 @@
       yanchor: "bottom",
       yshift: 10,
     });
-    const trace = (tier, name, values, color) => ({
+    const trace = (tier, name, values, color, textColor) => ({
       type: "bar",
       name,
       x: steps,
       y: values,
       marker: { color, line: { color: INK, width: 1 } },
+      text: values.map((v) => (v >= TURN_LABEL_MIN ? `${Math.round(v)}%` : "")),
+      textposition: "inside",
+      textfont: { color: textColor, size: 10 },
       xaxis: tier === "High-resource" ? "x" : "x2",
       yaxis: tier === "High-resource" ? "y" : "y2",
       showlegend: tier === "High-resource",
@@ -59,10 +70,10 @@
 
     const traces = [];
     d.tiers.forEach((tier) => {
-      traces.push(trace(tier.name, "Web", tier.web, BLUE));
-      traces.push(trace(tier.name, "Linguistic", tier.linguistic, CREAM));
-      traces.push(trace(tier.name, "Expert", tier.expert, GRAY));
-      traces.push(trace(tier.name, "<|end_research|>", tier.end_research, "#d7d2ca"));
+      traces.push(trace(tier.name, "Web", tier.web, BLUE, "#ffffff"));
+      traces.push(trace(tier.name, "Linguistic", tier.linguistic, CREAM, INK));
+      traces.push(trace(tier.name, "Expert", tier.expert, GRAY, "#ffffff"));
+      traces.push(trace(tier.name, "<|end_research|>", tier.end_research, "#d7d2ca", INK));
     });
 
     const lay = {
@@ -114,7 +125,7 @@
     };
 
     const lay = {
-      margin: { l: 155, r: 20, t: 10, b: 40 },
+      margin: { l: 118, r: 30, t: 10, b: 50 },
       font: FONT,
       paper_bgcolor: "#fff",
       plot_bgcolor: "#000",

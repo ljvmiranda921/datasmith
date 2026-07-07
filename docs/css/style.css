@@ -166,9 +166,16 @@ table.results tr.ours { background: rgba(37,78,255,0.09); }
 /* ---------- Charts (no box) ---------- */
 .chart-panel { width: 100%; }
 .chart-panel.chart-panel-narrow { max-width: 760px; margin: 0 auto; }
-.chart-panel.chart-panel-square { max-width: 560px; margin: 0 auto; }
+.chart-panel.chart-panel-square { max-width: 560px; margin: 0 auto; aspect-ratio: 1 / 1; }
+.chart-panel.chart-panel-square .chart-mount { height: 100%; }
 .chart-mount { width: 100%; height: 430px; }
-.chart-mount.chart-mount-heatmap { height: 460px; }
+.chart-mount.chart-mount-heatmap { height: 100%; }
+.chart-note {
+  max-width: 760px;
+  margin: 0.2rem auto 0.5rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
 .chart-caption { font-size: 0.9rem; color: var(--muted); margin: 0.6rem 0 2.2rem; }
 
 /* ---------- Citation ---------- */
