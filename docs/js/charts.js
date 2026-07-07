@@ -43,11 +43,6 @@
     });
     Plotly.newPlot("chart-tooluse", traces, layout("Avg tool calls / dialogue", true, d.n_high), CONFIG);
 
-    const avg = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
-    const highAvg = avg(totals.slice(0, d.n_high));
-    const lowAvg = avg(totals.slice(d.n_high));
-    const note = document.getElementById("tooluse-avg-note");
-    if (note) note.innerHTML = `<strong>Average tool calls per dialogue:</strong> High-resource ${highAvg.toFixed(1)}; low- to mid-resource ${lowAvg.toFixed(1)}.`;
   }
 
   function toolUseTurns(d) {
