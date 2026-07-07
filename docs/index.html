@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DataSmith: Synthesizing Multilingual Instruction-Tuning Data with the Help of External Tools</title>
+
+  <meta name="description" content="DataSmith grounds a tool-use teacher LM in external sources (web search, linguistic references, expert systems) to synthesize higher-quality multilingual instruction-tuning data, with the largest gains for low-resource languages.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://ljvmiranda921.github.io/datasmith/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DataSmith">
+  <meta property="og:description" content="Synthesizing multilingual instruction-tuning data with the help of external tools.">
+  <meta property="og:url" content="https://ljvmiranda921.github.io/datasmith/">
+  <meta property="og:image" content="https://ljvmiranda921.github.io/datasmith/assets/smith_framework.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="DataSmith">
+  <meta name="twitter:description" content="Synthesizing multilingual instruction-tuning data with the help of external tools.">
+  <meta name="twitter:image" content="https://ljvmiranda921.github.io/datasmith/assets/smith_framework.png">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ScholarlyArticle",
+    "headline": "DataSmith: Synthesizing Multilingual Instruction-Tuning Data with the Help of External Tools",
+    "author": [
+      { "@type": "Person", "name": "Lester James V. Miranda" },
+      { "@type": "Person", "name": "Anna Korhonen" }
+    ],
+    "publisher": { "@type": "Organization", "name": "Language Technology Lab, University of Cambridge" },
+    "url": "https://ljvmiranda921.github.io/datasmith/"
+  }
+  </script>
+
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/style.css">
+
+  <script src="https://cdn.plot.ly/plotly-basic-2.35.2.min.js" defer></script>
+  <script src="js/main.js" defer></script>
+  <script src="js/trajectory.js" defer></script>
+  <script src="js/charts.js" defer></script>
+</head>
+<body>
+  <main class="page">
+
+    <div class="letterhead">
+      <img src="assets/cambridge_logo.png" alt="University of Cambridge">
+      <img src="assets/ltl_logo2.svg" alt="Language Technology Lab">
+    </div>
+
+    <header>
+      <h1>DataSmith</h1>
+      <p class="subtitle">Synthesizing Multilingual Instruction-Tuning Data with the Help of External Tools</p>
+      <p class="authors">
+        <a href="https://ljvmiranda921.github.io">Lester James V. Miranda</a>
+        <a href="mailto:ljvm2@cam.ac.uk">&#9993;</a>,
+        <a href="https://www.cl.cam.ac.uk/~alk23/">Anna Korhonen</a>
+        <br><span class="aff">Language Technology Lab, University of Cambridge</span>
+      </p>
+      <nav class="top-links">
+        <a href="DataSmith-TechReport.pdf" target="_blank" rel="noopener">Technical Report</a>
+        <a href="https://github.com/ljvmiranda921/datasmith" target="_blank" rel="noopener">Code</a>
+        <a href="https://huggingface.co/ljvmiranda921/datasmith" target="_blank" rel="noopener">HuggingFace</a>
+      </nav>
+    </header>
+
+    <section id="abstract">
+      <p class="abstract">Synthetic instruction-tuning data for multilingual LMs usually leans on the teacher model's own parametric knowledge, which is thin and unreliable for low-resource languages. DataSmith instead grounds a tool-use teacher LM in external sources such as web search, linguistic references, and expert systems, so it can look things up while it generates. Across 11 languages this produces higher-quality data and stronger downstream models, with the largest gains for underserved languages like Tagalog (+9.3), Czech (+8.3), and Yoruba (+6.8).</p>
+      <details class="abstract-full">
+        <summary>Read the full abstract</summary>
+        <p>Synthesizing supervised finetuning (SFT) data for training multilingual language models (LMs) is common, but this approach relies heavily on the parametric knowledge of the generator model. This reliance is especially limiting for less-resourced languages, where such knowledge is often sparse or unreliable, risking low-quality data and underperforming LMs. In this work, we introduce DataSmith, a multilingual data generation framework that reduces this reliance by grounding a tool-use teacher LM with external sources. We equip this LM with tools that can access the web, reference linguistic knowledge, and consult other expert systems. Our experiments across 11 languages (5 high resource, 6 low- to mid-resource) show that DataSmith is capable of producing quality data which can then be used to train multilingual LMs that perform well on downstream cultural knowledge, commonsense reasoning, and knowledge-based tasks. Further analysis of the teacher LM's trajectory reveals that DataSmith invokes more tool-use calls and leans more on linguistic resources for less-resourced languages. Ultimately, we demonstrate through the DataSmith framework that moving away from a model-only paradigm, coupled with a thoughtful curation of external tools, can lead to quality synthetic data for building the next generation of inclusive language technologies.</p>
+      </details>
+    </section>
+
+    <figure class="figure">
+      <img src="assets/smith_framework.png" alt="The DataSmith framework: a tool-calling teacher LM grounds generation in web, linguistic, and expert tools across a research phase and a generation phase.">
+      <figcaption>The DataSmith framework. A tool-calling teacher LM is equipped with web, linguistic, and expert-system tools. It first runs a research phase to gather grounded evidence, then a generation phase to produce the conversation.</figcaption>
+    </figure>
+
+    <section id="examples">
+      <h2>See it in action</h2>
+      <p>Each example is one real generation. The <strong>research phase</strong> is the teacher's tool-use trajectory (its thinking, tool calls, and the results it read). The <strong>generation phase</strong> is the multi-turn conversation it then produced. Choose a language:</p>
+      <div class="toggle-row" id="traj-toggles"></div>
+      <div class="traj-seed"><span class="label">Seed prompt:</span> <span id="traj-seed-text"></span></div>
+      <div class="traj-grid">
+        <div class="traj-panel">
+          <h3>Research phase</h3>
+          <div class="traj-scroll" id="traj-research"></div>
+        </div>
+        <div class="traj-panel">
+          <h3>Generation phase</h3>
+          <div class="traj-scroll" id="traj-generation"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="findings">
+      <h2>Preliminary findings</h2>
+      <p class="callout"><strong>DataSmith wins in 10 of 11 languages</strong> and ranks first on all three benchmarks (Global MMLU, Global PIQA, and CulturalBench).</p>
+      <p class="callout">The clearest gains come from <strong>low- to mid-resource languages</strong>, such as Tagalog (+9.3), Czech (+8.3), and Yoruba (+6.8).</p>
+      <p class="callout">The teacher <strong>adapts its tool use to the language</strong>, issuing more calls and leaning more on linguistic and expert tools for low-resource languages than for high-resource ones.</p>
+    </section>
+
+    <section id="analysis">
+      <h2>Analysis</h2>
+      <div class="chart-tabs" id="chart-tabs">
+        <button class="btn" data-tab="per-language">Per-language gains</button>
+        <button class="btn" data-tab="benchmarks">Benchmarks</button>
+        <button class="btn" data-tab="tool-use">Tool use</button>
+        <button class="btn" data-tab="traj-quality">Trajectory quality</button>
+      </div>
+      <div class="chart-panel"><div class="chart-mount" id="chart-mount"></div></div>
+      <p class="chart-caption" id="chart-caption"></p>
+    </section>
+
+    <section id="citation">
+      <h2>Citation</h2>
+      <div class="citation">
+        <button class="copy-btn">Copy</button>
+<pre id="bibtex">@techreport{miranda2026datasmith,
+  title       = {DataSmith: Synthesizing Multilingual Instruction-Tuning Data with the Help of External Tools},
+  author      = {Miranda, Lester James V. and Korhonen, Anna},
+  year        = {2026},
+  institution = {Language Technology Lab, University of Cambridge},
+  type        = {Technical Report},
+  url         = {https://github.com/ljvmiranda921/datasmith/blob/main/docs/DataSmith-TechReport.pdf}
+}</pre>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <p>DataSmith is a project of the <a href="https://www.cst.cam.ac.uk/research/themes/natural-language-and-information-processing" target="_blank" rel="noopener">Language Technology Lab</a>, University of Cambridge. Correspondence to <a href="mailto:ljvm2@cam.ac.uk">ljvm2@cam.ac.uk</a>.</p>
+    </footer>
+
+  </main>
+</body>
+</html>

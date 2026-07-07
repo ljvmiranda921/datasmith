@@ -1,0 +1,73 @@
+(function () {
+  const LANGS = ["Arabic", "German", "French", "Spanish", "Japanese", "Czech", "Indonesian", "Tagalog", "Cebuano", "Swahili", "Yoruba"];
+  let data = null;
+
+  function esc(value) {
+    const div = document.createElement("div");
+    div.textContent = value == null ? "" : String(value);
+    return div.innerHTML;
+  }
+
+  function fmtArgs(args) {
+    if (!args) return "";
+    return Object.entries(args).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(", ");
+  }
+
+  function stepCard(cls, title, body) {
+    return `<div class="step ${cls}"><div class="step-title">${title}</div><div class="step-body">${body}</div></div>`;
+  }
+
+  function renderResearch(trace) {
+    return (trace || []).map((step) => {
+      const kind = step.type || "";
+      const name = esc(step.name || "");
+      if (kind === "tool_call") {
+        return stepCard("tool-call", `\u{1F527} tool_call · ${name}`, `${name}(${esc(fmtArgs(step.arguments))})`);
+      }
+      if (kind === "tool_result") {
+        return stepCard("tool-result", `\u{1F4C4} tool_result · ${name}`, esc(step.content || ""));
+      }
+      if (kind === "thinking") {
+        return stepCard("thinking", "\u{1F9E0} thinking", esc(step.content || ""));
+      }
+      if (kind === "text") {
+        return stepCard("text", "\u{1F4DD} final message", esc(step.content || ""));
+      }
+      return "";
+    }).join("");
+  }
+
+  function renderGeneration(messages) {
+    return (messages || []).map((m) => {
+      const role = m.role === "assistant" ? "assistant" : "user";
+      return `<div class="msg ${role}">${esc(m.content || "")}</div>`;
+    }).join("");
+  }
+
+  function show(lang) {
+    const traj = data[lang];
+    if (!traj) return;
+    document.querySelectorAll("#traj-toggles .btn").forEach((b) => b.classList.toggle("is-active", b.dataset.lang === lang));
+    document.getElementById("traj-seed-text").textContent = traj.seed_prompt;
+    const research = document.getElementById("traj-research");
+    const generation = document.getElementById("traj-generation");
+    research.innerHTML = renderResearch(traj.agent_trace);
+    generation.innerHTML = renderGeneration(traj.messages);
+    research.scrollTop = 0;
+    generation.scrollTop = 0;
+  }
+
+  fetch("assets/data/trajectories.json").then((r) => r.json()).then((d) => {
+    data = d;
+    const row = document.getElementById("traj-toggles");
+    LANGS.forEach((lang) => {
+      const btn = document.createElement("button");
+      btn.className = "btn";
+      btn.textContent = lang;
+      btn.dataset.lang = lang;
+      btn.addEventListener("click", () => show(lang));
+      row.appendChild(btn);
+    });
+    show("Yoruba");
+  });
+})();
