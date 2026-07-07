@@ -1,5 +1,6 @@
 (function () {
-  const LANGS = ["Arabic", "German", "French", "Spanish", "Japanese", "Czech", "Indonesian", "Tagalog", "Cebuano", "Swahili", "Yoruba"];
+  const HIGH = ["Arabic", "German", "French", "Spanish", "Japanese"];
+  const LOW = ["Czech", "Indonesian", "Tagalog", "Cebuano", "Swahili", "Yoruba"];
   let data = null;
 
   function esc(value) {
@@ -10,7 +11,10 @@
 
   function fmtArgs(args) {
     if (!args) return "";
-    return Object.entries(args).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(", ");
+    return Object.entries(args)
+      .filter(([, v]) => v !== null && v !== undefined)
+      .map(([k, v]) => `${k}=${JSON.stringify(v)}`)
+      .join(", ");
   }
 
   function stepCard(cls, title, body) {
@@ -30,9 +34,6 @@
       if (kind === "thinking") {
         return stepCard("thinking", "\u{1F9E0} thinking", esc(step.content || ""));
       }
-      if (kind === "text") {
-        return stepCard("text", "\u{1F4DD} final message", esc(step.content || ""));
-      }
       return "";
     }).join("");
   }
@@ -47,7 +48,7 @@
   function show(lang) {
     const traj = data[lang];
     if (!traj) return;
-    document.querySelectorAll("#traj-toggles .btn").forEach((b) => b.classList.toggle("is-active", b.dataset.lang === lang));
+    document.querySelectorAll(".toggle-row .btn").forEach((b) => b.classList.toggle("is-active", b.dataset.lang === lang));
     document.getElementById("traj-seed-text").textContent = traj.seed_prompt;
     const research = document.getElementById("traj-research");
     const generation = document.getElementById("traj-generation");
@@ -57,10 +58,9 @@
     generation.scrollTop = 0;
   }
 
-  fetch("assets/data/trajectories.json").then((r) => r.json()).then((d) => {
-    data = d;
-    const row = document.getElementById("traj-toggles");
-    LANGS.forEach((lang) => {
+  function addButtons(containerId, langs) {
+    const row = document.getElementById(containerId);
+    langs.forEach((lang) => {
       const btn = document.createElement("button");
       btn.className = "btn";
       btn.textContent = lang;
@@ -68,6 +68,12 @@
       btn.addEventListener("click", () => show(lang));
       row.appendChild(btn);
     });
+  }
+
+  fetch("assets/data/trajectories.json").then((r) => r.json()).then((d) => {
+    data = d;
+    addButtons("traj-toggles-high", HIGH);
+    addButtons("traj-toggles-low", LOW);
     show("Yoruba");
   });
 })();
