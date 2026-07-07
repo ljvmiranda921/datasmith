@@ -165,7 +165,7 @@
       <h3>Experiment: How good is DataSmith's research stage?</h3>
       <p><strong>Setup.</strong> We score each trajectory with an LLM judge along three rubrics (1 to 5): <em>evidence groundedness</em> (is the dialogue supported by what the teacher actually retrieved), <em>information density</em> (how much of the retrieved information is useful), and <em>research efficiency</em> (does it avoid redundant calls). We sample 1k trajectories per language over three trials. Against a human annotator the judge reaches 0.769 weighted Cohen's kappa, so we treat it as reliable.</p>
       <p><strong>Results.</strong> Trajectories are consistently well-grounded in evidence across languages (around 4.1), meaning the generated conversations rely on gathered information rather than the teacher's priors. Research efficiency is the weakest rubric, and the drop is more pronounced for low-resource languages such as Yoruba and Swahili. Overall scores range from 3.35 to 3.77.</p>
-      <div class="chart-panel chart-panel-narrow"><div class="chart-mount chart-mount-heatmap" id="chart-traj"></div></div>
+      <div class="chart-panel chart-panel-square"><div class="chart-mount chart-mount-heatmap" id="chart-traj"></div></div>
       <p class="chart-caption"><strong>Quality of DataSmith's research trajectories across languages</strong> (min 1.0, max 5.0). We report the mean LLM-as-a-judge score (GPT-OSS 120B) over 1k trajectories per language along three axes.</p>
     </section>
 

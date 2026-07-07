@@ -50,7 +50,7 @@
       name,
       x: steps,
       y: values,
-      marker: { color },
+      marker: { color, line: { color: INK, width: 1 } },
       xaxis: tier === "High-resource" ? "x" : "x2",
       yaxis: tier === "High-resource" ? "y" : "y2",
       showlegend: tier === "High-resource",
@@ -85,11 +85,15 @@
 
   function trajQuality(d) {
     const z = d.criteria.map((c) => d[c]);
+    const text = z.map((row) => row.map((v) => v.toFixed(2)));
     const heatmap = {
       type: "heatmap",
       x: d.languages,
       y: d.criteria.map(label),
       z,
+      text,
+      texttemplate: "%{text}",
+      textfont: { color: INK, size: 11 },
       zmin: 1,
       zmax: 5,
       colorscale: [
@@ -98,6 +102,8 @@
         [0.7, "#9fb1ff"],
         [1.0, BLUE],
       ],
+      xgap: 1,
+      ygap: 1,
       hovertemplate: "%{y}<br>%{x}: %{z:.2f}<extra></extra>",
       colorbar: {
         title: "Score",
@@ -111,7 +117,7 @@
       margin: { l: 155, r: 20, t: 10, b: 40 },
       font: FONT,
       paper_bgcolor: "#fff",
-      plot_bgcolor: "#fff",
+      plot_bgcolor: "#000",
       xaxis: { tickfont: { size: 12 } },
       yaxis: { tickfont: { size: 12 }, autorange: "reversed" },
     };
