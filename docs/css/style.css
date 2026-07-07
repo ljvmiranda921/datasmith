@@ -161,6 +161,7 @@ table.results thead th {
   border-bottom: 1.5px solid var(--ink);
 }
 table.results thead th:first-child, table.results tbody td:first-child { text-align: left; }
+table.results tr.ours { background: rgba(37,78,255,0.09); }
 
 /* ---------- Charts (no box) ---------- */
 .chart-mount { width: 100%; height: 460px; }
