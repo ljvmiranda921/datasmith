@@ -29,9 +29,20 @@
   function toolUse(d) {
     const color = { Web: BLUE, Linguistic: CREAM, Expert: GRAY };
     const traces = d.families.map((f) => bar(d.languages, d[f], f, color[f]));
+    const totals = d.languages.map((_, i) => d.families.reduce((acc, fam) => acc + d[fam][i], 0));
+    traces.push({
+      type: "scatter",
+      mode: "text",
+      x: d.languages,
+      y: totals.map((v) => v + 0.08),
+      text: totals.map((v) => v.toFixed(1)),
+      textposition: "top center",
+      textfont: { size: 13, color: INK },
+      hoverinfo: "skip",
+      showlegend: false,
+    });
     Plotly.newPlot("chart-tooluse", traces, layout("Avg tool calls / dialogue", true, d.n_high), CONFIG);
 
-    const totals = d.languages.map((_, i) => d.families.reduce((acc, fam) => acc + d[fam][i], 0));
     const avg = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
     const highAvg = avg(totals.slice(0, d.n_high));
     const lowAvg = avg(totals.slice(d.n_high));
@@ -48,7 +59,7 @@
       yref: "paper",
       text: `<b>${tier}</b>`,
       showarrow: false,
-      font: { family: FONT.family, size: 12, color: INK },
+      font: { family: FONT.family, size: 13, color: INK },
       xanchor: "left",
       yanchor: "bottom",
       yshift: 10,
@@ -61,7 +72,7 @@
       marker: { color, line: { color: INK, width: 1 } },
       text: values.map((v) => (v >= TURN_LABEL_MIN ? `${Math.round(v)}%` : "")),
       textposition: "inside",
-      textfont: { color: textColor, size: 10 },
+      textfont: { color: textColor, size: 12 },
       xaxis: tier === "High-resource" ? "x" : "x2",
       yaxis: tier === "High-resource" ? "y" : "y2",
       showlegend: tier === "High-resource",
@@ -95,42 +106,49 @@
   }
 
   function trajQuality(d) {
-    const z = d.criteria.map((c) => d[c]);
+    const x = d.criteria.map((c) => label(c).replace(" ", "<br>"));
+    const y = d.languages;
+    const z = d.languages.map((_, i) => d.criteria.map((c) => d[c][i]));
     const text = z.map((row) => row.map((v) => v.toFixed(2)));
     const heatmap = {
       type: "heatmap",
-      x: d.languages,
-      y: d.criteria.map(label),
+      x,
+      y,
       z,
       text,
       texttemplate: "%{text}",
-      textfont: { color: INK, size: 11 },
-      zmin: 1,
-      zmax: 5,
+      textfont: { color: INK, size: 12 },
+      zmin: 2.5,
+      zmax: 4.5,
       colorscale: [
-        [0.0, "#f2eee8"],
-        [0.35, "#d8dffb"],
-        [0.7, "#9fb1ff"],
+        [0.0, "#ffffff"],
+        [0.5, "#b8c5ff"],
         [1.0, BLUE],
       ],
       xgap: 1,
       ygap: 1,
       hovertemplate: "%{y}<br>%{x}: %{z:.2f}<extra></extra>",
-      colorbar: {
-        title: "Score",
-        tickvals: [1, 2, 3, 4, 5],
-        thickness: 10,
-        len: 0.75,
-      },
+      showscale: false,
     };
 
+    const nHigh = 5;
     const lay = {
-      margin: { l: 118, r: 30, t: 10, b: 50 },
+      margin: { l: 52, r: 12, t: 62, b: 18 },
       font: FONT,
       paper_bgcolor: "#fff",
       plot_bgcolor: "#000",
-      xaxis: { tickfont: { size: 12 } },
+      xaxis: { tickfont: { size: 12 }, side: "top" },
       yaxis: { tickfont: { size: 12 }, autorange: "reversed" },
+      shapes: [{
+        type: "line",
+        xref: "paper",
+        yref: "paper",
+        x0: 0,
+        x1: 1,
+        y0: 1 - (nHigh / y.length),
+        y1: 1 - (nHigh / y.length),
+        line: { color: INK, width: 1 },
+      }],
     };
     Plotly.newPlot("chart-traj", [heatmap], lay, CONFIG);
   }
