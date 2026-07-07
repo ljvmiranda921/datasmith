@@ -65,7 +65,7 @@
     </header>
 
     <section id="abstract">
-      <p class="abstract">Synthesizing supervised finetuning data for multilingual language models relies heavily on the parametric knowledge of the generator model. For less-resourced languages that knowledge is often sparse or unreliable, which risks low-quality data and underperforming models. DataSmith reduces this reliance by grounding a tool-use teacher LM in external sources: the model first performs research with tools that access the web, reference linguistic knowledge, and consult expert systems, and only then generates the conversation. Across 11 languages this yields higher-quality data and stronger downstream models, with the largest gains for underserved languages like Tagalog (+9.3), Czech (+8.3), and Yoruba (+6.8).</p>
+      <p class="abstract">Synthesizing supervised finetuning (SFT) data for training multilingual language models is common, but this approach relies heavily on the parametric knowledge of the generator model. This reliance is especially limiting for less-resourced languages, where such knowledge is often sparse or unreliable, risking low-quality data and underperforming models. In this work, we introduce <span class="brand">DataSmith</span>, a multilingual data generation framework that reduces this reliance by grounding a tool-use teacher LM with external sources that access the web, reference linguistic knowledge, and consult expert systems, researching before it generates. Across 11 languages, this produces quality data for training multilingual models that perform well on downstream cultural, commonsense, and knowledge-based tasks, with the largest gains for underserved languages like Tagalog (+9.3), Czech (+8.3), and Yoruba (+6.8).</p>
       <details class="abstract-full">
         <summary>Read the full abstract</summary>
         <div class="abstract-box">
@@ -94,7 +94,7 @@
         <span class="toggle-label">Low- to mid-resource</span>
         <div class="toggle-row" id="traj-toggles-low"></div>
       </div>
-      <div class="traj-seed"><span class="label">Seed prompt:</span> <span id="traj-seed-text"></span></div>
+      <div class="traj-seed"><span class="label">Seed prompt:</span> <span id="traj-seed-text"></span><span class="traj-source" id="traj-seed-source"></span></div>
       <div class="traj-grid">
         <div class="traj-panel">
           <h3>Research Phase</h3>
@@ -109,7 +109,7 @@
 
     <section id="results">
       <h2>Does DataSmith produce better supervision data?</h2>
-      <p><span class="section-label">Setup</span>In order to test whether <strong>DataSmith</strong> is a better alternative for multilingual synthetic data generation, we measure dataset quality by training a student model on each synthetic dataset and evaluating it on downstream tasks.</p>
+      <p><span class="section-label">Setup</span>In order to test whether DataSmith is a better alternative for multilingual synthetic data generation, we measure dataset quality by training a student model on each synthetic dataset and evaluating it on downstream tasks.</p>
       <ul>
         <li><strong>Target languages:</strong> We test 11 languages (5 high-resource and 6 low- to mid-resource): Arabic, German, French, Spanish, Japanese, Czech, Indonesian, Tagalog, Cebuano, Swahili, and Yoruba.</li>
         <li><strong>Pipeline setup:</strong> We use Kimi-K2.5 as the tool-use teacher LM and generate 5k multi-turn dialogues per language. For the main experiments, we run continuous SFT on Gemma 3 12B Instruct as the shared base student model.</li>
@@ -155,7 +155,7 @@
       <h2>Analysis of research trajectories</h2>
 
       <h3>Experiment: How does tool use vary across languages?</h3>
-      <p><span class="section-label">Setup</span>We track DataSmith's research trajectory, the sequence of tool calls it issues before writing each dialogue, and assign every call to one of three families: web, linguistic, and expert. We then average the number of calls per dialogue within each resource tier.</p>
+      <p><span class="section-label">Setup</span>We track DataSmith's research trajectory, i.e., the sequence of tool calls it issues before writing each dialogue, and assign every call to one of three families: web, linguistic, and expert. We then average the number of calls per dialogue within each resource tier.</p>
       <p><span class="section-label">Results</span>DataSmith issues more tool calls for low- to mid-resource languages (5.0 to 6.7 on average) than for high-resource ones (4.5 to 5.1), and a larger fraction of those calls go to linguistic resources. This suggests that low-resource languages need grounding in the language itself, such as vocabulary and usage, and not just in factual knowledge.</p>
       <div class="chart-panel chart-panel-narrow"><div class="chart-mount" id="chart-tooluse"></div></div>
       <p class="chart-caption"><strong>Tool use by language.</strong> Average number of tool-use calls per dialogue, broken down by tool category, for high-resource (left of the dotted line) and low- to mid-resource (right) languages. Low- to mid-resource languages invoke more tools overall and rely more on linguistic resources, while web tools dominate across all languages.</p>

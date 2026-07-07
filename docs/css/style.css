@@ -23,7 +23,9 @@ body {
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 17px;
-  line-height: 1.6;
+  font-weight: 300;
+  line-height: 1.3;
+  letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -35,16 +37,17 @@ body {
 }
 
 /* ---------- Typography ---------- */
-h1, h2, h3 { font-family: var(--font-heading); letter-spacing: -0.01em; }
+h1, h2, h3 { font-family: var(--font-heading); letter-spacing: -0.01em; text-wrap: balance; }
 h1 { font-size: 3rem; line-height: 1.04; font-weight: 700; color: var(--blue); margin: 0 0 0.6rem; }
 h2 { font-size: 1.65rem; font-weight: 600; color: var(--blue); margin: 3.4rem 0 1rem; }
 h3 { font-size: 1.2rem; font-weight: 600; color: var(--ink); margin: 2rem 0 0.6rem; }
-p { margin: 0 0 1rem; }
+p { margin: 0 0 1rem; text-wrap: pretty; }
 a { color: var(--blue); text-decoration: none; border-bottom: 1px solid transparent; }
 a:hover { border-bottom-color: var(--blue); }
-strong { font-weight: 700; }
+strong { font-weight: 500; }
 em { font-style: italic; }
 .muted { color: var(--muted); }
+.brand { font-family: var(--font-heading); font-weight: 600; color: var(--blue); }
 section { scroll-margin-top: 1rem; }
 .section-label {
   display: inline-block;
@@ -63,8 +66,9 @@ section { scroll-margin-top: 1rem; }
 /* ---------- Header ---------- */
 .letterhead { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 2rem; }
 .letterhead img { height: 44px; width: auto; }
-.subtitle { font-family: var(--font-heading); font-size: 1.35rem; font-weight: 400; color: var(--ink); margin: 0 0 1.25rem; }
+.subtitle { font-family: var(--font-heading); font-size: 1.35rem; font-weight: 400; color: var(--ink); margin: 0 0 1.25rem; text-wrap: balance; }
 .authors { font-size: 1.05rem; margin: 0 0 0.5rem; }
+.authors > a { font-weight: 400; }
 .authors .aff { color: var(--muted); font-size: 0.95rem; }
 
 .top-links { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.6rem 0 2.6rem; }
@@ -96,7 +100,7 @@ details.abstract-full[open] summary::before { content: "\25BE  "; }
   display: block;
   margin: 0 auto;
 }
-.method-figure figcaption { margin-top: 0.75rem; font-size: 0.9rem; line-height: 1.55; color: var(--muted); }
+.method-figure figcaption { margin-top: 0.75rem; font-size: 0.9rem; line-height: 1.3; letter-spacing: 0; color: var(--muted); }
 
 .fig-hover-grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 1.75rem; align-items: start; margin-top: 1.5rem; }
 .fig-hover-wrap { position: relative; line-height: 0; }
@@ -112,7 +116,7 @@ details.abstract-full[open] summary::before { content: "\25BE  "; }
 
 /* ---------- Trajectory viewer ---------- */
 .toggle-block { display: flex; align-items: center; gap: 0.75rem; margin: 0.4rem 0; flex-wrap: wrap; }
-.toggle-label { font-family: var(--font-heading); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); min-width: 118px; }
+.toggle-label { font-family: var(--font-heading); font-weight: 600; font-size: 0.85rem; color: var(--muted); min-width: 118px; }
 .toggle-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 .btn {
@@ -126,6 +130,7 @@ details.abstract-full[open] summary::before { content: "\25BE  "; }
 
 .traj-seed { font-size: 0.95rem; background: var(--cream); border: 1.5px solid var(--ink); padding: 0.75rem 1rem; margin: 1.1rem 0 1rem; box-shadow: var(--shadow-sm); }
 .traj-seed .label { font-family: var(--font-heading); font-weight: 700; color: var(--blue); }
+.traj-source { display: block; margin-top: 0.35rem; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
 .traj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .traj-panel { border: 1.5px solid var(--ink); box-shadow: var(--shadow-md); background: var(--white); display: flex; flex-direction: column; min-width: 0; }
 .traj-panel h3 { margin: 0; padding: 0.6rem 0.9rem; border-bottom: 1.5px solid var(--ink); font-family: var(--font-heading); color: var(--blue); background: var(--white); }
@@ -168,8 +173,8 @@ table.results th, table.results td {
 }
 table.results thead th {
   background: transparent;
-  font-family: var(--font-heading);
-  font-weight: 600;
+  font-family: var(--font-body);
+  font-weight: 500;
   color: var(--ink);
   border-bottom: 1.5px solid var(--ink);
 }
