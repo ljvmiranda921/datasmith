@@ -71,7 +71,7 @@ details.abstract-full summary { cursor: pointer; font-family: var(--font-heading
 details.abstract-full summary::-webkit-details-marker { display: none; }
 details.abstract-full summary::before { content: "\25B8  "; }
 details.abstract-full[open] summary::before { content: "\25BE  "; }
-.abstract-box { background: var(--panel); border-left: 3px solid var(--rule); padding: 1.1rem 1.3rem; margin-top: 1rem; }
+.abstract-box { background: var(--panel); padding: 1.1rem 1.3rem; margin-top: 1rem; }
 .abstract-box p { font-size: 0.92rem; line-height: 1.7; color: var(--muted); margin: 0; }
 
 /* ---------- Method figure + Tufte marginalia ---------- */
