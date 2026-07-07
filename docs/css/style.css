@@ -132,13 +132,35 @@ details.abstract-full[open] summary::before { content: "\25BE  "; }
 
 /* ---------- Results tables ---------- */
 .table-scroll { overflow-x: auto; margin: 1.4rem 0; }
-table.results { border-collapse: collapse; width: 100%; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
-table.results caption { caption-side: bottom; text-align: left; font-size: 0.85rem; color: var(--muted); margin-top: 0.7rem; }
-table.results th, table.results td { border: 1px solid var(--rule); padding: 0.32rem 0.55rem; text-align: center; white-space: nowrap; }
-table.results thead th { background: var(--panel); font-family: var(--font-heading); font-weight: 600; color: var(--ink); }
+table.results {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+  border-top: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+}
+table.results caption {
+  caption-side: top;
+  text-align: left;
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin: 0 0 0.7rem;
+}
+table.results th, table.results td {
+  border: 0;
+  padding: 0.45rem 0.6rem;
+  text-align: center;
+  white-space: nowrap;
+}
+table.results thead th {
+  background: transparent;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  color: var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+}
 table.results thead th:first-child, table.results tbody td:first-child { text-align: left; }
-table.results tr.ours { background: rgba(37,78,255,0.09); }
-table.results tr.ours td { font-weight: 700; color: var(--blue); }
 
 /* ---------- Charts (no box) ---------- */
 .chart-mount { width: 100%; height: 460px; }

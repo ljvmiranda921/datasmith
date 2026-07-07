@@ -110,7 +110,13 @@
 
     <section id="results">
       <h2>Results: does DataSmith produce better supervision data?</h2>
-      <p><strong>Setup:</strong> We test whether DataSmith is a better source of multilingual SFT data by measuring dataset quality through a student model trained on it. For each of the 11 languages we generate about 5k dialogues, run continuous SFT on a shared base model, and evaluate on Global MMLU, Global PIQA, and CulturalBench, averaging per language over three runs. We compare against two baselines trained the same way: <strong>Teacher-only</strong> (the same teacher LM with no tool access) and <strong>Translate-Train</strong> (English seed conversations translated with TranslateGemma 27B).</p>
+      <p><strong>Setup.</strong> In order to test whether <strong>DataSmith</strong> is a better alternative for multilingual synthetic data generation, we measure dataset quality by training a student model on each synthetic dataset and evaluating it on downstream tasks.</p>
+      <ul>
+        <li><strong>Target languages</strong> We test 11 languages (5 high-resource and 6 low- to mid-resource): Arabic, German, French, Spanish, Japanese, Czech, Indonesian, Tagalog, Cebuano, Swahili, and Yoruba.</li>
+        <li><strong>Pipeline setup</strong> We use Kimi-K2.5 as the tool-use teacher LM and generate 5k multi-turn dialogues per language. For the main experiments, we run continuous SFT on Gemma 3 12B Instruct as the shared base student model.</li>
+        <li><strong>Benchmarks</strong> We evaluate on Global MMLU (factual knowledge), Global PIQA (physical reasoning), and CulturalBench (cultural knowledge), and report per-language averages over three runs.</li>
+        <li><strong>Baselines</strong> We compare against <strong>Teacher-only</strong> (same teacher LM without tools) and <strong>Translate-Train</strong> (5k English seed conversations translated with TranslateGemma 27B). All methods use the same base model and hyperparameters for a fair comparison.</li>
+      </ul>
       <p><strong>Results:</strong> DataSmith improves over the base model and outperforms both baselines, across languages and across benchmarks. It achieves the best score in <strong>10 of 11 languages</strong>, trailing only on French (-0.5pp), and the largest gains come from low- to mid-resource languages such as Tagalog (+9.3pp), Czech (+8.3pp), Yoruba (+6.8pp), and Cebuano (+6.6pp). It also ranks first on all three benchmarks, with the largest improvement on Global MMLU (45.5 to 56.9, +11.4pp). These findings generalize to other base model families, including Tiny Aya Global 3B and Llama 3.1.</p>
 
       <div class="table-scroll">
@@ -122,8 +128,8 @@
           </thead>
           <tbody>
             <tr><td>Base (no SFT)</td><td>63.2</td><td>66.1</td><td>67.9</td><td>64.0</td><td>72.0</td><td>71.2</td><td>57.7</td><td>70.9</td><td>55.4</td><td>45.6</td><td>71.3</td><td>53.4</td></tr>
-            <tr class="ours"><td>+ DataSmith (ours)</td><td>67.9</td><td>68.3</td><td>70.2</td><td>70.3</td><td>74.6</td><td>73.8</td><td>66.0</td><td>74.8</td><td>64.7</td><td>52.2</td><td>72.3</td><td>60.2</td></tr>
-            <tr><td>+ Teacher-only</td><td>65.4</td><td>67.7</td><td>68.3</td><td>70.8</td><td>71.8</td><td>72.7</td><td>64.1</td><td>72.5</td><td>57.7</td><td>48.9</td><td>68.2</td><td>56.8</td></tr>
+            <tr><td>+ DataSmith (ours)</td><td><strong>67.9</strong></td><td><strong>68.3</strong></td><td><strong>70.2</strong></td><td>70.3</td><td><strong>74.6</strong></td><td><strong>73.8</strong></td><td><strong>66.0</strong></td><td><strong>74.8</strong></td><td><strong>64.7</strong></td><td><strong>52.2</strong></td><td><strong>72.3</strong></td><td><strong>60.2</strong></td></tr>
+            <tr><td>+ Teacher-only</td><td>65.4</td><td>67.7</td><td>68.3</td><td><strong>70.8</strong></td><td>71.8</td><td>72.7</td><td>64.1</td><td>72.5</td><td>57.7</td><td>48.9</td><td>68.2</td><td>56.8</td></tr>
             <tr><td>+ Translate-Train</td><td>55.5</td><td>53.2</td><td>62.3</td><td>63.6</td><td>62.7</td><td>60.1</td><td>55.0</td><td>67.0</td><td>55.9</td><td>31.1</td><td>62.0</td><td>37.4</td></tr>
           </tbody>
         </table>
@@ -138,8 +144,8 @@
           </thead>
           <tbody>
             <tr><td>Base (no SFT)</td><td>60.7</td><td>45.5</td><td>53.1</td><td>81.6</td><td>79.2</td><td>80.4</td><td>61.5</td><td>55.5</td><td>58.5</td></tr>
-            <tr class="ours"><td>+ DataSmith (ours)</td><td>65.3</td><td>56.9</td><td>61.1</td><td>82.8</td><td>82.4</td><td>82.6</td><td>65.7</td><td>59.5</td><td>62.6</td></tr>
-            <tr><td>+ Teacher-only</td><td>65.3</td><td>52.9</td><td>59.1</td><td>80.7</td><td>77.6</td><td>79.2</td><td>64.0</td><td>57.2</td><td>60.6</td></tr>
+            <tr><td>+ DataSmith (ours)</td><td><strong>65.3</strong></td><td><strong>56.9</strong></td><td><strong>61.1</strong></td><td><strong>82.8</strong></td><td><strong>82.4</strong></td><td><strong>82.6</strong></td><td><strong>65.7</strong></td><td><strong>59.5</strong></td><td><strong>62.6</strong></td></tr>
+            <tr><td>+ Teacher-only</td><td><strong>65.3</strong></td><td>52.9</td><td>59.1</td><td>80.7</td><td>77.6</td><td>79.2</td><td>64.0</td><td>57.2</td><td>60.6</td></tr>
             <tr><td>+ Translate-Train</td><td>57.7</td><td>53.7</td><td>55.7</td><td>73.8</td><td>68.6</td><td>71.2</td><td>48.8</td><td>37.9</td><td>43.4</td></tr>
           </tbody>
         </table>
