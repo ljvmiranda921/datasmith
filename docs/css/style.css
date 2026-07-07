@@ -67,6 +67,7 @@ section { scroll-margin-top: 1rem; }
 .letterhead { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 2rem; }
 .letterhead img { height: 44px; width: auto; }
 .subtitle { font-family: var(--font-heading); font-size: 1.35rem; font-weight: 400; color: var(--ink); margin: 0 0 1.25rem; text-wrap: balance; }
+.subtitle .smith { color: var(--blue); font-weight: 600; }
 .authors { font-size: 1.05rem; margin: 0 0 0.5rem; }
 .authors > a { font-weight: 400; }
 .authors .aff { color: var(--muted); font-size: 0.95rem; }
