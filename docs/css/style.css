@@ -35,11 +35,11 @@ body {
 }
 
 /* ---------- Typography ---------- */
-h1, h2, h3 { font-family: var(--font-heading); letter-spacing: -0.01em; }
+h1, h2, h3 { font-family: var(--font-heading); letter-spacing: -0.01em; text-wrap: balance; }
 h1 { font-size: 3rem; line-height: 1.04; font-weight: 700; color: var(--blue); margin: 0 0 0.6rem; }
 h2 { font-size: 1.65rem; font-weight: 600; color: var(--blue); margin: 3.4rem 0 1rem; }
 h3 { font-size: 1.2rem; font-weight: 600; color: var(--ink); margin: 2rem 0 0.6rem; }
-p { margin: 0 0 1rem; }
+p { margin: 0 0 1rem; text-wrap: pretty; }
 a { color: var(--blue); text-decoration: none; border-bottom: 1px solid transparent; }
 a:hover { border-bottom-color: var(--blue); }
 strong { font-weight: 700; }
@@ -64,7 +64,7 @@ section { scroll-margin-top: 1rem; }
 /* ---------- Header ---------- */
 .letterhead { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 2rem; }
 .letterhead img { height: 44px; width: auto; }
-.subtitle { font-family: var(--font-heading); font-size: 1.35rem; font-weight: 400; color: var(--ink); margin: 0 0 1.25rem; }
+.subtitle { font-family: var(--font-heading); font-size: 1.35rem; font-weight: 400; color: var(--ink); margin: 0 0 1.25rem; text-wrap: balance; }
 .authors { font-size: 1.05rem; margin: 0 0 0.5rem; }
 .authors .aff { color: var(--muted); font-size: 0.95rem; }
 
