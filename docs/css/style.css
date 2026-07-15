@@ -29,6 +29,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+.caution-bar {
+  height: 11px;
+  background: repeating-linear-gradient(45deg, #f5c518 0 16px, var(--ink) 16px 32px);
+}
 .page { max-width: var(--maxw); margin: 0 auto; padding: 2.5rem 1.5rem 5rem; }
 
 /* wide breakout for figure */
