@@ -81,6 +81,12 @@ section { scroll-margin-top: 1rem; }
 }
 .top-links a:hover { transform: translate(-1px,-1px); box-shadow: var(--shadow-md); border-bottom-color: var(--ink); }
 .top-links a:active { transform: translate(3px,3px); box-shadow: 0 0 0 var(--ink); }
+.top-links .soon {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  font-family: var(--font-heading); font-weight: 600; font-size: 0.95rem;
+  padding: 0.5rem 0.9rem; border: 1.5px dashed var(--muted); background: var(--panel); color: var(--muted);
+  cursor: default;
+}
 
 /* ---------- Abstract ---------- */
 .abstract { font-size: 1.08rem; }
