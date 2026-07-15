@@ -71,6 +71,8 @@ section { scroll-margin-top: 1rem; }
 .authors { font-size: 1.05rem; margin: 0 0 0.5rem; }
 .authors > a { font-weight: 400; }
 .authors .aff { color: var(--muted); font-size: 0.95rem; }
+.authors .status { color: var(--muted); font-size: 0.95rem; }
+.authors .status-value { font-family: var(--font-heading); font-weight: 600; color: var(--blue); }
 
 .top-links { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.6rem 0 2.6rem; }
 .top-links a {
