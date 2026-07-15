@@ -18,12 +18,12 @@
 
   <meta property="og:type" content="website">
   <meta property="og:title" content="DataSmith: Synthesizing Multilingual Instruction-Tuning Data with the Help of External Tools">
-  <meta property="og:description" content="In this work, we introduce DataSmith, a multilingual data generation framework that reduces this reliance by grounding a tool-use teacher LM with external sources that access the web, reference linguistic knowledge, and consult expert systems, researching before it generates. Across 11 languages, this produces quality data for training multilingual models that perform well on downstream cultural, commonsense, and knowledge-based tasks, with the largest gains for underserved languages like Tagalog (+9.3), Czech (+8.3), and Yoruba (+6.8).">
+  <meta property="og:description" content="In this work, we introduce DataSmith, a multilingual data generation framework that reduces this reliance by grounding a tool-use teacher LM with external sources that access the web, reference linguistic knowledge, and consult expert systems. Across 11 languages, this produces quality data for training multilingual models that perform well on downstream cultural, commonsense, and knowledge-based tasks, with the largest gains for underserved languages like Tagalog (+9.3), Czech (+8.3), and Yoruba (+6.8).">
   <meta property="og:url" content="https://ljvmiranda921.github.io/datasmith/">
   <meta property="og:image" content="https://ljvmiranda921.github.io/datasmith/assets/smith_framework.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="DataSmith: Synthesizing Multilingual Instruction-Tuning Data with the Help of External Tools">
-  <meta name="twitter:description" content="In this work, we introduce DataSmith, a multilingual data generation framework that reduces this reliance by grounding a tool-use teacher LM with external sources that access the web, reference linguistic knowledge, and consult expert systems, researching before it generates. Across 11 languages, this produces quality data for training multilingual models that perform well on downstream cultural, commonsense, and knowledge-based tasks, with the largest gains for underserved languages like Tagalog (+9.3), Czech (+8.3), and Yoruba (+6.8).">
+  <meta name="twitter:description" content="In this work, we introduce DataSmith, a multilingual data generation framework that reduces this reliance by grounding a tool-use teacher LM with external sources that access the web, reference linguistic knowledge, and consult expert systems. Across 11 languages, this produces quality data for training multilingual models that perform well on downstream cultural, commonsense, and knowledge-based tasks, with the largest gains for underserved languages like Tagalog (+9.3), Czech (+8.3), and Yoruba (+6.8).">
   <meta name="twitter:image" content="https://ljvmiranda921.github.io/datasmith/assets/smith_framework.png">
 
   <script type="application/ld+json">
@@ -66,15 +66,15 @@
         <br><span class="aff">Correspondence to <a href="mailto:ljvm2@cam.ac.uk">ljvm2@cam.ac.uk</a></span>
       </p>
       <nav class="top-links">
-        <span class="soon">Paper (In Progress)</span>
         <a href="DataSmith-TechReport.pdf" target="_blank" rel="noopener">Preliminary Report</a>
-        <a href="https://github.com/ljvmiranda921/datasmith" target="_blank" rel="noopener">Code</a>
-        <a href="https://huggingface.co/ljvmiranda921/datasmith" target="_blank" rel="noopener">HuggingFace</a>
+        <span class="soon">Paper (In Progress)</span>
+        <span class="soon">Code</span>
+        <span class="soon">HuggingFace</span>
       </nav>
     </header>
 
     <section id="abstract">
-      <p class="abstract">Synthesizing supervised finetuning (SFT) data for training multilingual language models is common, but this approach relies heavily on the parametric knowledge of the generator model. This reliance is especially limiting for less-resourced languages, where such knowledge is often sparse or unreliable, risking low-quality data and underperforming models. In this work, we introduce <span class="brand">DataSmith</span>, a multilingual data generation framework that reduces this reliance by grounding a tool-use teacher LM with external sources that access the web, reference linguistic knowledge, and consult expert systems, researching before it generates. Across 11 languages, this produces quality data for training multilingual models that perform well on downstream cultural, commonsense, and knowledge-based tasks, with the largest gains for underserved languages like Tagalog (+9.3), Czech (+8.3), and Yoruba (+6.8).</p>
+      <p class="abstract">Synthesizing supervised finetuning (SFT) data for training multilingual language models is common, but this approach relies heavily on the parametric knowledge of the generator model. This reliance is especially limiting for less-resourced languages, where such knowledge is often sparse or unreliable, risking low-quality data and underperforming models. In this work, we introduce <span class="brand">DataSmith</span>, a multilingual data generation framework that reduces this reliance by grounding a tool-use teacher LM with external sources that access the web, reference linguistic knowledge, and consult expert systems. Across 11 languages, this produces quality data for training multilingual models that perform well on downstream cultural, commonsense, and knowledge-based tasks, with the largest gains for underserved languages like Tagalog (+9.3), Czech (+8.3), and Yoruba (+6.8).</p>
       <details class="abstract-full">
         <summary>Read the full abstract</summary>
         <div class="abstract-box">
@@ -85,7 +85,7 @@
 
     <section id="method">
       <h2>How DataSmith works</h2>
-      <p>Starting from a set of English seed prompts, DataSmith runs each one through two phases. In the <strong>Research Phase</strong>, a tool-calling teacher LM decides what it needs to know and gathers grounded evidence by calling web, linguistic, and expert tools, building up a research trajectory. In the <strong>Generate Phase</strong>, it writes a multi-turn conversation in the target language, conditioned on what it found rather than on its priors alone. A light post-hoc filter drops malformed or off-language outputs, and we release both the conversations and their trajectories.</p>
+      <p>Starting from a set of English seed prompts, DataSmith runs each one through two phases. In the <strong>Research Phase</strong>, a tool-calling teacher LM decides what it needs to know and gathers grounded evidence by calling web, linguistic, and expert tools, building up a research trajectory. In the <strong>Generate Phase</strong>, it writes a multi-turn conversation in the target language, conditioned on the grounding information it collected during the research phase. A light post-hoc filter drops malformed or off-language outputs. We will release the generated conversations and research trajectories soon.</p>
       <figure class="method-figure">
         <img src="assets/smith_framework.png" alt="The DataSmith framework: a tool-calling teacher LM grounded in web, linguistic, and expert tools, running a research phase then a generation phase.">
         <figcaption><strong>Overview of the DataSmith framework and its comparison to a standard synthetic data pipeline.</strong> While a classic synthetic pipeline is restricted to its own parametric knowledge when generating data, DataSmith is augmented with external tools such as web search, linguistic resources, and expert systems, grounding the generation process in external knowledge.</figcaption>
@@ -94,7 +94,7 @@
 
     <section id="examples">
       <h2>See it in action</h2>
-      <p>We generate data across <strong>11 languages</strong> (5 high-resource and 6 low- to mid-resource). Each example below is one real generation. The <strong>Research Phase</strong> is the teacher's tool-use trajectory (its thinking, tool calls, and the results it read). The <strong>Generate Phase</strong> is the multi-turn conversation it then produced.</p>
+      <p>We generate data across <strong>11 languages</strong> (5 high-resource and 6 low- to mid-resource). We show an example of a generated conversation (and its accompanying research phase) below. The <strong>Research Phase</strong> is the teacher's tool-use trajectory (its thinking, tool calls, and the results it read). The <strong>Generate Phase</strong> is the multi-turn conversation it then produced.</p>
       <div class="toggle-block">
         <span class="toggle-label">High-resource</span>
         <div class="toggle-row" id="traj-toggles-high"></div>
@@ -176,7 +176,7 @@
         <div class="chart-mount chart-mount-heatmap" id="chart-traj"></div>
         <p class="chart-caption"><strong>Quality of DataSmith's research trajectories across languages</strong> (min 1.0, max 5.0). We report the mean LLM-as-a-judge score (GPT-OSS 120B) over 1k trajectories per language along three axes.</p>
       </div>
-      <p><span class="section-label">Setup</span>We score each trajectory with an LLM judge along three rubrics (1 to 5): <em>evidence groundedness</em> (is the dialogue supported by what the teacher actually retrieved), <em>information density</em> (how much of the retrieved information is useful), and <em>research efficiency</em> (does it avoid redundant calls). We sample 1k trajectories per language over three trials. Against a human annotator the judge reaches 0.769 weighted Cohen's kappa, so we treat it as reliable.</p>
+      <p><span class="section-label">Setup</span>We score each trajectory with an LLM judge along three rubrics (1 to 5): <em>evidence groundedness</em> (is the dialogue supported by what the teacher actually retrieved), <em>information density</em> (how much of the retrieved information is useful), and <em>research efficiency</em> (does it avoid redundant calls). We sample 1k trajectories per language over three trials. In order to check that the judge is reliable, we compare its scores against a human annotator. We find a weighted Cohen's kappa of 0.769, which indicates high agreement.</p>
       <p><span class="section-label">Results</span>Trajectories are consistently well-grounded in evidence across languages (around 4.1), meaning the generated conversations rely on gathered information rather than the teacher's priors. Research efficiency is the weakest rubric, and the drop is more pronounced for low-resource languages such as Yoruba and Swahili. Overall scores range from 3.35 to 3.77.</p>
       <div class="clear-float"></div>
     </section>
