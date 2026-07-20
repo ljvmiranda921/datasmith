@@ -17,7 +17,7 @@ def get_args():
     parser.add_argument("--input_dataset_prefix", default="ljvmiranda921/gsd-smith-", help="Prefix for per-language datasets.")
     parser.add_argument("--languages", nargs="+", default=TABLE_ORDER, help="Languages to report, in table order.")
     parser.add_argument("--tokenizer", default="google/gemma-3-27b-it", help="HuggingFace tokenizer for token counts and lexical diversity.")
-    parser.add_argument("--distinct_mode", choices=["per_dialogue", "corpus"], default="per_dialogue", help="Average distinct-n within each dialogue, or pool all assistant turns per language.")
+    parser.add_argument("--distinct_mode", choices=["per_dialogue", "corpus"], default="corpus", help="Average distinct-n within each dialogue, or pool all assistant turns per language.")
     parser.add_argument("--sample_size", type=int, default=5000, help="Subsample this many valid dialogues per language for comparable statistics.")
     parser.add_argument("--seed", type=int, default=42, help="Random seed for subsampling.")
     parser.add_argument("--output_path", type=Path, default=None, help="Optional file to write the filled LaTeX rows.")
