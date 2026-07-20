@@ -30,19 +30,20 @@ def main():
     tokenizer = AutoTokenizer.from_pretrained(args.tokenizer)
     rng = random.Random(args.seed)
 
-    rows = []
+    header = "| Language | Rounds | Distinct-1 | Distinct-2 | User Tokens | Assistant Tokens |"
+    rows = [header, "| --- | --- | --- | --- | --- | --- |"]
     for language in args.languages:
         dataset = list(load_dataset(f"{args.input_dataset_prefix}{language}", split="train"))  # fmt: skip
         dataset = [row for row in dataset if is_valid_conversation(row["messages"])]
         if len(dataset) > args.sample_size:
             dataset = rng.sample(dataset, args.sample_size)
-        turns = get_avg_turns(dataset)
-        distinct_1 = get_distinct_n(dataset, 1, tokenizer, args.distinct_mode)
+        rounds = get_avg_rounds(dataset)
+        distinct_1 = get_distinct_n(dataset, 1, tokenizer, "per_dialogue")
         distinct_2 = get_distinct_n(dataset, 2, tokenizer, args.distinct_mode)
         user_tokens = get_avg_tokens(dataset, "user", tokenizer)
         assistant_tokens = get_avg_tokens(dataset, "assistant", tokenizer)
-        rows.append(f"{language:<18}& {turns:.2f} & {distinct_1:.2f} & {distinct_2:.2f} & {user_tokens:.1f} & {assistant_tokens:.1f} \\\\")  # fmt: skip
-        print(f"\t{language}: {len(dataset)} rows, {turns:.2f} turns, distinct-1 {distinct_1:.2f}, distinct-2 {distinct_2:.2f}, tokens {user_tokens:.1f}/{assistant_tokens:.1f}")  # fmt: skip
+        rows.append(f"| {language} | {rounds:.2f} | {distinct_1:.3f} | {distinct_2:.3f} | {user_tokens:.1f} | {assistant_tokens:.1f} |")  # fmt: skip
+        print(f"\t{language}: {len(dataset)} rows, {rounds:.2f} rounds, distinct-1 {distinct_1:.3f}, distinct-2 {distinct_2:.3f}, tokens {user_tokens:.1f}/{assistant_tokens:.1f}")  # fmt: skip
 
     for row in rows:
         print(row)
@@ -51,9 +52,9 @@ def main():
         print(f"Wrote {args.output_path}")
 
 
-def get_avg_turns(dataset: list) -> float:
-    turns = [len(row["messages"]) // 2 for row in dataset]
-    return sum(turns) / len(turns)
+def get_avg_rounds(dataset: list) -> float:
+    rounds = [len(row["messages"]) // 2 for row in dataset]
+    return sum(rounds) / len(rounds)
 
 
 def get_distinct_n(
