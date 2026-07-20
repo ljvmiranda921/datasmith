@@ -5,6 +5,8 @@ from pathlib import Path
 from datasets import load_dataset
 from transformers import AutoTokenizer, PreTrainedTokenizerBase
 
+from smith.utils.dataloader import is_valid_conversation
+
 TABLE_ORDER = ["Arabic", "German", "French", "Spanish", "Japanese", "Czech", "Indonesian", "Tagalog", "Cebuano", "Swahili", "Yoruba"]  # fmt: skip
 
 
@@ -27,6 +29,7 @@ def main():
     rows = []
     for language in args.languages:
         dataset = list(load_dataset(f"{args.smith_prefix}{language}", split="train"))
+        dataset = [row for row in dataset if is_valid_conversation(row["messages"])]
         turns = get_avg_turns(dataset)
         distinct_1 = get_distinct_n(dataset, 1, tokenizer, args.distinct_mode)
         distinct_2 = get_distinct_n(dataset, 2, tokenizer, args.distinct_mode)
