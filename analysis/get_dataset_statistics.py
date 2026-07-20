@@ -1,4 +1,5 @@
 import argparse
+import random
 from collections import Counter
 from pathlib import Path
 
@@ -13,10 +14,12 @@ TABLE_ORDER = ["Arabic", "German", "French", "Spanish", "Japanese", "Czech", "In
 def get_args():
     # fmt: off
     parser = argparse.ArgumentParser(description="Compute per-language dataset statistics (turns, lexical diversity, token counts) for the gsd-smith datasets.")
-    parser.add_argument("--smith_prefix", default="ljvmiranda921/gsd-smith-", help="Prefix for per-language datasets.")
+    parser.add_argument("--input_dataset_prefix", default="ljvmiranda921/gsd-smith-", help="Prefix for per-language datasets.")
     parser.add_argument("--languages", nargs="+", default=TABLE_ORDER, help="Languages to report, in table order.")
     parser.add_argument("--tokenizer", default="google/gemma-3-27b-it", help="HuggingFace tokenizer for token counts and lexical diversity.")
     parser.add_argument("--distinct_mode", choices=["per_dialogue", "corpus"], default="per_dialogue", help="Average distinct-n within each dialogue, or pool all assistant turns per language.")
+    parser.add_argument("--sample_size", type=int, default=5000, help="Subsample this many valid dialogues per language for comparable statistics.")
+    parser.add_argument("--seed", type=int, default=42, help="Random seed for subsampling.")
     parser.add_argument("--output_path", type=Path, default=None, help="Optional file to write the filled LaTeX rows.")
     # fmt: on
     return parser.parse_args()
@@ -25,11 +28,14 @@ def get_args():
 def main():
     args = get_args()
     tokenizer = AutoTokenizer.from_pretrained(args.tokenizer)
+    rng = random.Random(args.seed)
 
     rows = []
     for language in args.languages:
-        dataset = list(load_dataset(f"{args.smith_prefix}{language}", split="train"))
+        dataset = list(load_dataset(f"{args.input_dataset_prefix}{language}", split="train"))  # fmt: skip
         dataset = [row for row in dataset if is_valid_conversation(row["messages"])]
+        if len(dataset) > args.sample_size:
+            dataset = rng.sample(dataset, args.sample_size)
         turns = get_avg_turns(dataset)
         distinct_1 = get_distinct_n(dataset, 1, tokenizer, args.distinct_mode)
         distinct_2 = get_distinct_n(dataset, 2, tokenizer, args.distinct_mode)
