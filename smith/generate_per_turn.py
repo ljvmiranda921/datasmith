@@ -303,18 +303,7 @@ async def generate_multiturn(
 
 
 def _personalize_trace(trace: list[dict]) -> list[dict]:
-    """Apply personalize_thinking to all 'thinking' entries in a trace.
-
-    The user-turn-writer model often reasons like "the user wants to know X".
-    Since that "user" IS the persona being written, rewrite to "I want to know X"
-    so the trace reads naturally as the human's own inner monologue.
-
-    We don't really need to do this, but might be useful to normalize it now in case
-    we wanna train in the future.
-    """
-    # Ordered list of (pattern, replacement) rules for rewriting the user agent's
-    # third-person thinking ("the user wants to...") into first-person ("I want to...").
-    # Longer/more specific patterns come first so they win over shorter ones.
+    """Apply personalize_thinking to all 'thinking' entries in a trace."""
     _PERSONALIZE_RULES = [
         (r"\bThe user's\b", "My"),
         (r"\bthe user's\b", "my"),
