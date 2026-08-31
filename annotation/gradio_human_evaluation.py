@@ -187,9 +187,9 @@ def build_app(
         with gr.Column(visible=True) as consent_col:
             gr.Markdown(WELCOME_MESSAGE)
             pid_box = gr.Textbox(
-                label="Your ProZ username or email",
-                info="Enter the ProZ username or email you were contacted with, so we can credit your work.",  # fmt: skip
-                placeholder="e.g. jdelacruz or jdelacruz@example.com",
+                label="Your ProZ email",
+                info="Enter the ProZ email you were contacted with, so we can credit your work.",  # fmt: skip
+                placeholder="e.g. jdelacruz@example.com",
             )
             consent_check = gr.Checkbox(label="I consent to take part.")
             start_button = gr.Button("Start", variant="primary", interactive=False)

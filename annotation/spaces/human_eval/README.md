@@ -25,7 +25,7 @@ Set as Space **Variables**, plus `HF_TOKEN` as a **Secret** with write access to
 - `MIN_MINUTES` / `MIN_COMPARISONS` (optional, default `20` / `15`): the Finish button unlocks after either threshold.
 - `HF_TOKEN`: write token for `OUTPUT_REPO` (Secret).
 
-Email annotators a link like `https://ljvmiranda921-datasmith-human-eval.hf.space/?language=Yoruba`, setting `?language=` per group. Each annotator types their ProZ username or email into the app on the welcome screen.
+Email annotators a link like `https://ljvmiranda921-datasmith-human-eval.hf.space/?language=Yoruba`, setting `?language=` per group. Each annotator types their ProZ email into the app on the welcome screen.
 
 ## Deploy
 
