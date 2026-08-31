@@ -20,7 +20,6 @@ The files are vendored from the [original repository](https://github.com/ljvmira
 Set as Space **Variables**, plus `HF_TOKEN` as a **Secret** with write access to the output repo:
 
 - `OUTPUT_REPO`: private dataset containing all the outputs.
-- `COMPLETION_PREFIX`: completion-code prefix. Each language's code is `PREFIX + ISO3` (e.g. `DSMITH` -> `DSMITHyor`). Set each Prolific study's completion code to match.
 - `LANGUAGES`: comma-separated languages to load, e.g. `Yoruba,Swahili,Cebuano`.
 - `ANNOTATORS_PER_COMPARISON` (optional, default `2`): target number of distinct annotators per comparison. Each session serves the least-covered comparisons first until every one reaches this count.
 - `MIN_MINUTES` / `MIN_COMPARISONS` (optional, default `20` / `15`): the Finish button unlocks after either threshold.

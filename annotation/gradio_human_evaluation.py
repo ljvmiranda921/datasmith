@@ -41,20 +41,6 @@ SCALE = {
 }
 SCALE_CHOICES = list(SCALE)
 
-ISO3 = {
-    "Arabic": "ara",
-    "German": "deu",
-    "French": "fra",
-    "Spanish": "spa",
-    "Japanese": "jpn",
-    "Czech": "ces",
-    "Indonesian": "ind",
-    "Tagalog": "tgl",
-    "Cebuano": "ceb",
-    "Swahili": "swa",
-    "Yoruba": "yor",
-}
-
 GUIDELINE_URL = "https://example.com"
 
 CONSENT = (
@@ -74,12 +60,12 @@ GENERAL_INSTRUCTIONS = (
     "scale. Judge the whole conversation.\n\n"
     "You have **1 hour** to annotate as many instances as you can. In pilot studies, annotators "
     "finish 10-15 instances per hour; if you complete noticeably fewer, you may be asked to "
-    "re-annotate before your payment is approved. Keep this tab open if you take a break.\n\n"
+    "re-annotate. Keep this tab open if you take a break.\n\n"
     "**Buttons:**\n"
     "- **Back**: go back to the previous instance\n"
     "- **Next**: go to the next instance\n"
     "- **Submit**: submit your annotations for this instance (cannot be edited afterwards!)\n"
-    "- **Finish & Get Completion Code**: unlocks after 15 instances or 20 minutes"
+    "- **Finish**: unlocks after 15 instances or 20 minutes"
 )
 
 SAFETY_WARNING = (
@@ -101,14 +87,13 @@ FORCE_LIGHT_JS = """() => {
 
 def get_args():
     # fmt: off
-    parser = argparse.ArgumentParser(description="Pairwise human-evaluation UI for Prolific.")
+    parser = argparse.ArgumentParser(description="Pairwise human-evaluation UI.")
     parser.add_argument("--input_dataset", default="ljvmiranda921/gsd-humaneval-instances", help="HuggingFace dataset with per-language configs of joined instances.")
     parser.add_argument("--language", required=True, help="Config (language) to serve, e.g. 'Yoruba'.")
     parser.add_argument("--split", default="train", help="Dataset split to load.")
     parser.add_argument("--limit", type=int, default=None, help="Serve at most N instances.")
     parser.add_argument("--output_repo", default="ljvmiranda921/gsd-humaneval-annotations", help="Private dataset the annotations are committed to (config per language).")
     parser.add_argument("--output_dir", default="data/humaneval_annotations", help="Local folder the per-session JSONLs are written to.")
-    parser.add_argument("--completion_prefix", required=True, help="Prolific completion-code prefix; the language ISO3 is appended (e.g. 'DSMITH' -> 'DSMITHyor').")
     parser.add_argument("--min_minutes", type=int, default=20, help="Minutes worked before Finish unlocks.")
     parser.add_argument("--min_comparisons", type=int, default=15, help="Comparisons done before Finish unlocks.")
     parser.add_argument("--annotators_per_comparison", type=int, default=2, help="Target number of distinct annotators per comparison.")
@@ -128,7 +113,6 @@ def main():
 
     app = build_app(
         records_by_language={args.language: records},
-        completion_prefix=args.completion_prefix,
         output_repo=args.output_repo,
         output_dir=args.output_dir,
         min_minutes=args.min_minutes,
@@ -142,7 +126,6 @@ def main():
 
 def build_app(
     records_by_language: dict[str, list[dict]],
-    completion_prefix: str,
     output_repo: str,
     output_dir: str,
     min_minutes: int,
@@ -183,7 +166,6 @@ def build_app(
         ids_state = gr.State({})
         tasks_state = gr.State([])
         lang_state = gr.State("")
-        code_state = gr.State("")
         pos_state = gr.State(0)
         submitted_state = gr.State(set())
         drafts_state = gr.State({})
@@ -201,9 +183,9 @@ def build_app(
         with gr.Column(visible=True) as consent_col:
             gr.Markdown(WELCOME_MESSAGE)
             pid_box = gr.Textbox(
-                label="Your Prolific ID",
-                info="Copy this exactly from your Prolific account. An incorrect ID means we cannot approve your payment.",  # fmt: skip
-                placeholder="e.g. 5f3a9c2e7b1d4a8f6c0e2d91",
+                label="Your ProZ username or email",
+                info="Enter the ProZ username or email you were contacted with, so we can credit your work.",  # fmt: skip
+                placeholder="e.g. jdelacruz or jdelacruz@example.com",
             )
             consent_check = gr.Checkbox(label="I consent to take part.")
             start_button = gr.Button("Start", variant="primary", interactive=False)
@@ -239,12 +221,12 @@ def build_app(
                 back_button = gr.Button("Back")
                 next_button = gr.Button("Next")
                 submit_button = gr.Button("Submit", variant="primary")
-            finish_button = gr.Button("Finish & Get Completion Code", variant="primary", interactive=False)  # fmt: skip
+            finish_button = gr.Button("Finish", variant="primary", interactive=False)  # fmt: skip
 
         with gr.Column(visible=False) as feedback_col:
-            gr.Markdown("### Almost done\nBefore your completion code, how was the annotation process? Anything confusing or worth improving? (optional)")  # fmt: skip
+            gr.Markdown("### Almost done\nBefore you finish, how was the annotation process? Anything confusing or worth improving? (optional)")  # fmt: skip
             process_feedback_box = gr.Textbox(label="Feedback on the annotation process (optional)", lines=4)  # fmt: skip
-            submit_feedback_button = gr.Button("Submit & get code", variant="primary")
+            submit_feedback_button = gr.Button("Submit & finish", variant="primary")
 
         with gr.Column(visible=False) as done_col:
             done_markdown = gr.Markdown()
@@ -289,9 +271,7 @@ def build_app(
             query = dict(request.query_params or {})
             language = query.get("language") or default_language
             return {
-                ids_state: capture_prolific_ids(request),
                 lang_state: language,
-                code_state: completion_prefix + ISO3[language],
                 consent_check: gr.update(label=consent_label(language)),
             }
 
@@ -300,7 +280,7 @@ def build_app(
 
         def on_start(pid, ids, language):
             pid = pid.strip()
-            ids = {**ids, "prolific_pid": pid}
+            ids = {"annotator_id": pid, "session_id": uuid.uuid4().hex}
             coverage = get_coverage(output_repo, language, root_dir / language)
             tasks = [
                 task
@@ -321,7 +301,7 @@ def build_app(
                 pos_state: 0,
                 submitted_state: set(),
                 drafts_state: {},
-                sidebar_pid: f"**Prolific ID:** {pid}",
+                sidebar_pid: f"**Annotator:** {pid}",
                 header: progress_header(0, start),
                 finish_button: gr.update(interactive=False),
                 **render_instance(0, tasks, {}),
@@ -371,18 +351,17 @@ def build_app(
         def on_finish():
             return {task_col: gr.update(visible=False), feedback_col: gr.update(visible=True)}  # fmt: skip
 
-        def on_submit_feedback(submitted, completion_code, language, ids, feedback):
+        def on_submit_feedback(submitted, language, ids, feedback):
             save_session_feedback(scheduler, root_dir, language, ids, feedback)
             try:
                 scheduler.trigger().result()
             except Exception as e:
                 log.warning(f"Final commit trigger failed ({type(e).__name__}); scheduler will still commit")  # fmt: skip
-            link = f"https://app.prolific.com/submissions/complete?cc={completion_code}"
-            done_md = f"### Thank you\nYou submitted **{len(submitted)}** comparisons. Click below to register your submission on Prolific:\n\n## [Return to Prolific]({link})"  # fmt: skip
+            done_md = f"### Thank you\nYou submitted **{len(submitted)}** comparisons. You're all done and can close this tab."  # fmt: skip
             return {feedback_col: gr.update(visible=False), done_col: gr.update(visible=True), done_markdown: done_md}  # fmt: skip
 
         # fmt: off
-        app.load(on_load, outputs=[ids_state, lang_state, code_state, consent_check])
+        app.load(on_load, outputs=[lang_state, consent_check])
         consent_check.change(ready_to_start, [consent_check, pid_box], start_button)
         pid_box.change(ready_to_start, [consent_check, pid_box], start_button)
         start_button.click(on_start, inputs=[pid_box, ids_state, lang_state], outputs=[consent_col, task_col, ids_state, tasks_state, start_state, pos_state, submitted_state, drafts_state, sidebar_pid, header, finish_button, *view_outputs])
@@ -390,7 +369,7 @@ def build_app(
         next_button.click(on_next, inputs=[pos_state, tasks_state, drafts_state, *value_widgets], outputs=[pos_state, drafts_state, *view_outputs])
         submit_button.click(on_submit, inputs=[pos_state, tasks_state, submitted_state, start_state, task_start_state, ids_state, lang_state, drafts_state, *value_widgets], outputs=[pos_state, submitted_state, drafts_state, header, finish_button, *view_outputs])
         finish_button.click(on_finish, outputs=[task_col, feedback_col])
-        submit_feedback_button.click(on_submit_feedback, inputs=[submitted_state, code_state, lang_state, ids_state, process_feedback_box], outputs=[feedback_col, done_col, done_markdown])
+        submit_feedback_button.click(on_submit_feedback, inputs=[submitted_state, lang_state, ids_state, process_feedback_box], outputs=[feedback_col, done_col, done_markdown])
         gr.Timer(30).tick(on_tick, inputs=[submitted_state, start_state], outputs=[header, finish_button])
         # fmt: on
 
@@ -422,7 +401,7 @@ def build_comparison_tasks(records: list[dict], pid: str) -> list[dict]:
 
 
 def get_coverage(output_repo: str, language: str, local_dir: Path) -> dict:
-    """Map each comparison_id to the set of distinct prolific_pids that submitted it.
+    """Map each comparison_id to the set of distinct annotator_ids that submitted it.
 
     Local per-session files hold every annotator's live submissions on this Space, so counts
     are current; the Hub is read only to recover counts committed before a restart.
@@ -430,13 +409,13 @@ def get_coverage(output_repo: str, language: str, local_dir: Path) -> dict:
     coverage = defaultdict(set)
     for path in local_dir.glob("*.jsonl"):
         for row in srsly.read_jsonl(path):
-            if row.get("prolific_pid"):
-                coverage[row["comparison_id"]].add(row["prolific_pid"])
+            if row.get("annotator_id"):
+                coverage[row["comparison_id"]].add(row["annotator_id"])
     try:
         existing = load_dataset(output_repo, data_files=f"{language}/*.jsonl", split="train")  # fmt: skip
         for row in existing:
-            if row["prolific_pid"]:
-                coverage[row["comparison_id"]].add(row["prolific_pid"])
+            if row.get("annotator_id"):
+                coverage[row["comparison_id"]].add(row["annotator_id"])
     except Exception as e:
         log.info(f"No existing annotations at {output_repo}:{language} ({type(e).__name__})")  # fmt: skip
     return coverage
@@ -466,8 +445,7 @@ def build_record(
         "comment": comment or "",
         "instance_feedback": instance_feedback or "",
         "winner_system": resolve_winner(task, overall),
-        "prolific_pid": ids["prolific_pid"],
-        "study_id": ids["study_id"],
+        "annotator_id": ids["annotator_id"],
         "session_id": ids["session_id"],
         "annotated_at": datetime.datetime.now().isoformat(timespec="seconds"),
         "duration_ms": duration_ms,
@@ -500,8 +478,7 @@ def save_session_feedback(
     feedback_dir = root_dir / "_feedback"
     feedback_dir.mkdir(parents=True, exist_ok=True)
     record = {
-        "prolific_pid": ids["prolific_pid"],
-        "study_id": ids["study_id"],
+        "annotator_id": ids["annotator_id"],
         "session_id": ids["session_id"],
         "language": language,
         "feedback": feedback or "",
@@ -517,15 +494,6 @@ def resolve_winner(task: dict, overall: str) -> str | None:
     if value.startswith("tie"):
         return None
     return task["system_left"] if value in ("strong_a", "a") else task["system_right"]
-
-
-def capture_prolific_ids(request: gr.Request) -> dict:
-    query = dict(request.query_params or {})
-    return {
-        "prolific_pid": query.get("PROLIFIC_PID", ""),
-        "study_id": query.get("STUDY_ID", ""),
-        "session_id": query.get("SESSION_ID") or uuid.uuid4().hex,
-    }
 
 
 def stable_seed(*parts: str) -> int:
