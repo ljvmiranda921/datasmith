@@ -156,7 +156,7 @@ def build_app(
             f'<div style="text-align:center;margin-top:4px;color:#1a1a1a;">{done} / {total} ({pct}%)</div>'
         )
 
-    DONE_MESSAGE = "### Thank you\nYou've completed all **{total}** of your conversation pairs. You can close this tab."  # fmt: skip
+    DONE_MESSAGE = "### Thank you\nYou've completed all your instances. You can close this tab."  # fmt: skip
 
     with gr.Blocks(
         title="Human Evaluation of LLM-Generated Conversations",
@@ -219,7 +219,7 @@ def build_app(
                 label="Optional: State why you prefer your option", lines=2
             )
             instance_feedback_box = gr.Textbox(
-                label="Optional: Do you have any feedback regarding this conversation pair? (e.g., incomprehensible, wrong language, off-topic)",  # fmt: skip
+                label="Optional: Do you have any feedback regarding this comparison? (e.g., incomprehensible, wrong language, off-topic)",  # fmt: skip
                 lines=2,
             )
             with gr.Row():
@@ -333,7 +333,7 @@ def build_app(
             overall = values[len(ASPECTS)]
             comment, instance_feedback = values[-2], values[-1]
             if pos in submitted:
-                gr.Warning("You already submitted this conversation pair. It cannot be edited.")  # fmt: skip
+                gr.Warning("You already submitted this comparison. It cannot be edited.")  # fmt: skip
                 return {drafts_state: drafts}
             if overall is None or any(pref is None for pref in aspect_prefs):
                 gr.Warning("Answer the overall question and every aspect before submitting.")  # fmt: skip
