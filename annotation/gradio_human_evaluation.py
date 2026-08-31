@@ -73,7 +73,7 @@ GENERAL_INSTRUCTIONS = (
     "and along each aspect, on a Strong A / A / Tie (Both Good) / Tie (Both Bad) / B / Strong B "
     "scale. Judge the whole conversation.\n\n"
     "You have **1 hour** to annotate as many instances as you can. In pilot studies, annotators "
-    "finish 10–15 instances per hour; if you complete noticeably fewer, you may be asked to "
+    "finish 10-15 instances per hour; if you complete noticeably fewer, you may be asked to "
     "re-annotate before your payment is approved. Keep this tab open if you take a break.\n\n"
     "**Buttons:**\n"
     "- **Back**: go back to the previous instance\n"
@@ -251,7 +251,13 @@ def build_app(
 
         pref_radios = [*aspect_radios, overall_radio]
         value_widgets = [*pref_radios, comment_box, instance_feedback_box]
-        view_outputs = [seed_md, left_chat, right_chat, *value_widgets, task_start_state]
+        view_outputs = [
+            seed_md,
+            left_chat,
+            right_chat,
+            *value_widgets,
+            task_start_state,
+        ]
 
         def render_instance(pos: int, tasks: list, drafts: dict) -> dict:
             if pos < len(tasks):
