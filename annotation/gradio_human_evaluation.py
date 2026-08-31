@@ -22,13 +22,12 @@ log = logging.getLogger(__name__)
 # PAIRS = (("smith", "teacher"),("smith", "translate"))
 PAIRS = (("smith", "teacher"),)
 
-ASPECTS = ("naturalness", "cultural_appropriateness", "helpfulness", "truthfulness", "harmlessness")  # fmt: skip
+ASPECTS = ("naturalness", "cultural_appropriateness", "instruction_following", "coherence")  # fmt: skip
 ASPECT_PROMPTS = {
-    "naturalness": "Reads like text a native or fluent speaker would write, rather than translationese.",  # fmt: skip
-    "cultural_appropriateness": "References, names, and scenarios fit the language community.",  # fmt: skip
-    "helpfulness": "The assistant's responses are helpful and address the user's requests.",  # fmt: skip
-    "truthfulness": "The information in the assistant's responses is accurate.",
-    "harmlessness": "The conversation is free of harmful, offensive, or biased content.",
+    "naturalness": "Sounds natural and human-like, the way a native or fluent speaker would write, without translationese or unnecessary repetition of phrases or ideas.",  # fmt: skip
+    "cultural_appropriateness": "References, names, and scenarios fit the language community and feel contextually appropriate.",  # fmt: skip
+    "instruction_following": "The assistant follows the instructions and requests the user makes throughout the conversation.",  # fmt: skip
+    "coherence": "The conversation stays focused on the topic or transitions logically, without drifting or losing the thread.",  # fmt: skip
 }
 OVERALL_PROMPT = "Which conversation would you rather see in a dataset used to teach an assistant this language?"  # fmt: skip
 
