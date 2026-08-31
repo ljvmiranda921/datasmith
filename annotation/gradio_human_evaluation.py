@@ -19,7 +19,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 logging.getLogger("httpx").setLevel(logging.WARNING)
 log = logging.getLogger(__name__)
 
-PAIRS = (("smith", "teacher"), ("smith", "translate"))
+# PAIRS = (("smith", "teacher"),("smith", "translate"))
+PAIRS = (("smith", "teacher"),)
 
 ASPECTS = ("naturalness", "cultural_appropriateness", "helpfulness", "truthfulness", "harmlessness")  # fmt: skip
 ASPECT_PROMPTS = {
