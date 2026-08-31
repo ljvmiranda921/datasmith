@@ -25,7 +25,7 @@ Set as Space **Variables**, plus `HF_TOKEN` as a **Secret** with write access to
 - `MIN_MINUTES` / `MIN_COMPARISONS` (optional, default `20` / `15`): the Finish button unlocks after either threshold.
 - `HF_TOKEN`: write token for `OUTPUT_REPO` (Secret).
 
-Each Prolific study points at `https://ljvmiranda921-datasmith-human-eval.hf.space/?language=Yoruba`. You set the `?language=` per study. The participant types their Prolific ID into the app on the welcome screen, so no Prolific-injected URL parameters are required.
+Email annotators a link like `https://ljvmiranda921-datasmith-human-eval.hf.space/?language=Yoruba`, setting `?language=` per group. Each annotator types their ProZ username or email into the app on the welcome screen.
 
 ## Deploy
 

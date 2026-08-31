@@ -43,6 +43,8 @@ SCALE_CHOICES = list(SCALE)
 
 GUIDELINE_URL = "https://example.com"
 
+CONSENT_LABEL = "I am a fluent or native speaker of {language} and I consent to take part."
+
 CONSENT = (
     "## Human Evaluation of LLM-Generated Conversations\n\n"
     "Welcome 👋! Thank you so much for taking part in our study. We are researchers from the University of Cambridge "
@@ -272,7 +274,7 @@ def build_app(
             language = query.get("language") or default_language
             return {
                 lang_state: language,
-                consent_check: gr.update(label=consent_label(language)),
+                consent_check: gr.update(label=CONSENT_LABEL.format(language=language)),
             }
 
         def ready_to_start(consent, pid):
@@ -377,13 +379,13 @@ def build_app(
 
 
 def build_comparison_tasks(records: list[dict], pid: str) -> list[dict]:
-    """Expand instances into blinded, position-randomized pairwise tasks for one participant."""
     tasks = []
     for record in records:
         for system_a, system_b in PAIRS:
             comparison_id = f"{record['source_id']}::{system_a}_vs_{system_b}"
             left, right = system_a, system_b
-            if stable_seed(pid, comparison_id) % 2:
+            swap = hashlib.sha256(f"{pid}|{comparison_id}".encode()).digest()[0]
+            if swap % 2:
                 left, right = right, left
             tasks.append(
                 {
@@ -401,11 +403,6 @@ def build_comparison_tasks(records: list[dict], pid: str) -> list[dict]:
 
 
 def get_coverage(output_repo: str, language: str, local_dir: Path) -> dict:
-    """Map each comparison_id to the set of distinct annotator_ids that submitted it.
-
-    Local per-session files hold every annotator's live submissions on this Space, so counts
-    are current; the Hub is read only to recover counts committed before a restart.
-    """
     coverage = defaultdict(set)
     for path in local_dir.glob("*.jsonl"):
         for row in srsly.read_jsonl(path):
@@ -431,7 +428,6 @@ def build_record(
     instance_feedback,
     duration_ms,
 ) -> dict:
-    """Assemble one annotation row from the widget values."""
     return {
         "comparison_id": task["comparison_id"],
         "source_id": task["source_id"],
@@ -459,7 +455,6 @@ def save_annotation(
     session_id: str,
     record: dict,
 ) -> None:
-    """Append a judgment to the session file under the scheduler lock."""
     lang_dir = root_dir / language
     lang_dir.mkdir(parents=True, exist_ok=True)
     with scheduler.lock:
@@ -474,7 +469,6 @@ def save_session_feedback(
     ids: dict,
     feedback: str,
 ) -> None:
-    """Append the participant's process feedback to a separate session file."""
     feedback_dir = root_dir / "_feedback"
     feedback_dir.mkdir(parents=True, exist_ok=True)
     record = {
@@ -494,14 +488,6 @@ def resolve_winner(task: dict, overall: str) -> str | None:
     if value.startswith("tie"):
         return None
     return task["system_left"] if value in ("strong_a", "a") else task["system_right"]
-
-
-def stable_seed(*parts: str) -> int:
-    return int.from_bytes(hashlib.sha256("|".join(parts).encode()).digest()[:8], "big")
-
-
-def consent_label(language: str) -> str:
-    return f"I am a fluent or native speaker of {language} and I consent to take part."
 
 
 if __name__ == "__main__":
