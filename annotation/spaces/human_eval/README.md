@@ -21,11 +21,11 @@ Set as Space **Variables**, plus `HF_TOKEN` as a **Secret** with write access to
 
 - `OUTPUT_REPO`: private dataset containing all the outputs.
 - `LANGUAGES`: comma-separated languages to load, e.g. `Yoruba,Swahili,Cebuano`.
+- `LIMIT` (optional): serve only the first N instances per language, e.g. `50`.
 - `ANNOTATORS_PER_COMPARISON` (optional, default `2`): target number of distinct annotators per comparison. Each session serves the least-covered comparisons first until every one reaches this count.
-- `MIN_MINUTES` / `MIN_COMPARISONS` (optional, default `20` / `15`): the Finish button unlocks after either threshold.
 - `HF_TOKEN`: write token for `OUTPUT_REPO` (Secret).
 
-Email annotators a link like `https://ljvmiranda921-datasmith-human-eval.hf.space/?language=Yoruba`, setting `?language=` per group. Each annotator types their ProZ email into the app on the welcome screen.
+Email annotators a link like `https://ljvmiranda921-datasmith-human-eval.hf.space/?language=Yoruba`, setting `?language=` per group. Each annotator pastes the ID you sent them (case-sensitive; reusing the same ID resumes their progress) into the app on the welcome screen.
 
 ## Deploy
 

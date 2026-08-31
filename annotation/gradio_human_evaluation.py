@@ -62,14 +62,12 @@ GENERAL_INSTRUCTIONS = (
     "Compare the two conversations for the same seed prompt and decide which is better, overall "
     "and along each aspect, on a Strong A / A / Tie (Both Good) / Tie (Both Bad) / B / Strong B "
     "scale. Judge the whole conversation.\n\n"
-    "You have **1 hour** to annotate as many instances as you can. In pilot studies, annotators "
-    "finish 10-15 instances per hour; if you complete noticeably fewer, you may be asked to "
-    "re-annotate. Keep this tab open if you take a break.\n\n"
+    "Work through all your comparisons at your own pace. You can close the tab and return "
+    "later with the same ID to continue where you left off; the progress bar shows how many remain.\n\n"
     "**Buttons:**\n"
-    "- **Back**: go back to the previous instance\n"
-    "- **Next**: go to the next instance\n"
-    "- **Submit**: submit your annotations for this instance (cannot be edited afterwards!)\n"
-    "- **Finish**: unlocks after 15 instances or 20 minutes"
+    "- **Back**: go back to the previous comparison\n"
+    "- **Next**: go to the next comparison\n"
+    "- **Submit**: submit your judgment for this comparison (cannot be edited afterwards!)"
 )
 
 SAFETY_WARNING = (
@@ -98,8 +96,6 @@ def get_args():
     parser.add_argument("--limit", type=int, default=None, help="Serve at most N instances.")
     parser.add_argument("--output_repo", default="ljvmiranda921/gsd-humaneval-annotations", help="Private dataset the annotations are committed to (config per language).")
     parser.add_argument("--output_dir", default="data/humaneval_annotations", help="Local folder the session JSONLs are written to.")
-    parser.add_argument("--min_minutes", type=int, default=20, help="Minutes worked before being able to submit.")
-    parser.add_argument("--min_comparisons", type=int, default=15, help="Comparisons done before being able to submit.")
     parser.add_argument("--annotators_per_comparison", type=int, default=2, help="Target number of distinct annotators per comparison.")
     parser.add_argument("--commit_every", type=float, default=1.0, help="Minutes between Hub commits.")
     parser.add_argument("--port", type=int, default=7860, help="Gradio server port.")
@@ -119,8 +115,6 @@ def main():
         records_by_language={args.language: records},
         output_repo=args.output_repo,
         output_dir=args.output_dir,
-        min_minutes=args.min_minutes,
-        min_comparisons=args.min_comparisons,
         commit_every=args.commit_every,
         annotators_per_comparison=args.annotators_per_comparison,
         default_language=args.language,
@@ -132,8 +126,6 @@ def build_app(
     records_by_language: dict[str, list[dict]],
     output_repo: str,
     output_dir: str,
-    min_minutes: int,
-    min_comparisons: int,
     commit_every: float,
     annotators_per_comparison: int = 2,
     default_language: str | None = None,
@@ -148,17 +140,23 @@ def build_app(
         every=commit_every,
     )
 
-    def finish_ready(saved: int, start: float) -> bool:
-        """Whether the Finish button may unlock yet"""
-        minutes = (datetime.datetime.now().timestamp() - start) / 60
-        return minutes > min_minutes or saved > min_comparisons
-
-    def progress_header(saved: int, start: float) -> str:
-        """Render the elapsed-minutes and done-count line"""
+    def elapsed_header(start: float) -> str:
+        """Render the elapsed-minutes line for the current session"""
         minutes = (
             int((datetime.datetime.now().timestamp() - start) / 60) if start else 0
         )
-        return f"**{minutes} min | {saved} submitted**"
+        return f"**{minutes} min elapsed**"
+
+    def progress_bar(done: int, total: int) -> str:
+        """Render an HTML progress bar of comparisons completed out of the annotator's total"""
+        pct = int(100 * done / total) if total else 0
+        return (
+            f'<div style="background:#f4f2ee;border:1.5px solid #1a1a1a;height:20px;width:100%;">'
+            f'<div style="background:#254eff;height:100%;width:{pct}%;"></div></div>'
+            f'<div style="text-align:center;margin-top:4px;color:#1a1a1a;">{done} / {total} ({pct}%)</div>'
+        )
+
+    DONE_MESSAGE = "### Thank you\nYou've completed all **{total}** of your conversation pairs. You can close this tab."  # fmt: skip
 
     with gr.Blocks(
         title="Human Evaluation of LLM-Generated Conversations",
@@ -175,11 +173,14 @@ def build_app(
         drafts_state = gr.State({})
         start_state = gr.State(0.0)
         task_start_state = gr.State(0.0)
+        done_base_state = gr.State(0)
+        total_state = gr.State(0)
 
         with gr.Sidebar():
             gr.Markdown("## Human Evaluation of LLM-Generated Conversations")
             sidebar_pid = gr.Markdown()
             gr.Markdown("**Progress**")
+            progress = gr.HTML()
             header = gr.Markdown()
             gr.Markdown(f"{GENERAL_INSTRUCTIONS}\n\n{SAFETY_WARNING}")
             gr.Markdown(f"[Annotation guidelines (PDF)]({GUIDELINE_URL})")
@@ -187,9 +188,9 @@ def build_app(
         with gr.Column(visible=True) as consent_col:
             gr.Markdown(WELCOME_MESSAGE)
             pid_box = gr.Textbox(
-                label="Your ProZ email",
-                info="Enter the ProZ email you were contacted with, so we can credit your work.",  # fmt: skip
-                placeholder="e.g. jdelacruz@example.com",
+                label="Your annotator ID",
+                info="Paste the ID we sent you, exactly as it appears (it is case-sensitive). Use the same ID every time so your progress is saved.",  # fmt: skip
+                placeholder="e.g. a1b2c3d4e5f6",
             )
             consent_check = gr.Checkbox(label="I consent to take part.")
             start_button = gr.Button("Start", variant="primary", interactive=False)
@@ -218,19 +219,13 @@ def build_app(
                 label="Optional: State why you prefer your option", lines=2
             )
             instance_feedback_box = gr.Textbox(
-                label="Optional: Do you have any feedback regarding this instance? (e.g., incomprehensible, wrong language, off-topic)",  # fmt: skip
+                label="Optional: Do you have any feedback regarding this conversation pair? (e.g., incomprehensible, wrong language, off-topic)",  # fmt: skip
                 lines=2,
             )
             with gr.Row():
                 back_button = gr.Button("Back")
                 next_button = gr.Button("Next")
                 submit_button = gr.Button("Submit", variant="primary")
-            finish_button = gr.Button("Finish", variant="primary", interactive=False)  # fmt: skip
-
-        with gr.Column(visible=False) as feedback_col:
-            gr.Markdown("### Almost done\nBefore you finish, how was the annotation process? Anything confusing or worth improving? (optional)")  # fmt: skip
-            process_feedback_box = gr.Textbox(label="Feedback on the annotation process (optional)", lines=4)  # fmt: skip
-            submit_feedback_button = gr.Button("Submit & finish", variant="primary")
 
         with gr.Column(visible=False) as done_col:
             done_markdown = gr.Markdown()
@@ -282,20 +277,29 @@ def build_app(
         def ready_to_start(consent, pid):
             return gr.update(interactive=consent and bool(pid.strip()))
 
-        def on_start(pid, ids, language):
+        def on_start(pid, language):
             pid = pid.strip()
             ids = {"annotator_id": pid, "session_id": uuid.uuid4().hex}
             coverage = get_coverage(output_repo, language, root_dir / language)
+            all_tasks = build_comparison_tasks(records_by_language[language], pid)
+            total = len(all_tasks)
+            done_base = sum(1 for task in all_tasks if pid in coverage[task["comparison_id"]])  # fmt: skip
             tasks = [
                 task
-                for task in build_comparison_tasks(records_by_language[language], pid)
+                for task in all_tasks
                 if pid not in coverage[task["comparison_id"]]
                 and len(coverage[task["comparison_id"]]) < annotators_per_comparison
             ]
             random.Random(ids["session_id"]).shuffle(tasks)
             tasks.sort(key=lambda task: len(coverage[task["comparison_id"]]), reverse=True)  # fmt: skip
-            log.info(f"Session for pid={pid} language={language}: {len(tasks)} tasks queued (target {annotators_per_comparison} annotators/comparison)")  # fmt: skip
+            log.info(f"Session for id={pid} language={language}: {done_base}/{total} already done, {len(tasks)} queued")  # fmt: skip
             start = datetime.datetime.now().timestamp()
+            if not tasks:
+                return {
+                    consent_col: gr.update(visible=False),
+                    done_col: gr.update(visible=True),
+                    done_markdown: DONE_MESSAGE.format(total=total),
+                }
             return {
                 consent_col: gr.update(visible=False),
                 task_col: gr.update(visible=True),
@@ -305,9 +309,11 @@ def build_app(
                 pos_state: 0,
                 submitted_state: set(),
                 drafts_state: {},
+                done_base_state: done_base,
+                total_state: total,
                 sidebar_pid: f"**Annotator:** {pid}",
-                header: progress_header(0, start),
-                finish_button: gr.update(interactive=False),
+                header: elapsed_header(start),
+                progress: progress_bar(done_base, total),
                 **render_instance(0, tasks, {}),
             }
 
@@ -321,13 +327,13 @@ def build_app(
             new_pos = min(pos + 1, len(tasks))
             return {pos_state: new_pos, drafts_state: drafts, **render_instance(new_pos, tasks, drafts)}  # fmt: skip
 
-        def on_submit(pos, tasks, submitted, start, task_start, ids, language, drafts, *values):  # fmt: skip
+        def on_submit(pos, tasks, submitted, start, task_start, ids, language, done_base, total, drafts, *values):  # fmt: skip
             drafts = {**drafts, pos: list(values)}
             aspect_prefs = values[: len(ASPECTS)]
             overall = values[len(ASPECTS)]
             comment, instance_feedback = values[-2], values[-1]
             if pos in submitted:
-                gr.Warning("You already submitted this instance. It cannot be edited.")
+                gr.Warning("You already submitted this conversation pair. It cannot be edited.")  # fmt: skip
                 return {drafts_state: drafts}
             if overall is None or any(pref is None for pref in aspect_prefs):
                 gr.Warning("Answer the overall question and every aspect before submitting.")  # fmt: skip
@@ -336,45 +342,42 @@ def build_app(
             record = build_record(tasks[pos], ids, language, aspect_prefs, overall, comment, instance_feedback, duration_ms)  # fmt: skip
             save_annotation(scheduler, root_dir, language, ids["session_id"], record)
             submitted = submitted | {pos}
-            saved = len(submitted)
-            gr.Success(f"Submitted! {saved} done so far. Loading the next one.")
+            done = done_base + len(submitted)
             new_pos = min(pos + 1, len(tasks))
+            if new_pos >= len(tasks):
+                try:
+                    scheduler.trigger().result()
+                except Exception as e:
+                    log.warning(f"Final commit trigger failed ({type(e).__name__}); scheduler will still commit")  # fmt: skip
+                return {
+                    submitted_state: submitted,
+                    drafts_state: drafts,
+                    task_col: gr.update(visible=False),
+                    done_col: gr.update(visible=True),
+                    done_markdown: DONE_MESSAGE.format(total=total),
+                }
+            gr.Success(f"Submitted! {done} of {total} done.")
             return {
                 pos_state: new_pos,
                 submitted_state: submitted,
                 drafts_state: drafts,
-                header: progress_header(saved, start),
-                finish_button: gr.update(interactive=finish_ready(saved, start)),
+                header: elapsed_header(start),
+                progress: progress_bar(done, total),
                 **render_instance(new_pos, tasks, drafts),
             }
 
-        def on_tick(submitted, start):
-            saved = len(submitted)
-            return {header: progress_header(saved, start), finish_button: gr.update(interactive=finish_ready(saved, start))}  # fmt: skip
-
-        def on_finish():
-            return {task_col: gr.update(visible=False), feedback_col: gr.update(visible=True)}  # fmt: skip
-
-        def on_submit_feedback(submitted, language, ids, feedback):
-            save_session_feedback(scheduler, root_dir, language, ids, feedback)
-            try:
-                scheduler.trigger().result()
-            except Exception as e:
-                log.warning(f"Final commit trigger failed ({type(e).__name__}); scheduler will still commit")  # fmt: skip
-            done_md = f"### Thank you\nYou submitted **{len(submitted)}** comparisons. You're all done and can close this tab."  # fmt: skip
-            return {feedback_col: gr.update(visible=False), done_col: gr.update(visible=True), done_markdown: done_md}  # fmt: skip
+        def on_tick(start):
+            return {header: elapsed_header(start)}
 
         # fmt: off
         app.load(on_load, outputs=[lang_state, consent_check])
         consent_check.change(ready_to_start, [consent_check, pid_box], start_button)
         pid_box.change(ready_to_start, [consent_check, pid_box], start_button)
-        start_button.click(on_start, inputs=[pid_box, ids_state, lang_state], outputs=[consent_col, task_col, ids_state, tasks_state, start_state, pos_state, submitted_state, drafts_state, sidebar_pid, header, finish_button, *view_outputs])
+        start_button.click(on_start, inputs=[pid_box, lang_state], outputs=[consent_col, task_col, done_col, done_markdown, ids_state, tasks_state, start_state, pos_state, submitted_state, drafts_state, done_base_state, total_state, sidebar_pid, header, progress, *view_outputs])
         back_button.click(on_back, inputs=[pos_state, tasks_state, drafts_state, *value_widgets], outputs=[pos_state, drafts_state, *view_outputs])
         next_button.click(on_next, inputs=[pos_state, tasks_state, drafts_state, *value_widgets], outputs=[pos_state, drafts_state, *view_outputs])
-        submit_button.click(on_submit, inputs=[pos_state, tasks_state, submitted_state, start_state, task_start_state, ids_state, lang_state, drafts_state, *value_widgets], outputs=[pos_state, submitted_state, drafts_state, header, finish_button, *view_outputs])
-        finish_button.click(on_finish, outputs=[task_col, feedback_col])
-        submit_feedback_button.click(on_submit_feedback, inputs=[submitted_state, lang_state, ids_state, process_feedback_box], outputs=[feedback_col, done_col, done_markdown])
-        gr.Timer(30).tick(on_tick, inputs=[submitted_state, start_state], outputs=[header, finish_button])
+        submit_button.click(on_submit, inputs=[pos_state, tasks_state, submitted_state, start_state, task_start_state, ids_state, lang_state, done_base_state, total_state, drafts_state, *value_widgets], outputs=[pos_state, submitted_state, drafts_state, header, progress, task_col, done_col, done_markdown, *view_outputs])
+        gr.Timer(30).tick(on_tick, inputs=[start_state], outputs=[header])
         # fmt: on
 
     return app
@@ -461,27 +464,6 @@ def save_annotation(
     lang_dir.mkdir(parents=True, exist_ok=True)
     with scheduler.lock:
         with open(lang_dir / f"{session_id}.jsonl", "a") as f:
-            f.write(json.dumps(record, ensure_ascii=False) + "\n")
-
-
-def save_session_feedback(
-    scheduler: CommitScheduler,
-    root_dir: Path,
-    language: str,
-    ids: dict,
-    feedback: str,
-) -> None:
-    feedback_dir = root_dir / "_feedback"
-    feedback_dir.mkdir(parents=True, exist_ok=True)
-    record = {
-        "annotator_id": ids["annotator_id"],
-        "session_id": ids["session_id"],
-        "language": language,
-        "feedback": feedback or "",
-        "submitted_at": datetime.datetime.now().isoformat(timespec="seconds"),
-    }
-    with scheduler.lock:
-        with open(feedback_dir / f"{ids['session_id']}.jsonl", "a") as f:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
