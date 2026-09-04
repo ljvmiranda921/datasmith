@@ -4,7 +4,7 @@ emoji: 📝
 colorFrom: blue
 colorTo: indigo
 sdk: gradio
-sdk_version: 5.44.0
+sdk_version: 5.49.1
 app_file: app.py
 pinned: false
 ---
@@ -24,8 +24,6 @@ Set as Space **Variables**, plus `HF_TOKEN` as a **Secret** with write access to
 - `LIMIT` (optional): serve only the first N instances per language, e.g. `50`.
 - `ANNOTATORS_PER_COMPARISON` (optional, default `2`): target number of distinct annotators per comparison. Each session serves the least-covered comparisons first until every one reaches this count.
 - `HF_TOKEN`: write token for `OUTPUT_REPO` (Secret).
-
-Email annotators a link like `https://ljvmiranda921-datasmith-human-eval.hf.space/?language=Yoruba`, setting `?language=` per group. Each annotator pastes the ID you sent them (case-sensitive; reusing the same ID resumes their progress) into the app on the welcome screen.
 
 ## Deploy
 

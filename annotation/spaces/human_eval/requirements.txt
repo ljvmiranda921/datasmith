@@ -1,4 +1,4 @@
-gradio>=5
-huggingface_hub<1.0
-datasets<4.0
+gradio>=5.49
+huggingface_hub
+datasets
 srsly
