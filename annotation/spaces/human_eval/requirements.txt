@@ -1,4 +1,4 @@
 gradio>=5
-huggingface_hub>=1.9.0
-datasets
+huggingface_hub<1.0
+datasets<4.0
 srsly
