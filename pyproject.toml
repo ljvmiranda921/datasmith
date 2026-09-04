@@ -66,7 +66,7 @@ tdb = [
 ]
 annotation = [
     "datasets>=4.8.4",
-    "gradio>=5",
+    "gradio>=5.49,<6",
     "pandas>=3.0.2",
     "srsly>=2.5.3",
     "tqdm>=4.67.3",

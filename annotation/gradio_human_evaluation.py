@@ -183,14 +183,14 @@ def build_app(
             progress = gr.HTML()
             header = gr.Markdown()
             gr.Markdown(f"{GENERAL_INSTRUCTIONS}\n\n{SAFETY_WARNING}")
-            gr.Markdown(f"[Annotation guidelines (PDF)]({GUIDELINE_URL})")
+            gr.Markdown(f"[Annotation guidelines]({GUIDELINE_URL})")
 
         with gr.Column(visible=True) as consent_col:
             gr.Markdown(WELCOME_MESSAGE)
             pid_box = gr.Textbox(
                 label="Your annotator ID",
                 info="Paste the ID we sent you, exactly as it appears (it is case-sensitive). Use the same ID every time so your progress is saved.",  # fmt: skip
-                placeholder="e.g. a1b2c3d4e5f6",
+                placeholder="e.g. gloomy_einstein",
             )
             consent_check = gr.Checkbox(label="I consent to take part.")
             start_button = gr.Button("Start", variant="primary", interactive=False)
@@ -200,8 +200,8 @@ def build_app(
             gr.Markdown("**System A** is on the left, **System B** is on the right.")
             with gr.Row():
                 # fmt: off
-                left_chat = gr.Chatbot(label="System A", height=460, buttons=[], feedback_options=None)
-                right_chat = gr.Chatbot(label="System B", height=460, buttons=[], feedback_options=None)
+                left_chat = gr.Chatbot(label="System A", height=460, type="messages", feedback_options=None)
+                right_chat = gr.Chatbot(label="System B", height=460, type="messages", feedback_options=None)
                 # fmt: on
             aspect_radios = [
                 gr.Radio(
