@@ -41,7 +41,7 @@ SCALE = {
 }
 SCALE_CHOICES = list(SCALE)
 
-GUIDELINE_URL = "https://example.com"
+GUIDELINE_URL = "https://docs.google.com/document/d/1OfyOu7t27eowMJgUujcco2_l6rWk8f6egHAkluf7_qQ/edit?usp=sharing"
 
 CONSENT_LABEL = (
     "I am a fluent or native speaker of {language} and I consent to take part."
