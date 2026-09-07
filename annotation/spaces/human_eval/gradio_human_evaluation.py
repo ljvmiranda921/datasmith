@@ -3,7 +3,6 @@ import datetime
 import hashlib
 import json
 import logging
-import random
 import uuid
 from collections import defaultdict
 from pathlib import Path
@@ -290,8 +289,7 @@ def build_app(
                 if pid not in coverage[task["comparison_id"]]
                 and len(coverage[task["comparison_id"]]) < annotators_per_comparison
             ]
-            random.Random(ids["session_id"]).shuffle(tasks)
-            tasks.sort(key=lambda task: len(coverage[task["comparison_id"]]), reverse=True)  # fmt: skip
+            tasks.sort(key=lambda task: (len(coverage[task["comparison_id"]]), task["comparison_id"]))  # fmt: skip
             log.info(f"Session for id={pid} language={language}: {done_base}/{total} already done, {len(tasks)} queued")  # fmt: skip
             start = datetime.datetime.now().timestamp()
             if not tasks:
