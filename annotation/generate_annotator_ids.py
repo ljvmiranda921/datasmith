@@ -5,14 +5,14 @@ from pathlib import Path
 ALL_LANGUAGES = ["Arabic", "German", "French", "Spanish", "Japanese", "Czech", "Indonesian", "Tagalog", "Cebuano", "Swahili", "Yoruba"]  # fmt: skip
 
 ADJECTIVES = [
-    'admiring', 'adoring', 'agitated', 'amazing', 'angry', 'awesome', 'backstabbing', 'berserk',
-    'big', 'boring', 'clever', 'cocky', 'compassionate', 'condescending', 'cranky', 'desperate',
-    'determined', 'distracted', 'dreamy', 'drunk', 'ecstatic', 'elated', 'elegant', 'evil',
-    'fervent', 'focused', 'furious', 'gigantic', 'gloomy', 'goofy', 'grave', 'happy', 'high',
-    'hopeful', 'hungry', 'insane', 'jolly', 'jovial', 'kickass', 'lonely', 'loving', 'mad',
-    'modest', 'naughty', 'nauseous', 'nostalgic', 'pedantic', 'pensive', 'prickly', 'reverent',
-    'romantic', 'sad', 'serene', 'sharp', 'sick', 'silly', 'sleepy', 'small', 'stoic',
-    'stupefied', 'suspicious', 'tender', 'thirsty', 'tiny', 'trusting'
+    'admiring', 'adoring', 'amazing', 'awesome', 'bold', 'brave', 'bright', 'brilliant',
+    'calm', 'cheerful', 'clever', 'compassionate', 'cosmic', 'daring', 'determined', 'dreamy',
+    'eager', 'ecstatic', 'elated', 'elegant', 'epic', 'fervent', 'focused', 'gentle',
+    'gigantic', 'golden', 'graceful', 'happy', 'hopeful', 'inspired', 'jolly', 'jovial',
+    'keen', 'kind', 'lively', 'loving', 'lucky', 'modest', 'noble', 'peaceful', 'plucky',
+    'radiant', 'reverent', 'serene', 'sharp', 'shining', 'silly', 'sleepy', 'sparkling',
+    'steady', 'stoic', 'swift', 'tender', 'tiny', 'trusting', 'valiant', 'vibrant',
+    'vivid', 'warm', 'whimsical', 'wise', 'witty', 'wonderful', 'zealous'
 ]  # fmt: skip
 
 SCIENTISTS = [
