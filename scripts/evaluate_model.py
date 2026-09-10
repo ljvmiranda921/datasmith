@@ -107,7 +107,7 @@ BENCHMARKS = ("global_mmlu", "global_piqa", "culturalbench")
 def get_args():
     # fmt: off
     parser = argparse.ArgumentParser(description="Evaluate a model on a set of multilingual benchmarks.")
-    parser.add_argument("--hf_repo_id", type=str, default="ljvmiranda921/gsd-sft-dev", help="HuggingFace repository for the model to evaluate")
+    parser.add_argument("--hf_repo_id", type=str, required=True, help="HuggingFace repository for the model to evaluate")
     parser.add_argument("--revision_substring", type=str, default="master", help="Revision substring to search and evaluate.")
     parser.add_argument("--base_model", type=str, default=None, help="If set, evaluate this untuned base model per language instead of searching revisions. Append '::<iso3>' to restrict to one language, e.g. 'google/gemma-3-12b-it::tgl'.")
     parser.add_argument("--trial_name", type=str, default=None, help="Label for a repeat run. Hashes to a fixed seed, tags results with it, and writes a separate file so trials don't overwrite each other.")
@@ -159,7 +159,7 @@ def submit_slurm_job(*worker_args: str, trial_name: str | None):
     cmd = [
         "sbatch",
         "--gpus=1",
-        "experiments/slurm_submit.isambard",
+        "experiments/slurm_submit",
         "experiments/jobs/eval_models.sh",
         *worker_args,
     ]

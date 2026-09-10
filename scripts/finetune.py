@@ -45,7 +45,7 @@ def get_args():
     parser.add_argument("--chat_template", type=str, choices=list(CHAT_TEMPLATES.keys()) + ["native"], default="gemma-3", help="Chat template to use for formatting the messages. Pass 'native' to keep the model tokenizer's own template (for models unsloth has no template for, e.g. Cohere/Aya).")
     parser.add_argument("--instruction_part", type=lambda s: s.encode().decode("unicode_escape"), default="<start_of_turn>user\n", help="Turn marker that begins a user message. Must match the chat template. Defaults to gemma-3. Pass '\\n' for newlines.")
     parser.add_argument("--response_part", type=lambda s: s.encode().decode("unicode_escape"), default="<start_of_turn>model\n", help="Turn marker that begins an assistant message; everything before it is masked from the loss. Must match the chat template.")
-    parser.add_argument("--output_model_name", type=str, default="ljvmiranda921/gsd-sft-dev", help="Name of the output model (HuggingFace ID) to save after finetuning.")
+    parser.add_argument("--output_model_name", type=str, required=True, help="Name of the output model (HuggingFace ID) to save after finetuning.")
     parser.add_argument("--num_epochs", type=int, default=2, help="Number of epochs to finetune for.")
     parser.add_argument("--learning_rate", type=float, default=2e-4, help="Learning rate for finetuning.")
     parser.add_argument("--max_seq_length", type=int, default=2048, help="Maximum sequence length for the model.")
@@ -67,7 +67,7 @@ def main():
         raise ValueError("Please set the HF_TOKEN env variable!")
     if not os.getenv("WANDB_API_KEY", ""):
         raise ValueError("Please set the WANDB_API_KEY env variable!")
-    os.environ["WANDB_PROJECT"] = "multilingual-synthetic-data"
+    os.environ["WANDB_PROJECT"] = "datasmith"
 
     # Set-up the run name
     run_name = f"{datetime.now().strftime('%y%m%dT%H%M%S')}-gsd-{args.base_model.replace('/', '_')}"

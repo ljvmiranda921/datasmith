@@ -1,3 +1,0 @@
-include: _culturalbench_hard.yaml
-task: culturalbench_hard_nigeria
-process_docs: !function utils.process_nigeria

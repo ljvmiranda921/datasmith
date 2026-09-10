@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://ljvmiranda921.github.io/datasmith/sitemap.xml

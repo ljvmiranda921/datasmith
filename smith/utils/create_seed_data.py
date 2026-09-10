@@ -20,7 +20,7 @@ COLUMNS = ["source", "source_id", "prompt", "source_dataset", "domain"]
 def get_args():
     # fmt: off
     parser = argparse.ArgumentParser(description="Create a seed dataset from Dolci and Nemotron.")
-    parser.add_argument("--hub_repo", type=str, default="ljvmiranda921/gsd-seed-english", help="HuggingFace repo to push to.")
+    parser.add_argument("--hub_repo", type=str, required=True, help="HuggingFace repo to push to.")
     parser.add_argument("--private", action="store_true", help="Make the dataset private.")
     # fmt: on
     return parser.parse_args()

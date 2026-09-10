@@ -15,7 +15,7 @@ log = logging.getLogger(__name__)
 def get_args():
     # fmt: off
     parser = argparse.ArgumentParser(description="Filter conversation datasets to keep only strictly alternating user/assistant dialogues.")
-    parser.add_argument("repos", nargs="+", help="HF dataset repo ids to clean, e.g. ljvmiranda921/gsd-teacher-Tagalog.")
+    parser.add_argument("repos", nargs="+", help="HF dataset repo ids to clean.")
     parser.add_argument("--config", default="default", help="Config name (subset) within each repo.")
     parser.add_argument("--message_column", default="messages", help="Column holding the conversation (list of {role, content}).")
     parser.add_argument("--apply", action="store_true", default=False, help="Filter and re-push (overwrites the split). Without this, only report.")

@@ -1,3 +1,0 @@
-[submodule "external/lm-evaluation-harness"]
-	path = external/lm-evaluation-harness
-	url = https://github.com/EleutherAI/lm-evaluation-harness

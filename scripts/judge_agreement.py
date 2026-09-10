@@ -10,7 +10,7 @@ CRITERIA = ["evidence_groundedness", "information_density", "research_efficiency
 def get_args():
     # fmt: off
     parser = argparse.ArgumentParser(description="Judge-vs-human agreement on the gold set.")
-    parser.add_argument("--gold_repo_id", type=str, default="ljvmiranda921/gsd-gold-traj", help="HuggingFace dataset with human gold scores.")
+    parser.add_argument("--gold_repo_id", type=str, required=True, help="HuggingFace dataset with human gold scores.")
     parser.add_argument("--judge_output", type=str, default="data/judge_on_gold.jsonl", help="JSONL of judge scores on the same trajectories.")
     # fmt: on
     return parser.parse_args()

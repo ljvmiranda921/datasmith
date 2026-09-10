@@ -1,3 +1,0 @@
-include: _culturalbench_easy.yaml
-task: culturalbench_easy_france
-process_docs: !function utils.process_france

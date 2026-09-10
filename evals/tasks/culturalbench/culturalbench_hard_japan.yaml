@@ -1,3 +1,0 @@
-include: _culturalbench_hard.yaml
-task: culturalbench_hard_japan
-process_docs: !function utils.process_japan
