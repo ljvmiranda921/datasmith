@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from datasets import load_dataset
 
-from analysis.utils import BLUE, DARK, HIGH, PLOT_CONFIG, RESOURCE_CLASS
+from analysis.utils import BLUE, DARK, HIGH, MEDIUM, PLOT_CONFIG, RESOURCE_CLASS
 
 TEACHER_COLOR = "#f8ecda"
 TIE_COLOR = "#c4c4c4"
@@ -18,6 +18,7 @@ def get_args():
     parser.add_argument("--input_dataset", type=str, default="ljvmiranda921/gsd-humaneval-annotations")
     parser.add_argument("--exclude_annotators", nargs="*", default=["test123"])
     parser.add_argument("--output_path", type=Path, default=Path("analysis/outputs/humaneval_winrate.pdf"))
+    parser.add_argument("--figsize", type=float, nargs=2, default=[4.5, 3.5], metavar=("W", "H"))
     # fmt: on
     return parser.parse_args()
 
@@ -31,7 +32,7 @@ def main():
     df = df[~df["annotator_id"].isin(set(args.exclude_annotators or []))]
 
     rates = compute_winrates(df)
-    plot_diverging_bars(rates, args.output_path)
+    plot_diverging_bars(rates, args.output_path, tuple(args.figsize))
 
 
 def compute_winrates(df: pd.DataFrame) -> pd.DataFrame:
@@ -51,8 +52,8 @@ def compute_winrates(df: pd.DataFrame) -> pd.DataFrame:
     return rates
 
 
-def plot_diverging_bars(rates: pd.DataFrame, output_path: Path):
-    fig, ax = plt.subplots(figsize=(4.5, 3.5))
+def plot_diverging_bars(rates: pd.DataFrame, output_path: Path, figsize: tuple[float, float] = (4.5, 3.5)):
+    fig, ax = plt.subplots(figsize=figsize)
 
     languages = rates["language"].tolist()
     resources = rates["resource"].tolist()
@@ -89,14 +90,16 @@ def plot_diverging_bars(rates: pd.DataFrame, output_path: Path):
             ax.text(t_right + 2, y_positions[i], f"{t:.0f}%", va="center", ha="left", fontsize=7, color=DARK)
 
     ax.set_yticks(y_positions)
-    ax.set_yticklabels(languages)
+    ax.set_yticklabels(languages, fontsize=MEDIUM)
     ax.axvline(0, color=DARK, linewidth=0.5)
-    ax.set_xlabel("Win rate (%)")
     ax.set_xlim(-105, 105)
 
     ticks = [-100, -75, -50, -25, 0, 25, 50, 75, 100]
     ax.set_xticks(ticks)
     ax.set_xticklabels([f"{abs(t)}" for t in ticks])
+    ax.tick_params(axis="x", top=True, labeltop=True, bottom=False, labelbottom=False)
+    ax.xaxis.set_label_position("top")
+    ax.set_xlabel("Win rate (%)")
 
     handles, labels = ax.get_legend_handles_labels()
     order = [labels.index("DataSmith"), labels.index("Teacher"), labels.index("Tie")]
