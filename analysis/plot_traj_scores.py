@@ -19,7 +19,7 @@ def get_args():
     parser = argparse.ArgumentParser(description="Heatmap of judge scores per language and criterion.")
     parser.add_argument("--repo_id_prefix", type=str, default="ljvmiranda921/gsd-judgelm-traj-", help="Prefix to download datasets from per language.")
     parser.add_argument("--limit", type=int, help="Number of instances per language to average over.")
-    parser.add_argument("--figsize", type=float, nargs=2, default=[4.0, 4.6], metavar=("W", "H"), help="Figure size in inches.")
+    parser.add_argument("--figsize", type=float, nargs=2, default=[2.5, 3], metavar=("W", "H"), help="Figure size in inches.")
     # fmt: on
     return parser.parse_args()
 
@@ -52,7 +52,9 @@ def load_scores(repo_id_prefix: str, limit: int | None) -> dict[str, dict[str, f
 
 
 def plot_heatmap(scores: dict[str, dict[str, float]], figsize: tuple[float, float]) -> None:  # fmt: skip
-    languages = [language for language in HIGH + LOW_MID if language in scores]
+    languages = sorted(
+        (l for l in HIGH if l in scores), key=lambda l: ISO3[l]
+    ) + sorted((l for l in LOW_MID if l in scores), key=lambda l: ISO3[l])
     if not languages:
         print("Warning: no language scores to plot")
         return
