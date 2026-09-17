@@ -28,8 +28,8 @@ PLOT_CONFIG = {
     "savefig.dpi": 300,
 }
 
-LOW_MID = ["Yoruba", "Swahili", "Cebuano", "Tagalog", "Indonesian", "Czech"]
-HIGH = ["Arabic", "Japanese", "Spanish", "French", "German"]
+LOW_MID = ["Yoruba", "Swahili", "Cebuano", "Tagalog", "Indonesian"]
+HIGH = ["Arabic", "Czech", "Japanese", "Spanish", "French", "German"]
 
 RESOURCE_CLASS = {
     "Arabic": 5,

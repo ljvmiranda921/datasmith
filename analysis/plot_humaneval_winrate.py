@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from datasets import load_dataset
 
-from analysis.utils import BLUE, DARK, PLOT_CONFIG, RESOURCE_CLASS
+from analysis.utils import BLUE, DARK, HIGH, PLOT_CONFIG, RESOURCE_CLASS
 
 TEACHER_COLOR = "#f8ecda"
 TIE_COLOR = "#c4c4c4"
@@ -46,7 +46,7 @@ def compute_winrates(df: pd.DataFrame) -> pd.DataFrame:
         tie = 100 - s - t
         rows.append({"language": lang, "smith": s, "teacher": t, "tie": tie, "n": n})
     rates = pd.DataFrame(rows)
-    rates["resource"] = rates["language"].map(RESOURCE_CLASS)
+    rates["resource"] = rates["language"].apply(lambda x: 1 if x in HIGH else 0)
     rates = rates.sort_values(["resource", "language"], ascending=[False, True])
     return rates
 

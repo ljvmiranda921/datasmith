@@ -98,8 +98,8 @@ def get_average_tool_calls_per_family(dataset: "Dataset", unknown_tools: dict):
 
 def plot_figure(averages: dict, languages: list, figsize: tuple = (5, 5)):
     """Draw stacked bars grouped by resource tier; return the figure and axes."""
-    high = sorted((lang for lang in languages if lang in HIGH), key=lambda lang: (-RESOURCE_CLASS[lang], lang))  # fmt: skip
-    low_mid = sorted((lang for lang in languages if lang in LOW_MID), key=lambda lang: (-RESOURCE_CLASS[lang], lang))  # fmt: skip
+    high = sorted(lang for lang in languages if lang in HIGH)
+    low_mid = sorted(lang for lang in languages if lang in LOW_MID)
     ordered = high + low_mid
 
     positions, x = [], 0.0
