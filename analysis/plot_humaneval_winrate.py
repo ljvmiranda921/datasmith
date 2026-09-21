@@ -18,7 +18,7 @@ def get_args():
     parser.add_argument("--input_dataset", type=str, default="ljvmiranda921/gsd-humaneval-annotations")
     parser.add_argument("--exclude_annotators", nargs="*", default=["test123"])
     parser.add_argument("--output_path", type=Path, default=Path("analysis/outputs/humaneval_winrate.pdf"))
-    parser.add_argument("--figsize", type=float, nargs=2, default=[4.5, 3.5], metavar=("W", "H"))
+    parser.add_argument("--figsize", type=float, nargs=2, default=[3.5, 3.5], metavar=("W", "H"))
     # fmt: on
     return parser.parse_args()
 
@@ -52,7 +52,9 @@ def compute_winrates(df: pd.DataFrame) -> pd.DataFrame:
     return rates
 
 
-def plot_diverging_bars(rates: pd.DataFrame, output_path: Path, figsize: tuple[float, float] = (4.5, 3.5)):
+def plot_diverging_bars(
+    rates: pd.DataFrame, output_path: Path, figsize: tuple[float, float] = (4.5, 3.5)
+):
     fig, ax = plt.subplots(figsize=figsize)
 
     languages = rates["language"].tolist()
@@ -73,21 +75,80 @@ def plot_diverging_bars(rates: pd.DataFrame, output_path: Path, figsize: tuple[f
     teacher = rates["teacher"].values
     tie = rates["tie"].values
 
-    ax.barh(y_positions, tie, left=-tie / 2, color=TIE_COLOR, edgecolor="black", linewidth=0.5, label="Tie", height=0.7)
-    ax.barh(y_positions, smith, left=-(tie / 2 + smith), color=SMITH_COLOR, edgecolor="black", linewidth=0.5, label="DataSmith", height=0.7)
-    ax.barh(y_positions, teacher, left=tie / 2, color=TEACHER_COLOR, edgecolor="black", linewidth=0.5, label="Teacher", height=0.7)
+    ax.barh(
+        y_positions,
+        tie,
+        left=-tie / 2,
+        color=TIE_COLOR,
+        edgecolor="black",
+        linewidth=0.5,
+        label="Tie",
+        height=0.7,
+    )
+    ax.barh(
+        y_positions,
+        smith,
+        left=-(tie / 2 + smith),
+        color=SMITH_COLOR,
+        edgecolor="black",
+        linewidth=0.5,
+        label="DataSmith",
+        height=0.7,
+    )
+    ax.barh(
+        y_positions,
+        teacher,
+        left=tie / 2,
+        color=TEACHER_COLOR,
+        edgecolor="black",
+        linewidth=0.5,
+        label="Teacher",
+        height=0.7,
+    )
 
     for i, (s, t, n) in enumerate(zip(smith, teacher, tie)):
         s_left = -(n / 2 + s)
         t_right = n / 2 + t
         if s >= 20:
-            ax.text(s_left + 1, y_positions[i], f"{s:.0f}%", va="center", ha="left", fontsize=7, color="white")
+            ax.text(
+                s_left + 1,
+                y_positions[i],
+                f"{s:.0f}%",
+                va="center",
+                ha="left",
+                fontsize=7,
+                color="white",
+            )
         elif s > 0:
-            ax.text(s_left - 2, y_positions[i], f"{s:.0f}%", va="center", ha="right", fontsize=7, color=DARK)
+            ax.text(
+                s_left - 2,
+                y_positions[i],
+                f"{s:.0f}%",
+                va="center",
+                ha="right",
+                fontsize=7,
+                color=DARK,
+            )
         if t >= 20:
-            ax.text(t_right - 1, y_positions[i], f"{t:.0f}%", va="center", ha="right", fontsize=7, color=DARK)
+            ax.text(
+                t_right - 1,
+                y_positions[i],
+                f"{t:.0f}%",
+                va="center",
+                ha="right",
+                fontsize=7,
+                color=DARK,
+            )
         elif t > 0:
-            ax.text(t_right + 2, y_positions[i], f"{t:.0f}%", va="center", ha="left", fontsize=7, color=DARK)
+            ax.text(
+                t_right + 2,
+                y_positions[i],
+                f"{t:.0f}%",
+                va="center",
+                ha="left",
+                fontsize=7,
+                color=DARK,
+            )
 
     ax.set_yticks(y_positions)
     ax.set_yticklabels(languages, fontsize=MEDIUM)
@@ -103,7 +164,13 @@ def plot_diverging_bars(rates: pd.DataFrame, output_path: Path, figsize: tuple[f
 
     handles, labels = ax.get_legend_handles_labels()
     order = [labels.index("DataSmith"), labels.index("Teacher"), labels.index("Tie")]
-    ax.legend([handles[i] for i in order], [labels[i] for i in order], loc="lower right", frameon=False, fontsize=7)
+    ax.legend(
+        [handles[i] for i in order],
+        [labels[i] for i in order],
+        loc="lower right",
+        frameon=False,
+        fontsize=7,
+    )
     ax.invert_yaxis()
 
     for spine in ax.spines.values():
