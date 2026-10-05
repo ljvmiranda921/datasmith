@@ -160,7 +160,9 @@ def submit_slurm_job(*worker_args: str, trial_name: str | None):
         "sbatch",
         "--gpus=1",
         "experiments/slurm_submit",
-        "experiments/jobs/eval_models.sh",
+        "python",
+        "-m",
+        "scripts.evaluate_model",
         *worker_args,
     ]
     if trial_name:

@@ -1,0 +1,19 @@
+#!/bin/bash
+#SBATCH --job-name=smith-job
+#SBATCH --output=gpu-%j.log
+
+hostname
+nvidia-smi --list-gpus
+
+if [ $# -eq 0 ]; then
+    echo "Error: No command specified"
+    echo "Usage: sbatch experiments/slurm_submit <command> [args...]"
+    exit 1
+fi
+
+if [[ -f .env ]]; then
+    set -a; source .env; set +a
+fi
+
+# Execute the command with its arguments
+"$@"
