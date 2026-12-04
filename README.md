@@ -75,7 +75,7 @@ nohup python experiments/launch.py \
 ```
 
 `launch.py` will wait indefinitely for jobs to leave `PENDING`, then waits up to `--timeout` (default 900s) for each server to start serving.
- If any step fails, it `scancel`s the vLLM jobs it submitted and exits non-zero; `--then` only fires on success.
+ If any step fails, it will `scancel`s the vLLM jobs it submitted and exits non-zero. The `--then` flag only runs on successful steps.
 
 To cancel the launch script, find its PID with `pgrep -af launch.py` and `kill <pid>`.
 
@@ -84,7 +84,7 @@ To cancel the launch script, find its PID with `pgrep -af launch.py` and `kill <
 Two baselines we compare DataSmith against:
 
 - **Translate** (`scripts/synthesize_with_translate_baseline.py`): machine-translate the English seed conversations turn-by-turn into the target language with TranslateGemma.
-- **Teacher** (`scripts/synthesize_with_teacher.py`): prompt the main LM (e.g. Azure Foundry Kimi) to author a full multi-turn conversation per seed prompt, constrained to structured output.
+- **Teacher** (`scripts/synthesize_with_teacher.py`): prompt the main LM to author a full multi-turn conversation per seed prompt, constrained to structured output.
 
 ```sh
 # Translate baseline
@@ -100,8 +100,7 @@ nohup python experiments/launch.py --main_lm kimi \
 
 ### Supervised finetuning with LoRA
 
-The script `experiments/jobs/finetune_datasmith.sh` performs a LoRA finetune of Gemma-3-12B-IT on the each languages. 
-Override the wrapper's default `--gpus=1` to get 2:
+The script `experiments/jobs/finetune_datasmith.sh` performs a finetune of Gemma-3-12B-IT on the each languages. 
 
 ```sh
 sbatch --array=0-10 --gpus=2 \
@@ -109,11 +108,11 @@ sbatch --array=0-10 --gpus=2 \
     experiments/slurm_submit.isambard experiments/jobs/finetune_datasmith.sh
 ```
 
-Each language is saved as a merged 16-bit model on its own branch of `ljvmiranda921/gsd-sft-dev`. 
+By default, each model is saved at its own branch in the `ljvmiranda921/gsd-sft-dev` HuggingFace repository. 
 
 ### Evaluating on multilingual benchmarks
 
-From the **login node**, submit one eval job per finetuned revision matching a keyword (`ours`/`teac`/`trns`):
+From the **login node**, submit an eval job per revision that matches a keyword (`ours`/`teac`/`trns`):
 
 ```sh
 python -m scripts.evaluate_model --revision_substring teac --submit_slurm
