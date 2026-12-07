@@ -126,7 +126,7 @@
       showscale: false,
     };
 
-    const nHigh = 5;
+    const nHigh = 6;
     const lay = {
       margin: { l: 52, r: 12, t: 62, b: 18 },
       font: FONT,
@@ -148,7 +148,66 @@
     Plotly.newPlot("chart-traj", [heatmap], lay, CONFIG);
   }
 
+  function humanEval(d) {
+    const TIE = "#c4c4c4";
+    const LABEL_MIN = 20;
+    const row = document.getElementById("humaneval-toggles");
+
+    function draw(view) {
+      const tie = view.smith.map((s, i) => 100 - s - view.teacher[i]);
+      const side = (name, values, base, color, textColor, sign = 1) => ({
+        type: "bar",
+        orientation: "h",
+        name,
+        y: d.languages,
+        x: values.map((v) => sign * v),
+        base,
+        customdata: values,
+        marker: { color, line: { color: INK, width: 1 } },
+        text: values.map((v) => (name === "Tie" ? "" : `${v}%`)),
+        textposition: values.map((v) => (v >= LABEL_MIN ? "inside" : "outside")),
+        insidetextanchor: "end",
+        textfont: { size: 12 },
+        insidetextfont: { color: textColor, size: 12 },
+        outsidetextfont: { color: INK, size: 12 },
+        cliponaxis: false,
+        hovertemplate: `%{y}<br>${name}: %{customdata:.0f}%<extra></extra>`,
+      });
+      const traces = [
+        side("DataSmith", view.smith, tie.map((t) => -t / 2), BLUE, "#ffffff", -1),
+        side("Teacher-only", view.teacher, tie.map((t) => t / 2), CREAM, INK),
+        side("Tie", tie, tie.map((t) => -t / 2), TIE, INK),
+      ];
+      const ticks = [-100, -75, -50, -25, 0, 25, 50, 75, 100];
+      const lay = {
+        margin: { l: 96, r: 16, t: 12, b: 44 },
+        font: FONT,
+        paper_bgcolor: "#fff",
+        plot_bgcolor: "#fff",
+        barmode: "overlay",
+        bargap: 0.28,
+        legend: { orientation: "h", y: 1.1, x: 0, traceorder: "normal" },
+        xaxis: { range: [-105, 105], tickvals: ticks, ticktext: ticks.map((t) => String(Math.abs(t))), title: "Win rate (%)", gridcolor: "#eee", zeroline: true, zerolinecolor: INK },
+        yaxis: { autorange: "reversed", tickfont: { size: 13 } },
+        shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: d.n_high - 0.5, y1: d.n_high - 0.5, line: { color: INK, width: 1, dash: "dot" } }],
+      };
+      Plotly.react("chart-humaneval", traces, lay, CONFIG);
+      row.querySelectorAll(".btn").forEach((b) => b.classList.toggle("is-active", b.dataset.view === view.name));
+    }
+
+    d.views.forEach((view) => {
+      const btn = document.createElement("button");
+      btn.className = "btn";
+      btn.textContent = view.name;
+      btn.dataset.view = view.name;
+      btn.addEventListener("click", () => draw(view));
+      row.appendChild(btn);
+    });
+    draw(d.views[0]);
+  }
+
   fetch("assets/data/charts.json").then((r) => r.json()).then((d) => {
+    humanEval(d.humaneval);
     toolUse(d.tool_use);
     toolUseTurns(d.tool_use_turns);
     trajQuality(d.traj_quality);
