@@ -1,6 +1,6 @@
 (function () {
-  const HIGH = ["Arabic", "German", "French", "Spanish", "Japanese"];
-  const LOW = ["Czech", "Indonesian", "Tagalog", "Cebuano", "Swahili", "Yoruba"];
+  const HIGH = ["Arabic", "Czech", "German", "French", "Japanese", "Spanish"];
+  const LOW = ["Cebuano", "Indonesian", "Swahili", "Tagalog", "Yoruba"];
   let data = null;
 
   function esc(value) {
@@ -48,7 +48,7 @@
   function show(lang) {
     const traj = data[lang];
     if (!traj) return;
-    document.querySelectorAll(".toggle-row .btn").forEach((b) => b.classList.toggle("is-active", b.dataset.lang === lang));
+    document.querySelectorAll("#examples .toggle-row .btn").forEach((b) => b.classList.toggle("is-active", b.dataset.lang === lang));
     document.getElementById("traj-seed-text").textContent = traj.seed_prompt;
     const src = document.getElementById("traj-seed-source");
     if (src) src.textContent = traj.source ? `from ${traj.source}` : "";

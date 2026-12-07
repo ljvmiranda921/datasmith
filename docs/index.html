@@ -5,43 +5,89 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DataSmith: Synthesizing Multilingual Instruction-Tuning Data with the Help of External Tools</title>
 
-  <meta name="description" content="DataSmith grounds a tool-use teacher LM in external sources (web search, linguistic references, expert systems) to synthesize higher-quality multilingual instruction-tuning data, with the largest gains for low-resource languages.">
-  <meta name="keywords" content="DataSmith, synthetic data, synthetic data generation, instruction tuning, supervised finetuning, SFT, knowledge distillation, teacher-student, data distillation, LLM agents, tool use, tool-use, agentic, agents, multilingual, multilinguality, low-resource languages, large language models, LLMs, language models, natural language processing, NLP, artificial intelligence, AI, retrieval, grounding, data generation, dataset creation">
+  <meta name="description" content="DataSmith treats multilingual data generation as tool-augmented research, grounding a teacher LM in web access, linguistic knowledge bases, and expert systems. Across 11 languages, models trained on its data outperform a classic synthetic data pipeline, with the largest gains in low- to mid-resource languages, and native speakers prefer its data.">
+  <meta name="keywords" content="DataSmith, synthetic data, synthetic data generation, instruction tuning, supervised finetuning, SFT, knowledge distillation, teacher-student, data distillation, LLM agents, tool use, tool-use, agentic, agents, multilingual, multilinguality, low-resource languages, large language models, LLMs, language models, natural language processing, NLP, artificial intelligence, AI, retrieval, grounding, data generation, dataset creation, human evaluation">
   <meta name="author" content="Lester James V. Miranda, Anna Korhonen">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="canonical" href="https://ljvmiranda921.github.io/datasmith/">
 
-  <link rel="icon" href="favicon.ico" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
-  <link rel="apple-touch-icon" href="assets/favicon-48.png">
-
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DataSmith">
   <meta property="og:title" content="DataSmith: Synthesizing Multilingual Instruction-Tuning Data with the Help of External Tools">
-  <meta property="og:description" content="In this work, we introduce DataSmith, a multilingual data generation framework that reduces this reliance by grounding a tool-use teacher LM with external sources that access the web, reference linguistic knowledge, and consult expert systems. Across 11 languages, this produces quality data for training multilingual models that perform well on downstream cultural, commonsense, and knowledge-based tasks, with the largest gains for underserved languages like Tagalog (+9.3), Czech (+8.3), and Yoruba (+6.8).">
+  <meta property="og:description" content="DataSmith treats multilingual data generation as tool-augmented research, grounding a teacher LM in web access, linguistic knowledge bases, and expert systems. Across 11 languages, models trained on its data outperform a classic synthetic data pipeline, with the largest gains in low- to mid-resource languages, and native speakers prefer its data.">
   <meta property="og:url" content="https://ljvmiranda921.github.io/datasmith/">
-  <meta property="og:image" content="https://ljvmiranda921.github.io/datasmith/assets/smith_framework.png">
+  <meta property="og:image" content="https://ljvmiranda921.github.io/datasmith/assets/social-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="DataSmith: Synthesizing Multilingual Instruction-Tuning Data with the Help of External Tools">
+
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="DataSmith: Synthesizing Multilingual Instruction-Tuning Data with the Help of External Tools">
-  <meta name="twitter:description" content="In this work, we introduce DataSmith, a multilingual data generation framework that reduces this reliance by grounding a tool-use teacher LM with external sources that access the web, reference linguistic knowledge, and consult expert systems. Across 11 languages, this produces quality data for training multilingual models that perform well on downstream cultural, commonsense, and knowledge-based tasks, with the largest gains for underserved languages like Tagalog (+9.3), Czech (+8.3), and Yoruba (+6.8).">
-  <meta name="twitter:image" content="https://ljvmiranda921.github.io/datasmith/assets/smith_framework.png">
+  <meta name="twitter:description" content="DataSmith treats multilingual data generation as tool-augmented research, grounding a teacher LM in web access, linguistic knowledge bases, and expert systems. Across 11 languages, models trained on its data outperform a classic synthetic data pipeline, with the largest gains in low- to mid-resource languages, and native speakers prefer its data.">
+  <meta name="twitter:image" content="https://ljvmiranda921.github.io/datasmith/assets/social-preview.png">
+  <meta name="twitter:image:alt" content="DataSmith: Synthesizing Multilingual Instruction-Tuning Data with the Help of External Tools">
+
+  <!-- Google Scholar (Highwire Press) citation tags -->
+  <meta name="citation_title" content="DataSmith: Synthesizing Multilingual Instruction-Tuning Data with the Help of External Tools">
+  <meta name="citation_author" content="Miranda, Lester James V.">
+  <meta name="citation_author" content="Korhonen, Anna">
+  <meta name="citation_publication_date" content="2026">
+  <meta name="citation_arxiv_id" content="2612.04691">
+  <meta name="citation_pdf_url" content="https://arxiv.org/pdf/2612.04691">
 
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "ScholarlyArticle",
+    "@id": "https://ljvmiranda921.github.io/datasmith/#scholarly-article",
+    "mainEntityOfPage": "https://ljvmiranda921.github.io/datasmith/",
     "headline": "DataSmith: Synthesizing Multilingual Instruction-Tuning Data with the Help of External Tools",
-    "author": [
-      { "@type": "Person", "name": "Lester James V. Miranda" },
-      { "@type": "Person", "name": "Anna Korhonen" }
-    ],
+    "description": "DataSmith treats multilingual data generation as tool-augmented research, grounding a teacher LM in web access, linguistic knowledge bases, and expert systems. Across 11 languages, models trained on its data outperform a classic synthetic data pipeline, with the largest gains in low- to mid-resource languages, and native speakers prefer its data.",
+    "abstract": "Synthetic data generation is a common approach for obtaining supervised finetuning (SFT) data for multilingual language models (LMs). It typically involves prompting a teacher LM to generate data across a variety of topics and user instructions. However, this approach depends entirely on the teacher's own knowledge, which is sparse or unreliable for less-resourced languages, leading to low-quality data and underperforming student models. We introduce DataSmith, a framework that treats multilingual data generation as tool-augmented research: given a seed prompt, we instruct a teacher LM to research with tools, and then generate SFT data. We ground the LM's research in tools long used in multilingual dataset creation: web access, linguistic knowledge bases, and expert systems. Our experiments across 11 languages show that models trained on DataSmith's output outperform a classic synthetic data pipeline on downstream cultural knowledge, commonsense reasoning, and knowledge-based tasks. The largest gains are in low- to mid-resource languages (+5.5 pp over the base model and +4.0 pp over the baseline pipeline). Native speakers also prefer DataSmith-generated data, rating them higher on instruction following and coherence. In addition, analysis of tool-use trajectories reveals that DataSmith invokes more tool calls and leans more on linguistic resources for less-resourced languages. Overall, our findings suggest that bridging long-standing practices in multilingual dataset creation with the tool-use capabilities of modern LMs can lead to quality synthetic data for building inclusive language technologies.",
+    "inLanguage": "en",
     "datePublished": "2026-07-06",
+    "dateModified": "2026-12-07",
+    "keywords": ["synthetic data generation", "instruction tuning", "supervised finetuning", "knowledge distillation", "LLM agents", "tool use", "multilingual", "low-resource languages", "large language models", "natural language processing", "grounding", "retrieval", "human evaluation"],
+    "author": [
+      {
+        "@type": "Person",
+        "name": "Lester James V. Miranda",
+        "url": "https://ljvmiranda921.github.io",
+        "affiliation": { "@type": "Organization", "name": "Language Technology Lab, University of Cambridge" }
+      },
+      {
+        "@type": "Person",
+        "name": "Anna Korhonen",
+        "url": "https://www.cl.cam.ac.uk/~alk23/",
+        "affiliation": { "@type": "Organization", "name": "Language Technology Lab, University of Cambridge" }
+      }
+    ],
     "publisher": { "@type": "Organization", "name": "Language Technology Lab, University of Cambridge" },
-    "keywords": ["synthetic data generation", "instruction tuning", "supervised finetuning", "knowledge distillation", "LLM agents", "tool use", "multilingual", "low-resource languages", "large language models", "natural language processing", "grounding", "retrieval"],
-    "url": "https://ljvmiranda921.github.io/datasmith/"
+    "url": "https://ljvmiranda921.github.io/datasmith/",
+    "sameAs": [
+      "https://arxiv.org/abs/2612.04691",
+      "https://github.com/ljvmiranda921/datasmith",
+      "https://huggingface.co/collections/ljvmiranda921/datasmith"
+    ],
+    "identifier": "arXiv:2612.04691",
+    "isAccessibleForFree": true,
+    "image": "https://ljvmiranda921.github.io/datasmith/assets/social-preview.png",
+    "about": [
+      "multilingual language models",
+      "synthetic data generation",
+      "tool-augmented language models",
+      "low-resource NLP",
+      "instruction tuning"
+    ]
   }
   </script>
 
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+  <link rel="apple-touch-icon" href="assets/favicon-48.png">
+  <link rel="preload" href="assets/fonts/UniversLight.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/fonts/TomatoGrotesk/TomatoGrotesk-Bold.otf" as="font" type="font/otf" crossorigin>
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/style.css">
 
@@ -58,7 +104,6 @@
   </script>
 </head>
 <body>
-  <div class="caution-bar" aria-hidden="true"></div>
   <main class="page">
 
     <div class="letterhead">
@@ -73,37 +118,37 @@
         <a href="https://ljvmiranda921.github.io">Lester James V. Miranda</a>, <a href="https://www.cl.cam.ac.uk/~alk23/">Anna Korhonen</a>
         <br><span class="aff">Language Technology Lab, University of Cambridge</span>
         <br><span class="aff">Correspondence to <a href="mailto:ljvm2@cam.ac.uk">ljvm2@cam.ac.uk</a></span>
-        <br><span class="status">Status: <span class="status-value">In Progress (v1 posted on July 6, 2026)</span></span>
+        <br><span class="status"><a href="DataSmith-TechReport.pdf" target="_blank" rel="noopener">v1</a> posted on July 6, 2026</span>
       </p>
       <nav class="top-links">
-        <a href="DataSmith-TechReport.pdf" target="_blank" rel="noopener">Preliminary Report</a>
-        <span class="soon">Code</span>
-        <span class="soon">HuggingFace</span>
+        <a href="https://arxiv.org/abs/2612.04691" target="_blank" rel="noopener noreferrer">Paper</a>
+        <a href="https://github.com/ljvmiranda921/datasmith" target="_blank" rel="noopener noreferrer">Code</a>
+        <a href="https://huggingface.co/collections/ljvmiranda921/datasmith" target="_blank" rel="noopener noreferrer">Collection</a>
       </nav>
     </header>
 
     <section id="abstract">
-      <p class="abstract">Synthesizing supervised finetuning (SFT) data for training multilingual language models is common, but this approach relies heavily on the parametric knowledge of the generator model. This reliance is especially limiting for less-resourced languages, where such knowledge is often sparse or unreliable, risking low-quality data and underperforming models. In this work, we introduce <span class="brand">DataSmith</span>, a multilingual data generation framework that reduces this reliance by grounding a tool-use teacher LM with external sources that access the web, reference linguistic knowledge, and consult expert systems. Across 11 languages, this produces quality data for training multilingual models that perform well on downstream cultural, commonsense, and knowledge-based tasks, with the largest gains for underserved languages like Tagalog (+9.3), Czech (+8.3), and Yoruba (+6.8).</p>
+      <p class="abstract">Synthetic data generation is a common approach for obtaining supervised finetuning (SFT) data for multilingual language models, but it depends entirely on the teacher's own knowledge, which is sparse or unreliable for less-resourced languages. We introduce <span class="brand">DataSmith</span>, a framework that treats multilingual data generation as tool-augmented research, grounding a teacher LM in web access, linguistic knowledge bases, and expert systems. Across 11 languages, models trained on its output outperform a classic synthetic data pipeline, with the largest gains in low- to mid-resource languages (+5.5pp over the base model and +4.0pp over the baseline pipeline). Native speakers also prefer DataSmith-generated data.</p>
       <details class="abstract-full">
         <summary>Read the full abstract</summary>
         <div class="abstract-box">
-          <p>Synthesizing supervised finetuning (SFT) data for training multilingual language models (LMs) is common, but this approach relies heavily on the parametric knowledge of the generator model. This reliance is especially limiting for less-resourced languages, where such knowledge is often sparse or unreliable, risking low-quality data and underperforming LMs. In this work, we introduce DataSmith, a multilingual data generation framework that reduces this reliance by grounding a tool-use teacher LM with external sources. We equip this LM with tools that can access the web, reference linguistic knowledge, and consult other expert systems. Our experiments across 11 languages (5 high resource, 6 low- to mid-resource) show that DataSmith is capable of producing quality data which can then be used to train multilingual LMs that perform well on downstream cultural knowledge, commonsense reasoning, and knowledge-based tasks. Further analysis of the teacher LM's trajectory reveals that DataSmith invokes more tool-use calls and leans more on linguistic resources for less-resourced languages. Ultimately, we demonstrate through the DataSmith framework that moving away from a model-only paradigm, coupled with a thoughtful curation of external tools, can lead to quality synthetic data for building the next generation of inclusive language technologies.</p>
+          <p>Synthetic data generation is a common approach for obtaining supervised finetuning (SFT) data for multilingual language models (LMs). It typically involves prompting a teacher LM to generate data across a variety of topics and user instructions. However, this approach depends entirely on the teacher's own knowledge, which is sparse or unreliable for less-resourced languages, leading to low-quality data and underperforming student models. We introduce DataSmith, a framework that treats multilingual data generation as tool-augmented research: given a seed prompt, we instruct a teacher LM to research with tools, and then generate SFT data. We ground the LM's research in tools long used in multilingual dataset creation: web access, linguistic knowledge bases, and expert systems. Our experiments across 11 languages show that models trained on DataSmith's output outperform a classic synthetic data pipeline on downstream cultural knowledge, commonsense reasoning, and knowledge-based tasks. The largest gains are in low- to mid-resource languages (+5.5pp over the base model and +4.0pp over the baseline pipeline). Native speakers also prefer DataSmith-generated data, rating them higher on instruction following and coherence. In addition, analysis of tool-use trajectories reveals that DataSmith invokes more tool calls and leans more on linguistic resources for less-resourced languages. Overall, our findings suggest that bridging long-standing practices in multilingual dataset creation with the tool-use capabilities of modern LMs can lead to quality synthetic data for building inclusive language technologies.</p>
         </div>
       </details>
     </section>
 
     <section id="method">
       <h2>How DataSmith works</h2>
-      <p>Starting from a set of English seed prompts, DataSmith runs each one through two phases. In the <strong>Research Phase</strong>, a tool-calling teacher LM decides what it needs to know and gathers grounded evidence by calling web, linguistic, and expert tools, building up a research trajectory. In the <strong>Generate Phase</strong>, it writes a multi-turn conversation in the target language, conditioned on the grounding information it collected during the research phase. A light post-hoc filter drops malformed or off-language outputs. We will release the generated conversations and research trajectories soon.</p>
+      <p>Starting from a set of English seed prompts, DataSmith runs each one through two stages. In the <strong>Research Stage</strong>, a tool-calling teacher LM decides what it needs to know and gathers grounded evidence by calling web, linguistic, and expert tools, building up a research trajectory. In the <strong>Generate Stage</strong>, it writes a multi-turn conversation in the target language, conditioned on the grounding information it collected during the research stage. A light post-hoc filter drops malformed or off-language outputs. We release the generated conversations and research trajectories in our <a href="https://huggingface.co/collections/ljvmiranda921/datasmith" target="_blank" rel="noopener noreferrer">HuggingFace collection</a>.</p>
       <figure class="method-figure">
-        <img src="assets/smith_framework.png" alt="The DataSmith framework: a tool-calling teacher LM grounded in web, linguistic, and expert tools, running a research phase then a generation phase.">
-        <figcaption><strong>Overview of the DataSmith framework and its comparison to a standard synthetic data pipeline.</strong> While a classic synthetic pipeline is restricted to its own parametric knowledge when generating data, DataSmith is augmented with external tools such as web search, linguistic resources, and expert systems, grounding the generation process in external knowledge.</figcaption>
+        <img src="assets/smith_framework.png" alt="The DataSmith framework: a tool-calling teacher LM grounded in web, linguistic, and expert tools, running a research stage then a generate stage.">
+        <figcaption><strong>Overview of the DataSmith framework and its comparison to a standard synthetic data pipeline.</strong> While a classic synthetic pipeline is restricted to its own parametric knowledge when generating data, DataSmith is augmented with external tools such as web access, linguistic resources, and expert systems, grounding the generation process in external knowledge.</figcaption>
       </figure>
     </section>
 
     <section id="examples">
       <h2>See it in action</h2>
-      <p>We generate data across <strong>11 languages</strong> (5 high-resource and 6 low- to mid-resource). We show an example of a generated conversation (and its accompanying research phase) below. The <strong>Research Phase</strong> is the teacher's tool-use trajectory (its thinking, tool calls, and the results it read). The <strong>Generate Phase</strong> is the multi-turn conversation it then produced.</p>
+      <p>We generate data across <strong>11 languages</strong> (6 high-resource and 5 low- to mid-resource). We show an example of a generated conversation (and its accompanying research stage) below. The <strong>Research Stage</strong> is the teacher's tool-use trajectory (its thinking, tool calls, and the results it read). The <strong>Generate Stage</strong> is the multi-turn conversation it then produced.</p>
       <div class="toggle-block">
         <span class="toggle-label">High-resource</span>
         <div class="toggle-row" id="traj-toggles-high"></div>
@@ -115,11 +160,11 @@
       <div class="traj-seed"><span class="label">Seed prompt:</span> <span id="traj-seed-text"></span><span class="traj-source" id="traj-seed-source"></span></div>
       <div class="traj-grid">
         <div class="traj-panel">
-          <h3>Research Phase</h3>
+          <h3>Research Stage</h3>
           <div class="traj-scroll" id="traj-research"></div>
         </div>
         <div class="traj-panel">
-          <h3>Generate Phase</h3>
+          <h3>Generate Stage</h3>
           <div class="traj-scroll" id="traj-generation"></div>
         </div>
       </div>
@@ -127,27 +172,29 @@
 
     <section id="results">
       <h2>Does DataSmith produce better supervision data?</h2>
+
+      <h3>Experiment: Student model performance</h3>
       <p><span class="section-label">Setup</span>In order to test whether DataSmith is a better alternative for multilingual synthetic data generation, we measure dataset quality by training a student model on each synthetic dataset and evaluating it on downstream tasks.</p>
       <ul>
-        <li><strong>Target languages:</strong> We test 11 languages (5 high-resource and 6 low- to mid-resource): Arabic, German, French, Spanish, Japanese, Czech, Indonesian, Tagalog, Cebuano, Swahili, and Yoruba.</li>
-        <li><strong>Pipeline setup:</strong> We use Kimi-K2.5 as the tool-use teacher LM and generate 5k multi-turn dialogues per language. For the main experiments, we run continuous SFT on Gemma 3 12B Instruct as the shared base student model.</li>
+        <li><strong>Target languages:</strong> We test 11 languages (6 high-resource and 5 low- to mid-resource): Arabic, Czech, German, French, Japanese, Spanish, Cebuano, Indonesian, Swahili, Tagalog, and Yoruba.</li>
+        <li><strong>Pipeline setup:</strong> We use Kimi-K2.5 as the tool-use teacher LM and generate 5k multi-turn conversations per language. For the main experiments, we run SFT with LoRA on Gemma 3 12B Instruct as the shared base model.</li>
         <li><strong>Benchmarks:</strong> We evaluate on Global MMLU (factual knowledge), Global PIQA (physical reasoning), and CulturalBench (cultural knowledge), and report per-language averages over three runs.</li>
         <li><strong>Baselines:</strong> We compare against <strong>Teacher-only</strong> (same teacher LM without tools) and <strong>Translate-Train</strong> (5k English seed conversations translated with TranslateGemma 27B). All methods use the same base model and hyperparameters for a fair comparison.</li>
       </ul>
-      <p><span class="section-label">Results</span>DataSmith improves over the base model and outperforms both baselines, across languages and across benchmarks. It achieves the best score in <strong>10 of 11 languages</strong>, trailing only on French (-0.5pp), and the largest gains come from low- to mid-resource languages such as Tagalog (+9.3pp), Czech (+8.3pp), Yoruba (+6.8pp), and Cebuano (+6.6pp). It also ranks first on all three benchmarks, with the largest improvement on Global MMLU (45.5 to 56.9, +11.4pp). These findings generalize to other base model families, including Tiny Aya Global 3B and Llama 3.1.</p>
+      <p><span class="section-label">Results</span>DataSmith improves over the base model and outperforms both baselines, across languages and across benchmarks. It achieves the best score in <strong>10 of 11 languages</strong>, trailing only on French (-0.5pp). The largest gains are in low- to mid-resource languages (+5.5pp on average over the base model and +4.0pp over Teacher-only), such as Tagalog (+9.2pp), Yoruba (+6.6pp), Cebuano (+6.6pp), and Indonesian (+3.8pp). It also ranks first on all three benchmarks, with the largest improvement on Global MMLU (46.3 to 55.9, +9.5pp). These findings generalize to other base model families such as Tiny Aya Global 3B and Llama 3.1. In further controlled experiments, we find that the gains come from using the tools as a whole rather than any single tool group, are not artifacts of benchmark leakage through web search, persist after controlling for the extra inference-time compute, and hold even with a weaker teacher model.</p>
 
       <div class="table-scroll">
         <table class="results">
           <caption><strong>Main results across all languages.</strong> Accuracy of a Gemma 3 12B Instruct model fine-tuned on data from each method, averaged across Global MMLU, Global PIQA, and CulturalBench and over three runs. <em>Avg</em> is the macro-average across all languages.</caption>
           <thead>
-            <tr><th rowspan="2">Method</th><th rowspan="2">Avg</th><th colspan="5">High-resource</th><th colspan="6">Low- to mid-resource</th></tr>
-            <tr><th>ara</th><th>deu</th><th>fra</th><th>spa</th><th>jpn</th><th>ces</th><th>ind</th><th>tgl</th><th>ceb</th><th>swa</th><th>yor</th></tr>
+            <tr><th rowspan="2">Method</th><th rowspan="2">Avg</th><th colspan="6">High-resource</th><th colspan="5">Low- to mid-resource</th></tr>
+            <tr><th>ara</th><th>ces</th><th>deu</th><th>fra</th><th>jpn</th><th>spa</th><th>ceb</th><th>ind</th><th>swa</th><th>tgl</th><th>yor</th></tr>
           </thead>
           <tbody>
-            <tr><td>Base (no SFT)</td><td>63.2</td><td>66.1</td><td>67.9</td><td>64.0</td><td>72.0</td><td>71.2</td><td>57.7</td><td>70.9</td><td>55.4</td><td>45.6</td><td>71.3</td><td>53.4</td></tr>
-            <tr class="ours"><td>+ DataSmith (ours)</td><td><strong>67.9</strong></td><td><strong>68.3</strong></td><td><strong>70.2</strong></td><td>70.3</td><td><strong>74.6</strong></td><td><strong>73.8</strong></td><td><strong>66.0</strong></td><td><strong>74.8</strong></td><td><strong>64.7</strong></td><td><strong>52.2</strong></td><td><strong>72.3</strong></td><td><strong>60.2</strong></td></tr>
-            <tr><td>+ Teacher-only</td><td>65.4</td><td>67.7</td><td>68.3</td><td><strong>70.8</strong></td><td>71.8</td><td>72.7</td><td>64.1</td><td>72.5</td><td>57.7</td><td>48.9</td><td>68.2</td><td>56.8</td></tr>
-            <tr><td>+ Translate-Train</td><td>55.5</td><td>53.2</td><td>62.3</td><td>63.6</td><td>62.7</td><td>60.1</td><td>55.0</td><td>67.0</td><td>55.9</td><td>31.1</td><td>62.0</td><td>37.4</td></tr>
+            <tr><td>Base (no SFT)</td><td>63.2</td><td>66.1</td><td>57.7</td><td>67.9</td><td>63.6</td><td>71.2</td><td>71.9</td><td>45.6</td><td>70.9</td><td>71.3</td><td>55.4</td><td>53.6</td></tr>
+            <tr class="ours"><td>+ DataSmith (ours)</td><td><strong>67.9</strong></td><td><strong>68.3</strong></td><td><strong>66.0</strong></td><td><strong>70.2</strong></td><td>70.3</td><td><strong>73.8</strong></td><td><strong>74.6</strong></td><td><strong>52.2</strong></td><td><strong>74.8</strong></td><td><strong>72.3</strong></td><td><strong>64.7</strong></td><td><strong>60.2</strong></td></tr>
+            <tr><td>+ Teacher-only</td><td>65.4</td><td>67.7</td><td>64.1</td><td>68.3</td><td><strong>70.8</strong></td><td>72.7</td><td>71.8</td><td>48.9</td><td>72.5</td><td>68.2</td><td>57.7</td><td>56.8</td></tr>
+            <tr><td>+ Translate-Train</td><td>55.5</td><td>53.2</td><td>55.0</td><td>62.3</td><td>63.6</td><td>60.1</td><td>62.7</td><td>31.1</td><td>67.0</td><td>62.0</td><td>55.9</td><td>37.4</td></tr>
           </tbody>
         </table>
       </div>
@@ -160,23 +207,30 @@
             <tr><th>High</th><th>Low-Mid</th><th>Avg</th><th>High</th><th>Low-Mid</th><th>Avg</th><th>High</th><th>Low-Mid</th><th>Avg</th></tr>
           </thead>
           <tbody>
-            <tr><td>Base (no SFT)</td><td>60.7</td><td>45.5</td><td>53.1</td><td>81.6</td><td>79.2</td><td>80.4</td><td>61.5</td><td>55.5</td><td>58.5</td></tr>
-            <tr class="ours"><td>+ DataSmith (ours)</td><td><strong>65.3</strong></td><td><strong>56.9</strong></td><td><strong>61.1</strong></td><td><strong>82.8</strong></td><td><strong>82.4</strong></td><td><strong>82.6</strong></td><td><strong>65.7</strong></td><td><strong>59.5</strong></td><td><strong>62.6</strong></td></tr>
-            <tr><td>+ Teacher-only</td><td><strong>65.3</strong></td><td>52.9</td><td>59.1</td><td>80.7</td><td>77.6</td><td>79.2</td><td>64.0</td><td>57.2</td><td>60.6</td></tr>
-            <tr><td>+ Translate-Train</td><td>57.7</td><td>53.7</td><td>55.7</td><td>73.8</td><td>68.6</td><td>71.2</td><td>48.8</td><td>37.9</td><td>43.4</td></tr>
+            <tr><td>Base (no SFT)</td><td>57.6</td><td>46.3</td><td>52.0</td><td>81.2</td><td>79.2</td><td>80.2</td><td>59.3</td><td>56.5</td><td>57.9</td></tr>
+            <tr class="ours"><td>+ DataSmith (ours)</td><td><strong>64.6</strong></td><td><strong>55.9</strong></td><td><strong>60.2</strong></td><td><strong>82.5</strong></td><td><strong>82.8</strong></td><td><strong>82.6</strong></td><td><strong>63.7</strong></td><td><strong>60.3</strong></td><td><strong>62.0</strong></td></tr>
+            <tr><td>+ Teacher-only</td><td>63.8</td><td>52.1</td><td>57.9</td><td>80.3</td><td>77.5</td><td>78.9</td><td>62.8</td><td>57.0</td><td>59.9</td></tr>
+            <tr><td>+ Translate-Train</td><td>58.4</td><td>51.6</td><td>55.0</td><td>72.5</td><td>69.2</td><td>70.9</td><td>46.4</td><td>38.2</td><td>42.3</td></tr>
           </tbody>
         </table>
       </div>
+
+      <h3>Experiment: Do native speakers prefer DataSmith data?</h3>
+      <p><span class="section-label">Setup</span>In order to assess the intrinsic quality of the generated conversations, we recruit 22 native or fluent speakers (2 for each language) from ProZ, all experienced translators who have previously completed AI evaluation tasks. For each language, we sample 100 conversation pairs generated from the same seed prompt, one by DataSmith and one by the Teacher-only baseline. Evaluators state their preference on a 5-point scale for naturalness, cultural appropriateness, instruction following, coherence, and overall quality.</p>
+      <p><span class="section-label">Results</span>Native and fluent speakers prefer DataSmith conversations in <strong>9 of 11 languages</strong> (avg. Cohen's κ = 0.64), with the largest margins in low- to mid-resource languages such as Yoruba (79%) and Cebuano (70%). By aspect, DataSmith conversations are more coherent and culturally relevant, with strong instruction following. Arabic and Czech are the exceptions: evaluators point to wrong dialects and cultural missteps for Arabic, and to naturalness and coherence for Czech. In an extended study, we also find that DataSmith produces more factual text than the baseline pipeline.</p>
+      <div class="toggle-row chart-toggles" id="humaneval-toggles"></div>
+      <div class="chart-panel chart-panel-narrow"><div class="chart-mount" id="chart-humaneval"></div></div>
+      <p class="chart-caption"><strong>Human evaluation win rates.</strong> Share of conversation pairs where evaluators preferred DataSmith (left), the Teacher-only baseline (right), or neither (tie, center), for high-resource (above the dotted line) and low- to mid-resource (below) languages. Use the buttons to switch between overall preference and each aspect. DataSmith is preferred in 9 of 11 languages overall, with the strongest margins in low- to mid-resource languages such as Yoruba (79%) and Cebuano (70%), and on instruction following and coherence.</p>
     </section>
 
     <section id="analysis">
       <h2>Analysis of research trajectories</h2>
 
       <h3>Experiment: How does tool use vary across languages?</h3>
-      <p><span class="section-label">Setup</span>We track DataSmith's research trajectory, i.e., the sequence of tool calls it issues before writing each dialogue, and assign every call to one of three families: web, linguistic, and expert. We then average the number of calls per dialogue within each resource tier.</p>
-      <p><span class="section-label">Results</span>DataSmith issues more tool calls for low- to mid-resource languages (5.0 to 6.7 on average) than for high-resource ones (4.5 to 5.1), and a larger fraction of those calls go to linguistic resources. This suggests that low-resource languages need grounding in the language itself, such as vocabulary and usage, and not just in factual knowledge.</p>
+      <p><span class="section-label">Setup</span>We track DataSmith's research trajectory, i.e., the sequence of tool calls it issues before writing each conversation, and assign every call to one of three families: web, linguistic, and expert. We then average the number of calls per conversation within each resource tier.</p>
+      <p><span class="section-label">Results</span>DataSmith issues more tool calls for low- to mid-resource languages (5.0 to 6.7 on average) than for high-resource ones (4.5 to 5.1), and a larger fraction of those calls go to linguistic resources. This suggests that low- to mid-resource languages need grounding in the language itself, such as vocabulary and usage, and not just in factual knowledge.</p>
       <div class="chart-panel chart-panel-narrow"><div class="chart-mount" id="chart-tooluse"></div></div>
-      <p class="chart-caption"><strong>Tool use by language.</strong> Average number of tool-use calls per dialogue, broken down by tool category, for high-resource (left of the dotted line) and low- to mid-resource (right) languages. Low- to mid-resource languages invoke more tools overall and rely more on linguistic resources, while web tools dominate across all languages.</p>
+      <p class="chart-caption"><strong>Tool use by language.</strong> Average number of tool-use calls per conversation, broken down by tool category, for high-resource (left of the dotted line) and low- to mid-resource (right) languages. Low- to mid-resource languages invoke more tools overall and rely more on linguistic resources, while web tools dominate across all languages.</p>
       <div class="chart-panel chart-panel-narrow"><div class="chart-mount" id="chart-tooluse-turns"></div></div>
       <p class="chart-caption"><strong>Tool use across the research stage.</strong> The teacher LM's action at each step of the research stage, with <code>&lt;|end_research|&gt;</code> marking turns where it is satisfied and ends research. The teacher leans heavily on web search in early turns. For low- to mid-resource languages, it researches for longer and relies more on linguistic and expert tools.</p>
 
@@ -185,35 +239,34 @@
         <div class="chart-mount chart-mount-heatmap" id="chart-traj"></div>
         <p class="chart-caption"><strong>Quality of DataSmith's research trajectories across languages</strong> (min 1.0, max 5.0). We report the mean LLM-as-a-judge score (GPT-OSS 120B) over 1k trajectories per language along three axes.</p>
       </div>
-      <p><span class="section-label">Setup</span>We score each trajectory with an LLM judge along three rubrics (1 to 5): <em>evidence groundedness</em> (is the dialogue supported by what the teacher actually retrieved), <em>information density</em> (how much of the retrieved information is useful), and <em>research efficiency</em> (does it avoid redundant calls). We sample 1k trajectories per language over three trials. In order to check that the judge is reliable, we compare its scores against a human annotator. We find a weighted Cohen's kappa of 0.769, which indicates high agreement.</p>
-      <p><span class="section-label">Results</span>Trajectories are consistently well-grounded in evidence across languages (around 4.1), meaning the generated conversations rely on gathered information rather than the teacher's priors. Research efficiency is the weakest rubric, and the drop is more pronounced for low-resource languages such as Yoruba and Swahili. Overall scores range from 3.35 to 3.77.</p>
+      <p><span class="section-label">Setup</span>We score each trajectory with an LLM judge along three rubrics (1 to 5): <em>evidence groundedness</em> (is the conversation supported by what the teacher actually retrieved), <em>information density</em> (how much of the retrieved information is useful), and <em>research efficiency</em> (does it avoid redundant calls). We sample 1k trajectories per language over three trials. In order to check that the judge is reliable, we compare its scores against a human annotator. We find a weighted Cohen's kappa of 0.769, which indicates high agreement.</p>
+      <p><span class="section-label">Results</span>Trajectories are consistently well-grounded in evidence across languages (around 4.1), meaning the generated conversations rely on gathered information rather than the teacher's priors. Research efficiency is the weakest rubric, and the drop is more pronounced for low-resource languages such as Yoruba and Swahili. Overall scores range from 3.35 to 3.79.</p>
       <div class="clear-float"></div>
     </section>
 
     <section id="conclusion">
       <h2>Conclusion</h2>
-      <p>In this work, we introduced DataSmith, a multilingual data generation framework that grounds a teacher LM in external knowledge through tool-use, drawing on the web, linguistic resources, and expert systems. Across 11 languages and three benchmarks, student models trained on DataSmith-generated data outperform those trained with a classic teacher-only pipeline and a translate-train setup, with the largest gains on low- to mid-resource languages. Our analysis of the teacher's research trajectories shows that this grounding is adaptive: the teacher issues more tool calls and leans more heavily on linguistic resources specifically for the languages where its parametric knowledge is weakest. Together, these results suggest a path to better multilingual supervision data: equipping teachers with access to the right external sources. We hope DataSmith paves the way toward more equitable language technologies for underserved languages.</p>
+      <p>In this work, we introduced DataSmith, a multilingual data generation framework that grounds a teacher LM in external knowledge through tool-use. From our experiments across 11 languages, we found that student models trained on DataSmith-generated data outperform classic teacher-only and translate-train setups, with the teacher adaptively issuing more tool calls and leaning on linguistic resources for low- to mid-resource languages. Our results suggest a path to better multilingual supervision data: equipping teachers with access to the right external sources. By treating multilingual data generation as tool-augmented research, DataSmith opens up a broader design space, most of which we leave to future work. In particular, we find potential in automated tool-choice design or training specialized data generator LMs. Finally, we hope that DataSmith points future work towards more inclusive language technologies, bridging long-standing practices in dataset creation (not replacing them) with the emerging tool-use and agentic capabilities of modern language models.</p>
 
       <h3>Limitations</h3>
-      <p>Our work comes with limitations. First, the quality of the data generated by DataSmith depends on the design of its harness and the choice of external tools. We mitigate this by grounding our tool choice in sources commonly used for constructing multilingual datasets, but alternative tool combinations may yield different results, which we leave for future work. Second, our framework assumes that these tools adequately cover the target language. This assumption weakens as we move down the resource hierarchy, as Wikipedia coverage varies widely in both size and quality across languages and many languages lack digitized grammar books or lexicons. In addition, expert translation and language identification models only support a subset of the world's languages. Finally, our experiments use a teacher LM with strong function-calling capabilities over long horizons, such as Kimi-K2.5. Weaker teachers may fail to execute the research pipeline reliably, and we have not characterized how data quality degrades as the teacher's tool-use ability decreases.</p>
+      <p>Our work comes with limitations. First, the quality of the data generated by DataSmith depends on the design of its harness and the choice of external tools. We mitigate this by grounding our tool choice in sources commonly used for constructing multilingual datasets, but alternative tool combinations may yield different results, which we leave for future work. Second, our framework assumes that these tools adequately cover the target language. This assumption weakens as we move down the resource hierarchy because Wikipedia coverage varies widely in both size and quality across languages, and many languages lack digitized grammar books or lexicons. In addition, expert translation and language identification models only support a subset of the world's languages. Finally, the quality of DataSmith's data depends on the capability of the teacher LM. Our main experiments use Kimi-K2.5, which has strong function-calling capabilities over long horizons. With a weaker teacher (Qwen 3.8 27B), DataSmith still outperforms the baselines, but its gains are smaller.</p>
 
       <h3>Ethics Statement</h3>
-      <p>Synthetic data generation carries the risk of perpetuating biases present in the models involved in the pipeline. Although DataSmith grounds generation in external sources, the teacher LM, the expert systems it consults, and even sources such as web search results and Wikipedia can encode societal and cultural biases, which may propagate into the generated conversations and, ultimately, into the student models trained on them. We partially mitigate this through grounding, but we did not perform a dedicated audit of the generated datasets, and we encourage practitioners to apply appropriate filtering and auditing before deployment.</p>
+      <p>Synthetic data generation carries the risk of perpetuating biases present in the models involved in the pipeline. Although DataSmith grounds generation in external sources, the teacher LM, the expert systems it consults, and even sources such as web search results and Wikipedia can encode societal and cultural biases, which may propagate into the generated conversations and, ultimately, into the student models trained on them. We partially mitigate this through grounding and human evaluation. For the human evaluation experiments, we provided compensation as prescribed by the National Living Wage in the United Kingdom and as agreed upon with individual evaluators. The project has received ethical approval from the Research Ethics Committee of the Faculty of Modern and Medieval Languages &amp; Linguistics at the University of Cambridge.</p>
     </section>
 
     <section id="citation">
       <h2>Citation</h2>
       <div class="citation">
         <button class="copy-btn">Copy</button>
-<pre id="bibtex">@techreport{miranda2026datasmith,
-  title       = {DataSmith: Synthesizing Multilingual Instruction-Tuning Data with the Help of External Tools},
-  author      = {Miranda, Lester James V. and Korhonen, Anna},
-  year        = {2026},
-  month       = jul,
-  note        = {v1 posted on July 6, 2026},
-  institution = {Language Technology Lab, University of Cambridge},
-  type        = {Technical Report},
-  url         = {https://github.com/ljvmiranda921/datasmith/blob/main/docs/DataSmith-TechReport.pdf}
+<pre id="bibtex">@misc{miranda2026datasmithsynthesizingmultilingualinstructiontuning,
+      title={DataSmith: Synthesizing Multilingual Instruction-Tuning Data with the Help of External Tools},
+      author={Lester James V. Miranda and Anna Korhonen},
+      year={2026},
+      eprint={2612.04691},
+      archivePrefix={arXiv},
+      primaryClass={cs.CL},
+      url={https://arxiv.org/abs/2612.04691},
 }</pre>
       </div>
     </section>

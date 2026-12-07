@@ -9,19 +9,19 @@ from datasets import load_dataset
 from analysis.utils import FAMILIES, ISO3, TOOL_FAMILY
 from smith.utils.dataloader import is_valid_conversation
 
-TABLE_ORDER = ["Arabic", "German", "French", "Spanish", "Japanese", "Czech", "Indonesian", "Tagalog", "Cebuano", "Swahili", "Yoruba"]  # fmt: skip
-N_HIGH = 5
+TABLE_ORDER = ["Arabic", "Czech", "German", "French", "Japanese", "Spanish", "Cebuano", "Indonesian", "Swahili", "Tagalog", "Yoruba"]  # fmt: skip
+N_HIGH = 6
 
 PER_LANGUAGE = {
-    "Arabic": (66.1, 68.3), "German": (67.9, 70.2), "French": (64.0, 70.3),
-    "Spanish": (72.0, 74.6), "Japanese": (71.2, 73.8), "Czech": (57.7, 66.0),
-    "Indonesian": (70.9, 74.8), "Tagalog": (55.4, 64.7), "Cebuano": (45.6, 52.2),
-    "Swahili": (71.3, 72.3), "Yoruba": (53.4, 60.2),
+    "Arabic": (66.1, 68.3), "Czech": (57.7, 66.0), "German": (67.9, 70.2),
+    "French": (63.6, 70.3), "Japanese": (71.2, 73.8), "Spanish": (71.9, 74.6),
+    "Cebuano": (45.6, 52.2), "Indonesian": (70.9, 74.8), "Swahili": (71.3, 72.3),
+    "Tagalog": (55.4, 64.7), "Yoruba": (53.6, 60.2),
 }  # fmt: skip
 BENCHMARKS = {
-    "Global MMLU": (53.1, 61.1),
-    "Global PIQA": (80.4, 82.6),
-    "CulturalBench": (58.5, 62.6),
+    "Global MMLU": (52.0, 60.2),
+    "Global PIQA": (80.2, 82.6),
+    "CulturalBench": (57.9, 62.0),
 }
 CRITERIA = ["evidence_groundedness", "information_density", "research_efficiency"]
 
