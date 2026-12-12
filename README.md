@@ -17,7 +17,7 @@ In this work, we explore how we can nudge the model to use external information 
 
 ## News
 
-* [2026-12-17] DataSmith is included in my RISE Research Institutes of Sweden Talk, Language AI for the Edge.
+* [2026-12-17] DataSmith is featured in my RISE Talk, Language AI for the Edge.
 * [2026-12-4] Introducing DataSmith, a research on agentic-based multilingual synthetic data generation.
 
 ## Setup & Installation
