@@ -2,7 +2,7 @@
 
 # DataSmith: Synthesizing Multilingual Instruction-Tuning Data with the Help of External Tools
 
- [[📄 Paper]([https://aclanthology.org/2026.emnlp-main.440/](https://arxiv.org/abs/2612.04691))] [[🤗 HuggingFace Collection](https://huggingface.co/collections/ljvmiranda921/datasmith)] [[🌐 Website](https://ljvmiranda921.github.io/datasmith/)]
+  [[📄 Paper](https://arxiv.org/abs/2612.04691)] [[🤗 HuggingFace Collection](https://huggingface.co/collections/ljvmiranda921/datasmith)] [[🌐 Website](https://ljvmiranda921.github.io/datasmith/)]
 
 Synthetic data generation has been a popular method as an alternative to collecting multilingual data from native speakers for training language models.
 However, this approach relies heavily on the parametric-knowledge of the teacher model, or the model that generates said data.
